@@ -76,13 +76,13 @@ const ACCOUNT_DEPARMENTS: Record<string, string> = {
   lck: 'Khoa Liên chuyên khoa'
 };
 
-// Available clinical statuses
+// Available administrative statuses
 const CLINICAL_STATUSES = [
-  { label: '🟢 Đang trực ban', color: 'bg-emerald-500 text-emerald-800' },
-  { label: '🟡 Đang đi buồng bệnh', color: 'bg-amber-500 text-amber-800' },
-  { label: '🔴 Trong phòng mổ / Giao ban', color: 'bg-rose-500 text-rose-800' },
+  { label: '🟢 Đang làm việc hành chính', color: 'bg-emerald-500 text-emerald-800' },
+  { label: '🟡 Đang rà soát / Kiểm tra khoa', color: 'bg-amber-500 text-amber-800' },
+  { label: '🔴 Trong cuộc họp / Giao ban', color: 'bg-rose-500 text-rose-800' },
   { label: '🏖️ Đang nghỉ phép / Nghỉ bù', color: 'bg-sky-500 text-sky-800' },
-  { label: '⚪ Ngoại tuyến (Nghỉ ca)', color: 'bg-slate-400 text-slate-700' }
+  { label: '⚪ Ngoại tuyến (Hết giờ làm)', color: 'bg-slate-400 text-slate-700' }
 ];
 
 export default function CommunicationCenter({ currentUser, staffList }: CommunicationCenterProps) {
@@ -144,12 +144,12 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
       } catch (e) {}
     }
     return {
-      admin: '🟢 Đang trực ban',
-      phongdieuduong: '🟢 Đang trực ban',
-      noinhi: '🟡 Đang đi buồng bệnh',
-      ngoai: '🔴 Trong phòng mổ / Giao ban',
-      yhct: '🟢 Đang trực ban',
-      lck: '⚪ Ngoại tuyến (Nghỉ ca)'
+      admin: '🟢 Đang làm việc hành chính',
+      phongdieuduong: '🟢 Đang làm việc hành chính',
+      noinhi: '🟡 Đang rà soát / Kiểm tra khoa',
+      ngoai: '🔴 Trong cuộc họp / Giao ban',
+      yhct: '🟢 Đang làm việc hành chính',
+      lck: '⚪ Ngoại tuyến (Hết giờ làm)'
     };
   });
 
@@ -164,28 +164,28 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
         }
       } catch (e) {}
     }
-    return '🟢 Đang trực ban';
+    return '🟢 Đang làm việc hành chính';
   });
 
   // Simulated Attachments Popover
   const [showAttachmentDropdown, setShowAttachmentDropdown] = useState(false);
 
-  // Preset clinical attachments that can be sent
+  // Preset administrative attachments that can be sent
   const HOSPITAL_FILES = [
-    { name: 'BC_Truc_HanhChinh_DauMo.pdf', type: 'pdf', size: '240 KB' },
-    { name: 'Bang_Cong_Kiem_Tra_BaoCao_Q2.xlsx', type: 'excel', size: '1.2 MB' },
-    { name: 'Phieu_Duyet_Nhan_Su_Tang_Cuong.pdf', type: 'pdf', size: '180 KB' },
-    { name: 'Anh_KhaoSat_VatTu_CapCuu.jpg', type: 'image', size: '1.5 MB' }
+    { name: 'BC_Lich_LamViec_HanhChinh_Thang.pdf', type: 'pdf', size: '240 KB' },
+    { name: 'Bang_Cong_Rasoat_NhanSu_Q2.xlsx', type: 'excel', size: '1.2 MB' },
+    { name: 'Phieu_Duyet_Lich_DieuPhoi_HanhChinh.pdf', type: 'pdf', size: '180 KB' },
+    { name: 'Anh_KhaoSat_QuyChuan_HanhChinh.jpg', type: 'image', size: '1.5 MB' }
   ];
 
-  // Quick clinical templates
+  // Quick administrative templates
   const CLINICAL_QUICK_TEMPLATES = [
     { text: 'Nhận chỉ đạo, phòng đã triển khai ngay!', roles: ['CHIEF_NURSE'] },
-    { text: 'Khoa tôi đã rà soát quân số trực đầy đủ.', roles: ['CHIEF_NURSE'] },
-    { text: 'Đã hoàn thành gửi danh sách trực, xin phê duyệt.', roles: ['CHIEF_NURSE'] },
-    { text: 'Báo cáo Trưởng phòng: Khoa hiện đang quá tải.', roles: ['CHIEF_NURSE'] },
-    { text: 'Đề nghị các Khoa rà soát ngay lịch trực tuần tới.', roles: ['HEAD_OF_NURSING'] },
-    { text: 'Đã phê duyệt lịch trực, đề nghị thực hiện nghiêm túc.', roles: ['HEAD_OF_NURSING'] },
+    { text: 'Khoa tôi đã rà soát quân số làm việc đầy đủ.', roles: ['CHIEF_NURSE'] },
+    { text: 'Đã hoàn thành gửi danh sách lịch làm việc, xin phê duyệt.', roles: ['CHIEF_NURSE'] },
+    { text: 'Báo cáo Trưởng phòng: Khoa hiện đang cân đối nhân sự.', roles: ['CHIEF_NURSE'] },
+    { text: 'Đề nghị các Khoa rà soát ngay lịch làm việc hành chính tuần tới.', roles: ['HEAD_OF_NURSING'] },
+    { text: 'Đã phê duyệt lịch làm việc hành chính, đề nghị thực hiện nghiêm túc.', roles: ['HEAD_OF_NURSING'] },
     { text: 'Đề nghị họp giao ban nhanh tại văn phòng lúc 11h30.', roles: ['HEAD_OF_NURSING'] },
     { text: 'Cảm ơn sự hỗ trợ kịp thời từ Phòng Điều dưỡng!', roles: ['CHIEF_NURSE', 'ADMIN'] }
   ];

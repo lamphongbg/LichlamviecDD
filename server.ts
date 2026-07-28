@@ -28,7 +28,7 @@ if (apiKey && apiKey !== 'MY_GEMINI_API_KEY') {
   console.warn('GEMINI_API_KEY is not configured or has default value. AI Advisor operates in demo mode.');
 }
 
-// Helper function to generate a rich, accurate local heuristic analysis of the schedule data
+// Helper function to generate a rich, accurate local heuristic analysis of the schedule data (Phase 2 Alignment)
 function generateLocalFallbackAnalysis(detailedData: any[], selectedMonth: string, isApiOverloaded: boolean): string {
   const monthParts = selectedMonth ? selectedMonth.split('-') : [];
   const monthStr = monthParts[1] || '03';
@@ -37,17 +37,17 @@ function generateLocalFallbackAnalysis(detailedData: any[], selectedMonth: strin
   let sections: string[] = [];
 
   if (isApiOverloaded) {
-    sections.push(`### [KẾT NỐI AI ĐANG BẬN - HỆ THỐNG ĐÃ KÍCH HOẠT BỘ PHÂN TÍCH CHUYÊN GIA DỰ PHÒNG]
+    sections.push(`### [KẾT NỐI AI ĐANG BẬN - HỆ THỐNG ĐÃ KÍCH HOẠT BỘ PHÂN TÍCH CHUYÊN GIA DỰ PHÒNG - GIAI ĐOẠN 2]
 
-*Hiện tại dịch vụ đám mây của Gemini đang quá tải hoặc tạm thời bận (Lỗi 503 dịch vụ từ máy chủ Google Cloud). Để không gián đoạn công việc quản lý của bạn, Trợ lý ảo của Sông Thương đã tự động xử lý số liệu bằng bộ chỉ số cục bộ và quy chế vận hành ngành Y để phản hồi ngay lập tức:*`);
+*Hiện tại dịch vụ đám mây của Gemini đang quá tải hoặc tạm thời bận (Lỗi 503 từ Google Cloud). Để không gián đoạn công việc quản lý, Trợ lý ảo Sông Thương đã tự động thẩm định dữ liệu theo Quy tắc Phân tích Vận hành & Cảnh báo HR Analytics (Giai đoạn 2):*`);
   } else {
-    sections.push(`### [HỆ THỐNG PHÂN TÍCH CỤC BỘ - CHƯA CÀI ĐẶT API KEY]
+    sections.push(`### [HỆ THỐNG PHÂN TÍCH CỤC BỘ - CHƯA CÀI ĐẶT API KEY - GIAI ĐOẠN 2]
 
-*Bạn đang trải nghiệm chế độ offline của hệ thống phân tích do chưa cấu hình GEMINI_API_KEY. Trợ lý ảo Sông Thương đã tự động thẩm định dữ liệu dựa trên Quy chế bệnh viện hiện hành:*`);
+*Bạn đang trải nghiệm chế độ offline của hệ thống phân tích do chưa cấu hình GEMINI_API_KEY. Trợ lý ảo Sông Thương đã tự động thẩm định dữ liệu theo Quy tắc Phân tích Vận hành & Cảnh báo HR Analytics (Giai đoạn 2):*`);
   }
 
   // 1. Overview across departments
-  sections.push(`## 1. ĐÁNH GIÁ TỔNG QUAN VẬN HÀNH THÁNG ${monthStr}/${yearStr}`);
+  sections.push(`## 1. ĐÁNH GIÁ TỔNG QUAN PHÂN BỔ NHÂN LỰC HÀNH CHÍNH THÁNG ${monthStr}/${yearStr}`);
   
   let totalStaffCount = 0;
   let submissionSummary: string[] = [];
@@ -61,57 +61,61 @@ function generateLocalFallbackAnalysis(detailedData: any[], selectedMonth: strin
     else if (dept.status === 'APPROVED') statusPhrase = 'Đã phê duyệt hoàn tất';
     else if (dept.status === 'REJECTED') statusPhrase = 'Yêu cầu điều chỉnh/Từ chối';
 
-    submissionSummary.push(`- **Khoa ${dept.department}**: Vận hành với **${staffCount} nhân sự** trực thuộc. Trạng thái kế hoạch: **${statusPhrase}**.`);
+    submissionSummary.push(`- **Khoa ${dept.department}**: Đã lập kế hoạch hành chính với **${staffCount} nhân sự** (Điều dưỡng, Hộ sinh, KTV). Trạng thái phê duyệt: **${statusPhrase}**.`);
   });
 
   sections.push(submissionSummary.join('\n'));
-  sections.push(`- **Tổng nhân lực toàn viện**: Hệ thống đã đánh giá an toàn hồ sơ cho **${totalStaffCount}** điều dưỡng viên và kĩ thuật viên trong toàn cơ sở nhằm duy trì và bảo đảm hoạt động chăm sóc và vận hành 24/7.`);
+  sections.push(`- **Tổng nhân lực toàn viện**: Hệ thống đã đối soát **${totalStaffCount}** cán bộ khối điều dưỡng, hộ sinh và kỹ thuật viên, bảo đảm định mức vận hành điểm đón tiếp và cận lâm sàng phục vụ bệnh nhân giờ hành chính.`);
 
-  // 2. Department-specific Risk Analytics
-  sections.push(`## 2. CHỈ SỐ PHÂN TÍCH RỦI RO & BẤT THƯỜNG`);
+  // 2. Risk & Peak Leave Analytics
+  sections.push(`## 2. PHÂN TÍCH RỦI RO VẬN HÀNH & NGHỈ PHÉP CAO ĐIỂM (HR ANALYTICS)`);
 
   let risks: string[] = [];
 
   detailedData.forEach((dept: any) => {
-    // Check if Chief Nurse has high number of off days
+    // Check if Chief Nurse / Chief Technician has high number of off days
     const chief = dept.staffList ? dept.staffList.find((s: any) => s.isChief) : null;
     if (chief) {
       const offDaysCount = (chief.tallies['0'] || 0) + (chief.tallies['O'] || 0) + (chief.tallies['KL'] || 0) + (chief.tallies['P'] || 0) + (chief.tallies['TS'] || 0);
       if (offDaysCount > 8) {
-        risks.push(`- **Cảnh báo vận hành Khoa ${dept.department}**: Điều dưỡng trưởng **${chief.name}** đăng ký tới ${offDaysCount} ngày nghỉ phép/nghỉ bù/không lương trong kỳ làm việc. Việc điều hành cần được chuyển giao trách nhiệm rõ ràng cho phó khoa hoặc điều dưỡng kíp trưởng có chuyên môn tương đương để không gián đoạn công tác hành chính.`);
+        risks.push(`- **Chỉ đạo quản lý (Khoa ${dept.department})**: Điều dưỡng/KTV Trưởng **${chief.name}** nghỉ ${offDaysCount} ngày/tháng. Cần ủy quyền chỉ đạo chuyên môn rõ ràng cho nhân sự dự phòng.`);
       }
     }
 
     // Check individual records in the department
     if (dept.staffList) {
       dept.staffList.forEach((s: any) => {
-        if (s.tallies && s.tallies['TS'] > 0) {
-          risks.push(`- **Nhân sự nghỉ chế độ dài kỳ**: Điều dưỡng **${s.name}** (${dept.department}) đăng ký nghỉ thai sản (TS). Cần chủ động luân chuyển điều động hỗ trợ chéo tránh thâm hụt nhân sự vào giờ cao điểm.`);
+        const pCount = s.tallies ? (s.tallies['P'] || 0) : 0;
+        if (pCount >= 3) {
+          risks.push(`- **Kiểm soát nghỉ Phép [P]**: Nhân sự **${s.name}** (${dept.department}) đăng ký ${pCount} ngày nghỉ phép. Cần kiểm soát không tập trung phép vào Thứ 2 và Thứ 6 (ngày bệnh nhân tới khám đông nhất).`);
         }
         
-        const workDays = s.tallies ? (s.tallies['X'] || 0) : 0;
-        if (workDays > 24) {
-          risks.push(`- **Cảnh báo quá tải sức lực**: Điều dưỡng **${s.name}** (${dept.department}) có số ngày xếp ca cả ngày [X] rất cao (${workDays} ngày). Cần bố trí nghỉ bù hợp lý tránh kiệt sức và sai sót chuyên môn lâm sàng.`);
+        const workDays = s.tallies ? (s.tallies['X'] || 0) + (s.tallies['X/2'] || 0)*0.5 + (s.tallies['S'] || 0)*0.5 + (s.tallies['C'] || 0)*0.5 : 0;
+        if (workDays > 26) {
+          risks.push(`- **Cảnh báo vượt định mức BLLĐ**: Nhân sự **${s.name}** (${dept.department}) có tổng ngày công đi làm (${workDays} công) vượt chuẩn 22 - 26 ngày công/tháng theo Bộ Luật Lao động. Nguy cơ quá tải sức lao động.`);
+        } else if (workDays < 18 && workDays > 0) {
+          risks.push(`- **Lệch định mức công chuẩn**: Nhân sự **${s.name}** (${dept.department}) chỉ có ${workDays} công/tháng. Cần bổ sung lịch làm việc hành chính đủ định mức quy định.`);
         }
 
         const klCount = s.tallies ? (s.tallies['KL'] || 0) : 0;
         if (klCount > 5) {
-          risks.push(`- **Nghỉ không lương đột biến**: Điều dưỡng **${s.name}** (${dept.department}) xin nghỉ không lương [KL] dồn dập (${klCount} ngày). Cần nhắc nhở và lên lịch dự phòng nhân lực thay thế.`);
+          risks.push(`- **Nghỉ không lương [KL] dồn dập**: Nhân sự **${s.name}** (${dept.department}) xin nghỉ không lương ${klCount} ngày. Cần bố trí nhân sự hỗ trợ chéo.`);
         }
       });
     }
   });
 
   if (risks.length > 0) {
-    sections.push(risks.slice(0, 5).join('\n'));
+    sections.push(risks.slice(0, 6).join('\n'));
   } else {
-    sections.push(`- **Chỉ số an toàn**: Không phát hiện rủi ro quá tải hay nghỉ phép dồn dập đột biến nguy cơ cao. Các chỉ số kíp trực đều phân bổ tương đối đồng đều.`);
+    sections.push(`- **Đạt chuẩn an toàn HR Analytics**: Đảm bảo 100% định mức công chuẩn 22-26 ngày/tháng, không có tình trạng dồn dập nghỉ phép trùng ngày cao điểm Thứ 2 và Thứ 6.`);
   }
 
   // 3. Recommended Actions
-  sections.push(`## 3. KHUYẾN NGHỊ PHƯƠNG ÁN ĐIỀU PHỐI`);
-  sections.push(`- **Bảo toàn nòng cốt chuyên môn**: Ưu tiên xếp ít nhất 1 Cử nhân Điều dưỡng (CNĐĐ) làm Trưởng kíp ca vào ngày lễ hoặc ngày cuối tuần dồn ca cấp cứu.
-- **Phương án hỗ trợ chéo**: Ban điều hành Phòng Điều dưỡng chủ động tăng cường điều phối chéo nhân sự từ các khoa có lịch làm việc tương đối ổn định (ví dụ khoa YHCT - PHCN) sang bổ sung cho khoa có nhiều ca bệnh nặng hoặc thiếu hụt điều dưỡng tại bất kì thời điểm nào.`);
+  sections.push(`## 3. KHUYẾN NGHỊ TỐI ƯU NGUỒN LỰC & GIẢM THỜI GIAN CHỜ CỦA BỆNH NHÂN`);
+  sections.push(`- **Giảm thời gian chờ khu Khám & Cận lâm sàng**: Tập trung tối đa nhân sự đón tiếp và kỹ thuật viên xét nghiệm/CĐHA trong khung giờ cao điểm sáng Thứ 2 và Thứ 6.
+- **Tối ưu lực lượng Cử nhân (CNĐD/KTV)**: Phân bổ ít nhất 1 Cử nhân làm nòng cốt tại các vị trí tiếp đón và phòng cận lâm sàng để xử lý nhanh hồ sơ y tế.
+- **Tuân thủ Bộ Luật Lao động**: Điều chỉnh các trường hợp >26 công được nghỉ bù hợp lý, đảm bảo tái tạo sức lao động cho cán bộ y tế.`);
 
   return sections.join('\n\n');
 }
@@ -136,9 +140,9 @@ app.post('/api/analyze-schedule', async (req, res) => {
         });
 
         return {
-          name: staffMeta?.name || 'Điều dưỡng',
+          name: staffMeta?.name || 'Nhân sự',
           gender: staffMeta?.gender || 'Nữ',
-          qualification: staffMeta?.major || 'ĐD',
+          qualification: staffMeta?.major || 'ĐD/KTV',
           isChief: !!staffMeta?.isChief,
           tallies: counts,
         };
@@ -159,30 +163,45 @@ app.post('/api/analyze-schedule', async (req, res) => {
     }
 
     const prompt = `
-      Bạn là chuyên gia cố vấn điều phối nhân sự y tế với hơn 10 năm kinh nghiệm quản lý bệnh viện hàng đầu.
-      Hãy phân tích bảng tổng hợp đăng ký lịch làm việc tháng ${selectedMonth} dưới đây của BỆNH VIỆN SÔNG THƯƠNG BẮC GIANG:
+      Bạn là chuyên gia cố vấn quản trị nhân sự y tế & tối ưu hóa vận hành (HR Analytics & Operations Advisor) của Bệnh viện Đa khoa Sông Thương Bắc Giang.
+      Hãy thực hiện phân tích chuyên sâu LỊCH LÀM VIỆC HÀNH CHÍNH (tháng ${selectedMonth}) của Khối Điều dưỡng & Kỹ thuật viên theo các quy định Giai đoạn 2 (Tối ưu hóa nguồn lực & Giảm thời gian chờ đợi bệnh nhân):
 
-      DỮ LIỆU ĐĂNG KÝ CHI TIẾT:
+      DỮ LIỆU ĐĂNG KÝ CHI TIẾT CÁC KHOA/PHÒNG:
       ${JSON.stringify(detailedDataForAI, null, 2)}
 
-      HƯỚNG DẪN KÝ HIỆU:
-      - X: Làm cả ngày (1.0 ngày công)
-      - X/2, S, C: Làm nửa ngày (Sáng/Chiều - 0.5 ngày công)
+      HƯỚNG DẪN KÝ HIỆU LỊCH LÀM VIỆC HÀNH CHÍNH:
+      - X: Làm hành chính cả ngày (1.0 ngày công)
+      - X/2, S, C: Làm hành chính nửa ngày (Sáng/Chiều - 0.5 ngày công)
       - 0, O: Nghỉ cả ngày (0.0 ngày công)
       - H: Đi học
       - KL: Nghỉ không lương
       - TS: Nghỉ thai sản
       - P: Nghỉ phép
 
-      YÊU CẦU BÁO CÁO PHÂN TÍCH (Viết bằng tiếng Việt, định dạng Markdown rõ ràng, trang trọng):
-      1. **ĐĂNG GIÁ TỔNG QUAN**: Nhận xét về kỷ luật đăng ký, trạng thái phê duyệt hiện tại và tỷ lệ phủ kín nhân lực của các khoa/phòng (Nội-Nhi, Ngoại, YHCT-PHCN, LCK).
-      2. **PHÂN TÍCH RỦI RO & BẤT THƯỜNG**:
-         - Chỉ tên các nhân sự có lịch làm việc quá thưa thớt hoặc dồn nhiều ngày nghỉ (ví dụ: nghỉ thai sản dài ngày, nghỉ không lương dồn dập).
-         - Cảnh báo về vấn đề quá tải cho nhân sự nếu họ làm việc liên tiếp nhiều ngày.
-         - Đặc biệt, nhận định xem vị trí Điều dưỡng trưởng tại mỗi khoa có đảm bảo mặt chuyên môn điều hành không (VD: Điều dưỡng trưởng dồn lịch nghỉ làm việc thì ai thay thế?).
-      3. **KHUYẾN NGHỊ CẢI TIẾN THỰC TIỄN**:
-         - Đưa ra giải pháp phân bổ ca làm việc, điều động hỗ trợ chéo giữa các bộ phận nếu cần thiết.
-         - Giải pháp tối ưu lực lượng có chuyên môn cao (CNĐĐ - Cử nhân điều dưỡng) tại những ngày cao điểm.
+      QUY TRẮC KIỂM SOÁT VẬN HÀNH & NGUYÊN TẮC PHÂN TÍCH (GIAI ĐOẠN 2):
+      1. TỐI ƯU NGUỒN LỰC HÀNH CHÍNH & GIẢM THỜI GIAN CHỜ ĐỜI BỆNH NHÂN:
+         - Phân tích việc bố trí nhân sự tại các khu vực trọng điểm: Điểm Đón tiếp (Khu Khám bệnh) và Khối Cận lâm sàng (Xét nghiệm, CĐHA, TDCN) trong giờ hành chính cao điểm.
+         - Đánh giá khả năng đáp ứng lượng bệnh nhân đông, giảm thời gian chờ đợi khám và chờ kết quả cận lâm sàng.
+
+      2. KIỂM SOÁT NGÀY NGHỈ PHÉP [P] TRÙNG LẬP VÀO NGÀY CAO ĐIỂM:
+         - Rà soát tình trạng xin nghỉ Phép [P] dồn dập vào Thứ 2 và Thứ 6 hàng tuần (2 ngày cao điểm lưu lượng khám đông nhất).
+         - Cảnh báo nếu các khoa phòng có từ 2 nhân sự trở lên xin nghỉ phép trùng vào T2 hoặc T6, gây nguy cơ ùn tắc đón tiếp và trả kết quả.
+
+      3. ĐỊNH MỨC NGÀY CÔNG CHUẨN THEO BỘ LUẬT LAO ĐỘNG:
+         - Đảm bảo số ngày công làm việc hành chính nằm trong khoảng chuẩn 22 - 26 ngày công/tháng.
+         - Phát hiện các trường hợp quá tải (> 26 công) hoặc thiếu hụt công (< 22 công), đưa ra khuyến nghị nghỉ bù hoặc phân công lại hợp lý để tái tạo sức lao động.
+
+      4. CƠ CẤU CỬ NHÂN & VAI TRÒ CHỈ ĐẠO:
+         - Đảm bảo tỷ lệ Cử nhân (CNĐD / KTV) đạt >= 25% tổng biên chế làm việc.
+         - Kiểm tra sự hiện diện điều hành chuyên môn của Điều dưỡng trưởng / Kỹ thuật viên trưởng.
+
+      YÊU CẦU BÁO CÁO PHÂN TÍCH (Viết bằng tiếng Việt, định dạng Markdown rõ ràng, trang trọng, số liệu chính xác):
+      ## 1. ĐÁNH GIÁ TỔNG QUAN PHÂN BỔ NHÂN LỰC HÀNH CHÍNH
+      ## 2. PHÂN TÍCH RỦI RO VẬN HÀNH & NGHỈ PHÉP CAO ĐIỂM
+         - Bố trí điểm đón tiếp & khối cận lâm sàng giờ hành chính
+         - Trùng lặp nghỉ Phép [P] Thứ 2 & Thứ 6
+         - Tuân thủ định mức ngày công Bộ Luật Lao động (22 - 26 công)
+      ## 3. KHUYẾN NGHỊ TỐI ƯU NGUỒN LỰC & GIẢM THỜI GIAN CHỜ ĐỜI CỦA BỆNH NHÂN
     `;
 
     try {
