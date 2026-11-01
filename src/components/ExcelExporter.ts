@@ -1,4 +1,4 @@
-import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule } from '../types';
+import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, WeeklyStaffStats, StatItem } from '../types';
 import { getMarch2026Days } from '../initialData';
 import * as XLSX from 'xlsx';
 
@@ -304,46 +304,8 @@ export function exportToExcel(
   document.body.removeChild(a);
 }
 
-// Generates and downloads a beautiful, fully-styled HTML-based Weekly Excel spreadsheet
-// that exactly matches the layout, fonts, colors, stats box and signatures from the hospital image.
-export function exportWeeklyToExcel(
-  departmentSchedules: DepartmentSchedule[],
-  staffList: Record<string, Staff[]>,
-  selectedMonth: string,
-  selectedWeek: number,
-  filteredDays: any[]
-) {
-  // Get dynamic head of nursing name from localStorage
-  let headOfNursingName = 'Nguyễn Thanh Hương';
-  try {
-    const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
-    if (cachedNames) {
-      const parsed = JSON.parse(cachedNames);
-      if (parsed.phongdieuduong) {
-        headOfNursingName = parsed.phongdieuduong;
-      }
-    }
-  } catch (e) {
-    console.error(e);
-  }
-
-  // 1. Title dates calculations
-  const getDayMonthYear = (day: any) => {
-    if (day.targetMonth && day.targetDayKey) {
-      const [y, m] = day.targetMonth.split('-').map(Number);
-      const d = parseInt(day.targetDayKey, 10);
-      return { d, m, y };
-    }
-    const [y, m] = selectedMonth.split('-').map(Number);
-    const d = parseInt(day.dateStr, 10);
-    return { d, m, y };
-  };
-
-  const start = getDayMonthYear(filteredDays[0]);
-  const end = getDayMonthYear(filteredDays[filteredDays.length - 1]);
-  const subtitleLabel = `Tuần ${selectedWeek} (Từ ngày ${start.d}/${start.m} đến ngày ${end.d}/${end.m} năm ${end.y})`;
-
-  // 2. Gather and classify staff for statistics box
+// Calculates weekly staff statistics by qualification and specialty
+export function calculateWeeklyStaffStats(staffList: Record<string, Staff[]>): WeeklyStaffStats {
   const allStaff: Staff[] = [];
   const seenStaffIds = new Set<string>();
   Object.values(staffList).forEach(list => {
@@ -442,6 +404,150 @@ export function exportWeeklyToExcel(
     }
   });
 
+  const nurseItems: StatItem[] = [
+    { id: 'nurseUni', label: 'ĐĐ Đại học', value: nurseUni },
+    { id: 'nurseCol', label: 'ĐĐ Cao đẳng', value: nurseCol },
+    { id: 'nurseTC', label: 'ĐĐ Trung cấp', value: nurseTC },
+  ];
+
+  const techItems: StatItem[] = [
+    { id: 'techCKI', label: 'KTV CK1', value: techCKI },
+    { id: 'techUni', label: 'KTV Đại học', value: techUni },
+    { id: 'techCol', label: 'KTV Cao đẳng', value: techCol },
+    { id: 'techTC', label: 'KTV Trung cấp', value: techTC },
+  ];
+
+  const otherItems: StatItem[] = [
+    { id: 'ysdk', label: 'YS Đa khoa', value: ysdkCount },
+    { id: 'ysyhct', label: 'YS YHCT', value: ysyhctCount },
+    { id: 'ysrte', label: 'YS Răng TE', value: ysrteCount },
+    { id: 'cdDuoc', label: 'CĐ Dược', value: cdDuocCount },
+    { id: 'cdNHS', label: 'CĐ Nữ hộ sinh', value: cdNHSCount },
+    { id: 'holy', label: 'Hộ lý', value: holyCount },
+    { id: 'khac', label: 'Khác', value: khacCount },
+  ];
+
+  return {
+    totalNurses,
+    nurseItems,
+    nurseUni,
+    nurseCol,
+    nurseTC,
+    totalTechs,
+    techItems,
+    techCKI,
+    techUni,
+    techCol,
+    techTC,
+    totalOthers,
+    otherItems,
+    ysdkCount,
+    ysyhctCount,
+    ysrteCount,
+    cdDuocCount,
+    cdNHSCount,
+    holyCount,
+    khacCount,
+    totalStaffs
+  };
+}
+
+// Ensures stats object has full dynamic arrays for nurseItems, techItems, and otherItems
+export function ensureStatsWithItems(stats: WeeklyStaffStats): WeeklyStaffStats {
+  const nurseItems: StatItem[] = stats.nurseItems && stats.nurseItems.length > 0
+    ? stats.nurseItems
+    : [
+        { id: 'nurseUni', label: 'ĐĐ Đại học', value: stats.nurseUni ?? 0 },
+        { id: 'nurseCol', label: 'ĐĐ Cao đẳng', value: stats.nurseCol ?? 0 },
+        { id: 'nurseTC', label: 'ĐĐ Trung cấp', value: stats.nurseTC ?? 0 },
+      ];
+
+  const techItems: StatItem[] = stats.techItems && stats.techItems.length > 0
+    ? stats.techItems
+    : [
+        { id: 'techCKI', label: 'KTV CK1', value: stats.techCKI ?? 0 },
+        { id: 'techUni', label: 'KTV Đại học', value: stats.techUni ?? 0 },
+        { id: 'techCol', label: 'KTV Cao đẳng', value: stats.techCol ?? 0 },
+        { id: 'techTC', label: 'KTV Trung cấp', value: stats.techTC ?? 0 },
+      ];
+
+  const otherItems: StatItem[] = stats.otherItems && stats.otherItems.length > 0
+    ? stats.otherItems
+    : [
+        { id: 'ysdk', label: 'YS Đa khoa', value: stats.ysdkCount ?? 0 },
+        { id: 'ysyhct', label: 'YS YHCT', value: stats.ysyhctCount ?? 0 },
+        { id: 'ysrte', label: 'YS Răng TE', value: stats.ysrteCount ?? 0 },
+        { id: 'cdDuoc', label: 'CĐ Dược', value: stats.cdDuocCount ?? 0 },
+        { id: 'cdNHS', label: 'CĐ Nữ hộ sinh', value: stats.cdNHSCount ?? 0 },
+        { id: 'holy', label: 'Hộ lý', value: stats.holyCount ?? 0 },
+        { id: 'khac', label: 'Khác', value: stats.khacCount ?? 0 },
+      ];
+
+  return {
+    ...stats,
+    nurseItems,
+    techItems,
+    otherItems,
+  };
+}
+
+// Renders dynamic group items cleanly formatted for HTML tables
+export function formatGroupItemsHtml(items: StatItem[] | undefined, groupPrefix: string): string {
+  if (!items || items.length === 0) return '';
+  return items.map((it, idx) => {
+    let lbl = it.label.trim();
+    if (groupPrefix && lbl.toUpperCase().startsWith(groupPrefix.toUpperCase())) {
+      lbl = lbl.substring(groupPrefix.length).trim();
+      if (lbl.startsWith(':')) lbl = lbl.substring(1).trim();
+    }
+    const leading = (idx === 0 && groupPrefix) ? `${groupPrefix}: ` : '';
+    return `<span>${leading}${lbl}: ${it.value}</span>`;
+  }).join('&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;');
+}
+
+// Generates and downloads a beautiful, fully-styled HTML-based Weekly Excel spreadsheet
+// that exactly matches the layout, fonts, colors, stats box and signatures from the hospital image.
+export function exportWeeklyToExcel(
+  departmentSchedules: DepartmentSchedule[],
+  staffList: Record<string, Staff[]>,
+  selectedMonth: string,
+  selectedWeek: number,
+  filteredDays: any[],
+  customStats?: WeeklyStaffStats
+) {
+  // Get dynamic head of nursing name from localStorage
+  let headOfNursingName = 'Nguyễn Thanh Hương';
+  try {
+    const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
+    if (cachedNames) {
+      const parsed = JSON.parse(cachedNames);
+      if (parsed.phongdieuduong) {
+        headOfNursingName = parsed.phongdieuduong;
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  // 1. Title dates calculations
+  const getDayMonthYear = (day: any) => {
+    if (day.targetMonth && day.targetDayKey) {
+      const [y, m] = day.targetMonth.split('-').map(Number);
+      const d = parseInt(day.targetDayKey, 10);
+      return { d, m, y };
+    }
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const d = parseInt(day.dateStr, 10);
+    return { d, m, y };
+  };
+
+  const start = getDayMonthYear(filteredDays[0]);
+  const end = getDayMonthYear(filteredDays[filteredDays.length - 1]);
+  const subtitleLabel = `Tuần ${selectedWeek} (Từ ngày ${start.d}/${start.m} đến ngày ${end.d}/${end.m} năm ${end.y})`;
+
+  // 2. Statistics (use customized or calculated)
+  const stats = ensureStatsWithItems(customStats || calculateWeeklyStaffStats(staffList));
+
   // 3. Build HTML/XML spreadsheet
   let xmlContent = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" 
@@ -529,11 +635,6 @@ export function exportWeeklyToExcel(
         .cell-x {
           font-weight: normal;
         }
-        .total-text {
-          font-weight: bold;
-          color: #15803d;
-          font-size: 11pt;
-        }
       </style>
     </head>
     <body>
@@ -557,35 +658,28 @@ export function exportWeeklyToExcel(
           <td colspan="${5 + filteredDays.length}" class="header-subtitle">${subtitleLabel}</td>
         </tr>
 
-        <!-- Statistics Block (Hộp thống kê chuyên môn) -->
+        <!-- Statistics Block (Hộp thống kê chuyên môn theo ảnh) -->
         <tr>
           <td colspan="${5 + filteredDays.length}" style="text-align: left; padding: 6px; border: 0.5pt solid #000000; font-size: 9.5pt; line-height: 1.4; background-color: #ffffff;">
             <div style="color: #c026d3; font-weight: bold; font-family: 'Times New Roman', Times, serif;">
-              <span>Điều dưỡng: <span style="color:#d90429;">${totalNurses} người</span></span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>ĐĐ: Đại học: ${nurseUni}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Cao đẳng: ${nurseCol}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Trung cấp: ${nurseTC}</span>
+              <span>Điều dưỡng: <span style="color:#d90429;">${stats.totalNurses} người</span></span>
+              ${stats.nurseItems && stats.nurseItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.nurseItems, 'ĐĐ') : ''}
             </div>
             <div style="color: #c026d3; font-weight: bold; font-family: 'Times New Roman', Times, serif; margin-top: 2px;">
-              <span>Kỹ thuật viên: <span style="color:#d90429;">${totalTechs} người</span></span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>KTV: CK1: ${techCKI}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Đại học: ${techUni}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Cao đẳng: ${techCol}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Trung cấp: ${techTC}</span>
+              <span>Kỹ thuật viên: <span style="color:#d90429;">${stats.totalTechs} người</span></span>
+              ${stats.techItems && stats.techItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.techItems, 'KTV') : ''}
             </div>
             <div style="color: #c026d3; font-weight: bold; font-family: 'Times New Roman', Times, serif; margin-top: 2px;">
-              <span>Y sỹ + khác: <span style="color:#d90429;">${totalOthers} người</span></span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>YS: Y sỹ đa khoa: ${ysdkCount}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Y sỹ YHCT: ${ysyhctCount}</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-              <span>Y sỹ Răng TE: ${ysrteCount} &nbsp;&nbsp; CĐ Dược: ${cdDuocCount} - CĐ Nữ hộ sinh: ${cdNHSCount} - Hộ lý: ${holyCount} - Khác: ${khacCount}</span>
+              <span>Y sỹ + khác: <span style="color:#d90429;">${stats.totalOthers} người</span></span>
+              ${stats.otherItems && stats.otherItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.otherItems, 'YS') : ''}
             </div>
           </td>
         </tr>
 
-        <!-- Total staffs green row -->
+        <!-- Total staffs green row matching image box -->
         <tr>
-          <td colspan="${5 + filteredDays.length}" style="text-align: left; border: none; font-weight: bold; color: #15803d; font-size: 11pt; padding-top: 6px; padding-bottom: 6px;">
-            Tổng: ${totalStaffs} người
+          <td colspan="${5 + filteredDays.length}" style="text-align: left; border: 1.5pt solid #166534; font-weight: bold; color: #15803d; font-size: 11pt; padding: 4px 6px; background-color: #f0fdf4;">
+            Tổng: ${stats.totalStaffs} người
           </td>
         </tr>
 
@@ -651,7 +745,7 @@ export function exportWeeklyToExcel(
 
         <!-- Bottom Total Row -->
         <tr>
-          <td colspan="3" style="font-weight: bold; text-align: left; border: 0.5pt solid #000000; padding-left: 5px;">Tổng số : ${totalStaffs} ĐĐ, KTY</td>
+          <td colspan="3" style="font-weight: bold; text-align: left; border: 0.5pt solid #000000; padding-left: 5px;">Tổng số : ${stats.totalStaffs} ĐĐ, KTY</td>
           <td colspan="2" style="font-weight: bold; text-align: right; border: 0.5pt solid #000000; padding-right: 5px;">TS nghỉ/ngày:</td>
           
           <!-- Days off count columns -->
@@ -682,6 +776,10 @@ export function exportWeeklyToExcel(
           <td colspan="5" style="border:none;"></td>
           <td colspan="${filteredDays.length}" style="text-align: center; border: none; font-weight: bold; font-size: 11pt;">PHỤ TRÁCH PHÒNG ĐD/KSNK</td>
         </tr>
+        <tr>
+          <td colspan="5" style="border:none;"></td>
+          <td colspan="${filteredDays.length}" style="text-align: center; border: none; font-style: italic; font-size: 9.5pt;">(Ký và ghi rõ họ tên)</td>
+        </tr>
         <tr style="height: 50px; border:none;">
           <td colspan="${5 + filteredDays.length}" style="border:none;"></td>
         </tr>
@@ -703,7 +801,311 @@ export function exportWeeklyToExcel(
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+  URL.revokeObjectURL(downloadUrl);
 }
+
+// Generates and downloads a formatted Microsoft Word document (.doc) in A4 Landscape
+// with exact tables, colors, stats box and signatures.
+export function exportWeeklyToWord(
+  departmentSchedules: DepartmentSchedule[],
+  staffList: Record<string, Staff[]>,
+  selectedMonth: string,
+  selectedWeek: number,
+  filteredDays: any[],
+  customStats?: WeeklyStaffStats
+) {
+  // Get dynamic head of nursing name from localStorage
+  let headOfNursingName = 'Nguyễn Thanh Hương';
+  try {
+    const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
+    if (cachedNames) {
+      const parsed = JSON.parse(cachedNames);
+      if (parsed.phongdieuduong) {
+        headOfNursingName = parsed.phongdieuduong;
+      }
+    }
+  } catch (e) {
+    console.error(e);
+  }
+
+  // 1. Title dates calculations
+  const getDayMonthYear = (day: any) => {
+    if (day.targetMonth && day.targetDayKey) {
+      const [y, m] = day.targetMonth.split('-').map(Number);
+      const d = parseInt(day.targetDayKey, 10);
+      return { d, m, y };
+    }
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const d = parseInt(day.dateStr, 10);
+    return { d, m, y };
+  };
+
+  const start = getDayMonthYear(filteredDays[0]);
+  const end = getDayMonthYear(filteredDays[filteredDays.length - 1]);
+  const subtitleLabel = `Tuần ${selectedWeek} (Từ ngày ${start.d}/${start.m} đến ngày ${end.d}/${end.m} năm ${end.y})`;
+
+  // 2. Statistics (use customized or calculated)
+  const stats = ensureStatsWithItems(customStats || calculateWeeklyStaffStats(staffList));
+
+  // 3. Build Word Document HTML with landscape orientation
+  const wordContent = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' 
+          xmlns:w='urn:schemas-microsoft-com:office:word' 
+          xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta http-equiv="Content-type" content="text/html;charset=utf-8" />
+      <title>Lịch Làm Việc Tuần ${selectedWeek}</title>
+      <!--[if gte mso 9]>
+      <xml>
+        <w:WordDocument>
+          <w:View>Print</w:View>
+          <w:Zoom>100</w:Zoom>
+          <w:DoNotOptimizeForBrowser/>
+        </w:WordDocument>
+      </xml>
+      <![endif]-->
+      <style>
+        @page Section1 {
+          size: 29.7cm 21.0cm; /* A4 Landscape */
+          margin: 1.2cm 1.0cm 1.2cm 1.0cm;
+          mso-page-orientation: landscape;
+          mso-header-margin: 20pt;
+          mso-footer-margin: 20pt;
+        }
+        div.Section1 {
+          page: Section1;
+        }
+        body {
+          font-family: "Times New Roman", Times, serif;
+          font-size: 10.5pt;
+          color: #000000;
+          background: #ffffff;
+        }
+        table {
+          border-collapse: collapse;
+          font-family: "Times New Roman", Times, serif;
+          font-size: 10pt;
+          width: 100%;
+        }
+        td, th {
+          border: 0.5pt solid #000000;
+          padding: 3px 2px;
+          text-align: center;
+          vertical-align: middle;
+        }
+        .header-hospital {
+          font-weight: bold;
+          font-size: 10.5pt;
+          text-align: left;
+          border: none;
+        }
+        .header-title {
+          font-size: 13.5pt;
+          font-weight: bold;
+          text-align: center;
+          color: #000000;
+          border: none;
+        }
+        .header-subtitle {
+          font-size: 10.5pt;
+          font-style: italic;
+          text-align: center;
+          border: none;
+          padding-bottom: 8px;
+        }
+        .th-main {
+          background-color: #f8fafc;
+          font-weight: bold;
+          font-size: 9.5pt;
+          border: 0.5pt solid #000000;
+        }
+        .dept-col {
+          color: #dc2626;
+          font-weight: bold;
+          text-align: center;
+          vertical-align: middle;
+        }
+        .chief-nurse {
+          color: #cc0066;
+          font-weight: bold;
+          text-decoration: underline;
+        }
+        .major-cndd {
+          color: #dc2626;
+          font-weight: bold;
+        }
+        .cell-yellow-bg {
+          background-color: #fff2cc;
+        }
+      </style>
+    </head>
+    <body>
+      <div class="Section1">
+        <table>
+          <!-- Header Section -->
+          <tr>
+            <td colspan="5" class="header-hospital">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG</td>
+            <td colspan="${filteredDays.length}" style="border:none;"></td>
+          </tr>
+          <tr>
+            <td colspan="5" class="header-hospital">PHÒNG ĐIỀU DƯỠNG</td>
+            <td colspan="${filteredDays.length}" style="border:none;"></td>
+          </tr>
+          <tr style="height: 10px; border:none;">
+            <td colspan="${5 + filteredDays.length}" style="border:none;"></td>
+          </tr>
+          <tr>
+            <td colspan="${5 + filteredDays.length}" class="header-title">LỊCH LÀM VIỆC TUẦN CỦA ĐIỀU DƯỠNG CÁC KHOA/ PHÒNG TRONG BỆNH VIỆN</td>
+          </tr>
+          <tr>
+            <td colspan="${5 + filteredDays.length}" class="header-subtitle">${subtitleLabel}</td>
+          </tr>
+
+          <!-- Statistics Block (Hộp thống kê chuyên môn theo ảnh) -->
+          <tr>
+            <td colspan="${5 + filteredDays.length}" style="text-align: left; padding: 5px 8px; border: 0.5pt solid #000000; font-size: 9.5pt; line-height: 1.45; background-color: #ffffff;">
+              <div style="color: #c026d3; font-weight: bold;">
+                <span>Điều dưỡng: <span style="color:#d90429;">${stats.totalNurses} người</span></span>
+                ${stats.nurseItems && stats.nurseItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.nurseItems, 'ĐĐ') : ''}
+              </div>
+              <div style="color: #c026d3; font-weight: bold; margin-top: 2px;">
+                <span>Kỹ thuật viên: <span style="color:#d90429;">${stats.totalTechs} người</span></span>
+                ${stats.techItems && stats.techItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.techItems, 'KTV') : ''}
+              </div>
+              <div style="color: #c026d3; font-weight: bold; margin-top: 2px;">
+                <span>Y sỹ + khác: <span style="color:#d90429;">${stats.totalOthers} người</span></span>
+                ${stats.otherItems && stats.otherItems.length > 0 ? `&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;` + formatGroupItemsHtml(stats.otherItems, 'YS') : ''}
+              </div>
+            </td>
+          </tr>
+
+          <!-- Total staffs green row matching image box -->
+          <tr>
+            <td colspan="${5 + filteredDays.length}" style="text-align: left; border: 1.5pt solid #166534; font-weight: bold; color: #15803d; font-size: 10.5pt; padding: 3px 6px; background-color: #f0fdf4;">
+              Tổng: ${stats.totalStaffs} người
+            </td>
+          </tr>
+
+          <!-- Main Table Headers -->
+          <tr>
+            <th rowspan="2" class="th-main" style="width: 28px;">TT</th>
+            <th rowspan="2" class="th-main" style="width: 100px;">Khoa/Phòng/Bộ phận</th>
+            <th rowspan="2" class="th-main" style="width: 140px;">Họ và tên</th>
+            <th rowspan="2" class="th-main" style="width: 38px;">Giới</th>
+            <th rowspan="2" class="th-main" style="width: 75px;">Chuyên ngành</th>
+            <th colspan="${filteredDays.length}" class="th-main">Ngày trong tuần</th>
+          </tr>
+          <tr>
+            ${filteredDays.map(d => `
+              <th class="th-main" style="width: 42px;">
+                <div>${d.dayName === 'Chủ Nhật' ? 'CN' : d.dayName}</div>
+                <div style="font-weight: normal; font-size: 8pt;">${d.label}</div>
+              </th>
+            `).join('')}
+          </tr>
+
+          <!-- Rows grouped by department -->
+          ${(() => {
+            let globalCounter = 1;
+            const targetSchedules = departmentSchedules.filter(s => s.month === selectedMonth);
+
+            return targetSchedules.map((deptSche) => {
+              const staffs = staffList[deptSche.department] || [];
+              
+              return staffs.map((staff, staffIdx) => {
+                const staffSche = deptSche.schedules.find(s => s.staffId === staff.id);
+                const isCN = (staff.major || '').trim().toUpperCase() === 'CNĐĐ';
+                const nameClass = staff.isChief ? 'class="chief-nurse"' : '';
+                const majorClass = isCN ? 'class="major-cndd"' : '';
+                const rowNum = globalCounter++;
+
+                return `
+                  <tr>
+                    <td>${rowNum}</td>
+                    ${staffIdx === 0 
+                      ? `<td rowspan="${staffs.length}" class="dept-col">${deptSche.department}</td>` 
+                      : ''
+                    }
+                    <td ${nameClass} style="text-align: left; padding-left: 5px;">${staff.name}</td>
+                    <td>${staff.gender}</td>
+                    <td ${majorClass}>${staff.major}</td>
+                    
+                    ${filteredDays.map(d => {
+                      const targetDeptSchedule = departmentSchedules.find(s => s.department === deptSche.department && s.month === d.targetMonth);
+                      const targetStaffSchedule = targetDeptSchedule?.schedules.find(s => s.staffId === staff.id);
+                      const code = targetStaffSchedule?.schedule[d.targetDayKey] || '';
+                      const isX = code === 'X';
+                      const isEmpty = code === '';
+                      const bgStyle = (!isX && !isEmpty) ? 'class="cell-yellow-bg"' : '';
+                      return `<td ${bgStyle}>${code}</td>`;
+                    }).join('')}
+                  </tr>
+                `;
+              }).join('');
+            }).join('');
+          })()}
+
+          <!-- Bottom Total Row -->
+          <tr>
+            <td colspan="3" style="font-weight: bold; text-align: left; border: 0.5pt solid #000000; padding-left: 5px;">Tổng số : ${stats.totalStaffs} ĐĐ, KTY</td>
+            <td colspan="2" style="font-weight: bold; text-align: right; border: 0.5pt solid #000000; padding-right: 5px;">TS nghỉ/ngày:</td>
+            
+            ${filteredDays.map(d => {
+              let dailyOffCount = 0;
+              departmentSchedules.forEach(deptSche => {
+                if (deptSche.month === d.targetMonth) {
+                  deptSche.schedules.forEach(staffSche => {
+                    const code = staffSche.schedule[d.targetDayKey] || '';
+                    if (code && code !== 'X') {
+                      dailyOffCount++;
+                    }
+                  });
+                }
+              });
+              const formattedCount = dailyOffCount < 10 ? `0${dailyOffCount}` : `${dailyOffCount}`;
+              return `<td style="font-weight: bold; text-align: center; border: 0.5pt solid #000000;">${formattedCount}</td>`;
+            }).join('')}
+          </tr>
+
+          <!-- Signatures spacing -->
+          <tr style="height: 20px; border:none;">
+            <td colspan="${5 + filteredDays.length}" style="border:none;"></td>
+          </tr>
+
+          <!-- Right Aligned Signature block -->
+          <tr>
+            <td colspan="5" style="border:none;"></td>
+            <td colspan="${filteredDays.length}" style="text-align: center; border: none; font-weight: bold; font-size: 11pt;">PHỤ TRÁCH PHÒNG ĐD/KSNK</td>
+          </tr>
+          <tr>
+            <td colspan="5" style="border:none;"></td>
+            <td colspan="${filteredDays.length}" style="text-align: center; border: none; font-style: italic; font-size: 9.5pt;">(Ký và ghi rõ họ tên)</td>
+          </tr>
+          <tr style="height: 45px; border:none;">
+            <td colspan="${5 + filteredDays.length}" style="border:none;"></td>
+          </tr>
+          <tr>
+            <td colspan="5" style="border:none;"></td>
+            <td colspan="${filteredDays.length}" style="text-align: center; border: none; font-weight: bold; font-size: 11pt;">${headOfNursingName}</td>
+          </tr>
+        </table>
+      </div>
+    </body>
+    </html>
+  `;
+
+  // Create downloadable Word doc link
+  const blob = new Blob(['\ufeff', wordContent], { type: 'application/msword;charset=utf-8' });
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = `Lich_Lam_Viec_Tuan_${selectedWeek}_Phòng_Điều_Dưỡng.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(downloadUrl);
+}
+
 
 // Generates and downloads a clean Excel template pre-filled with the current month's staff list
 export function exportExcelTemplate(

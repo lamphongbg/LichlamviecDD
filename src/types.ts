@@ -117,3 +117,43 @@ export interface ChatMessage {
   reactions?: Record<string, string[]>; // emoji -> list of usernames
 }
 
+export interface StatItem {
+  id: string;
+  label: string;
+  value: number;
+}
+
+export interface WeeklyStaffStats {
+  // Điều dưỡng
+  totalNurses: number;
+  nurseItems?: StatItem[];
+  nurseUni: number;
+  nurseCol: number;
+  nurseTC: number;
+
+  // Kỹ thuật viên
+  totalTechs: number;
+  techItems?: StatItem[];
+  techCKI: number;
+  techUni: number;
+  techCol: number;
+  techTC: number;
+
+  // Y sỹ + khác
+  totalOthers: number;
+  otherItems?: StatItem[];
+  ysdkCount: number;
+  ysyhctCount: number;
+  ysrteCount: number;
+  cdDuocCount: number;
+  cdNHSCount: number;
+  holyCount: number;
+  khacCount: number;
+
+  // Tổng cộng toàn viện
+  totalStaffs: number;
+
+  // Custom flag
+  isCustom?: boolean;
+}
+

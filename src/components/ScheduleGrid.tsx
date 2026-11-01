@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, Department, Role, DeleteRequest } from '../types';
+import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, Department, Role, DeleteRequest, WeeklyStaffStats } from '../types';
 import { getMarch2026Days, getVietnameseHoliday, HolidayInfo } from '../initialData';
 import { Plus, Trash, CheckCircle2, AlertTriangle, XCircle, Search, HelpCircle, Save, Check, FileDown, FileUp, ArrowRightLeft, Clock, Sliders, Edit3, CheckSquare, XSquare, Users, Calendar } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { exportToExcel, exportExcelTemplate, exportWeeklyToExcel } from './ExcelExporter';
+import { exportToExcel, exportExcelTemplate, exportWeeklyToExcel, calculateWeeklyStaffStats, ensureStatsWithItems } from './ExcelExporter';
 import MonthSelector from './MonthSelector';
+import WeeklyScheduleModal, { LOCAL_STORAGE_KEY_WEEKLY_STATS } from './WeeklyScheduleModal';
 
 interface ScheduleGridProps {
   currentRole: Role;
@@ -157,6 +158,26 @@ export default function ScheduleGrid({
   const [originalStaffDept, setOriginalStaffDept] = useState<Department>('Nội - Nhi');
   const [addFormDept, setAddFormDept] = useState<Department>(selectedDepartment);
   const [showChiefNurseGuide, setShowChiefNurseGuide] = useState(false);
+  const [showWeeklyScheduleModal, setShowWeeklyScheduleModal] = useState(false);
+  const [activeWeeklyStats, setActiveWeeklyStats] = useState<WeeklyStaffStats>(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY_WEEKLY_STATS);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        return ensureStatsWithItems({ ...calculateWeeklyStaffStats(staffList), ...parsed, isCustom: true });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    return ensureStatsWithItems(calculateWeeklyStaffStats(staffList));
+  });
+
+  useEffect(() => {
+    const saved = localStorage.getItem(LOCAL_STORAGE_KEY_WEEKLY_STATS);
+    if (!saved) {
+      setActiveWeeklyStats(ensureStatsWithItems(calculateWeeklyStaffStats(staffList)));
+    }
+  }, [staffList]);
 
   // Custom major titles persistence
   const [savedCustomMajors, setSavedCustomMajors] = useState<{ code: string; label: string }[]>(() => {
@@ -1429,22 +1450,16 @@ export default function ScheduleGrid({
           {/* Action buttons list */}
           <div className="flex flex-wrap items-center gap-1 w-full lg:w-auto mt-1 lg:mt-0 justify-end">
             
-            {/* Export current view to Excel */}
-            {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
+            {/* Tạo lịch làm việc tuần (Lựa chọn xuất Excel hoặc Word, chỉnh sửa số lượng) */}
+            {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' || currentRole === 'CHIEF_NURSE') && (
               <button
-                id="btn-export-excel"
-                onClick={() => {
-                  if (selectedWeek === 'ALL') {
-                    exportToExcel(departmentSchedules, staffList, selectedMonth);
-                  } else {
-                    exportWeeklyToExcel(departmentSchedules, staffList, selectedMonth, selectedWeek, filteredDays);
-                  }
-                }}
-                className="flex items-center justify-center gap-1 border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
-                title="Tải về lịch làm việc hiện tại của khoa dưới dạng file Excel đầy đủ"
+                id="btn-create-weekly-schedule"
+                onClick={() => setShowWeeklyScheduleModal(true)}
+                className="flex items-center justify-center gap-1.5 border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-850 font-bold text-[11px] px-3.5 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+                title="Tạo lịch làm việc tuần, lựa chọn xuất Excel hoặc Word và tùy chỉnh số lượng chuyên môn"
               >
-                <FileDown className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Xuất Excel</span>
+                <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>Tạo lịch làm việc tuần</span>
               </button>
             )}
 
@@ -1582,6 +1597,82 @@ export default function ScheduleGrid({
         </div>
       )}
 
+      {/* Weekly Demographic Statistics Card: Chỉ hiển thị với Admin và Trưởng phòng điều dưỡng */}
+      {selectedWeek !== 'ALL' && (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
+        <div className="mx-4 mb-2 p-3 bg-white border border-slate-300 rounded-xl shadow-xs animate-fade-in font-serif">
+          <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-150">
+            <div className="flex items-center gap-2">
+              <span className="font-sans text-[11px] font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-fuchsia-600" />
+                <span>Tổng hợp chuyên môn & trình độ học vấn — Tuần {selectedWeek}</span>
+              </span>
+              {activeWeeklyStats.isCustom && (
+                <span className="font-sans text-[9px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.2 rounded font-bold">
+                  Đã chỉnh sửa thủ công
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowWeeklyScheduleModal(true)}
+              className="font-sans flex items-center gap-1 text-[10.5px] font-bold text-fuchsia-750 hover:text-fuchsia-900 bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-250 px-2 py-0.5 rounded-md cursor-pointer transition-colors shadow-3xs"
+              title="Chỉnh sửa thủ công các chỉ số tổng hợp"
+            >
+              <Edit3 className="w-3 h-3" />
+              <span>Chỉnh sửa số lượng</span>
+            </button>
+          </div>
+
+          {(() => {
+            const statsToDisplay = ensureStatsWithItems(activeWeeklyStats);
+            return (
+              <div className="text-[11px] leading-relaxed text-slate-900 space-y-0.5">
+                <div className="text-[#c026d3] font-bold">
+                  <span>Điều dưỡng: <strong className="text-[#d90429]">{statsToDisplay.totalNurses} người</strong></span>
+                  {statsToDisplay.nurseItems?.map((it, idx) => {
+                    const clean = it.label.replace(/^ĐĐ:?\s*/i, '');
+                    return (
+                      <span key={it.id} className="ml-5">
+                        {idx === 0 ? 'ĐĐ: ' : ''}{clean}: {it.value}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="text-[#c026d3] font-bold">
+                  <span>Kỹ thuật viên: <strong className="text-[#d90429]">{statsToDisplay.totalTechs} người</strong></span>
+                  {statsToDisplay.techItems?.map((it, idx) => {
+                    const clean = it.label.replace(/^KTV:?\s*/i, '');
+                    return (
+                      <span key={it.id} className="ml-5">
+                        {idx === 0 ? 'KTV: ' : ''}{clean}: {it.value}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="text-[#c026d3] font-bold">
+                  <span>Y sỹ + khác: <strong className="text-[#d90429]">{statsToDisplay.totalOthers} người</strong></span>
+                  {statsToDisplay.otherItems?.map((it, idx) => {
+                    const clean = it.label.replace(/^YS:?\s*/i, '');
+                    return (
+                      <span key={it.id} className={idx === 0 ? "ml-5" : "ml-3"}>
+                        {idx === 0 ? 'YS: ' : ''}{clean}: {it.value}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          <div className="mt-1 pt-1 border-t border-emerald-200 flex items-center justify-between text-[#15803d] font-bold text-[11.5px]">
+            <span>Tổng cộng toàn viện: <strong>{activeWeeklyStats.totalStaffs} người</strong></span>
+            <span className="font-sans text-[10px] text-slate-400 font-normal italic">
+              Khung số liệu này sẽ tự động xuất cùng bảng tuần ra Excel & Word
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Grid Canvas Wrapper with Horizontal & Vertical Scroll for Sticky Headers */}
       <div className="overflow-auto relative max-h-[calc(100vh-210px)] min-h-[450px]" ref={containerRef}>
         <table className="w-full text-xs text-center border-separate border-spacing-0 min-w-[1000px]">
@@ -1678,9 +1769,14 @@ export default function ScheduleGrid({
                         <span className={`ml-3 px-2 py-0.5 text-[9.5px] border rounded-full font-bold bg-white ${statusColors[deptSchedule.status]}`}>
                           Status: {statusLabels[deptSchedule.status]}
                         </span>
+                        {deptSchedule.status === 'SUBMITTED' && (
+                          <span className="ml-3 text-[9.5px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">
+                            Chờ kiểm duyệt
+                          </span>
+                        )}
                         {selectedDeptForApproval === deptSchedule.department && (
-                          <span className="ml-3 text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded font-black animate-pulse">
-                            Đang Kiểm Duyệt
+                          <span className="ml-2 text-[9px] bg-blue-600 text-white px-2 py-0.5 rounded font-bold">
+                            Đang chọn
                           </span>
                         )}
                       </td>
@@ -3277,6 +3373,21 @@ export default function ScheduleGrid({
           </div>
         </div>
       )}
+
+      {/* Weekly Schedule Generation & Export Modal */}
+      <WeeklyScheduleModal
+        isOpen={showWeeklyScheduleModal}
+        onClose={() => setShowWeeklyScheduleModal(false)}
+        departmentSchedules={departmentSchedules}
+        staffList={staffList}
+        selectedMonth={selectedMonth}
+        selectedWeek={selectedWeek}
+        onChangeWeek={(w) => setSelectedWeek(w)}
+        filteredDays={filteredDays}
+        uniqueWeeks={uniqueWeeksWithRange}
+        onStatsUpdated={(stats) => setActiveWeeklyStats(stats)}
+        currentRole={currentRole}
+      />
 
     </div>
   );

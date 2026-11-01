@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import MonthSelector from './MonthSelector';
 import { exportToExcel } from './ExcelExporter';
+import WordReportModal from './WordReportModal';
 
 interface StatsDashboardProps {
   departmentSchedules: DepartmentSchedule[];
@@ -92,6 +93,7 @@ export default function StatsDashboard({
 
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<'All' | Department>('All');
   const [dashboardTab, setDashboardTab] = useState<'VISUAL' | 'ANALYTICS' | 'REPORT'>('VISUAL');
+  const [showWordReportModal, setShowWordReportModal] = useState(false);
 
   // Search, filter, sorting states for advanced HR analytics
   const [analyticsSearchQuery, setAnalyticsSearchQuery] = useState('');
@@ -1134,14 +1136,25 @@ export default function StatsDashboard({
               <Printer className="w-3.5 h-3.5" />
               <span>In Báo Cáo</span>
             </button>
-            {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
-              <button
-                onClick={() => exportToExcel(departmentSchedules, staffList, selectedMonth)}
-                className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5" />
-                <span>Xuất Excel</span>
-              </button>
+            {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' || currentRole === 'CHIEF_NURSE') && (
+              <>
+                <button
+                  onClick={() => exportToExcel(departmentSchedules, staffList, selectedMonth)}
+                  className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+                  title="Tải về file Excel"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Xuất Excel</span>
+                </button>
+                <button
+                  onClick={() => setShowWordReportModal(true)}
+                  className="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
+                  title="Tùy chỉnh nội dung và tạo báo cáo Word (.docx)"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Tạo báo cáo</span>
+                </button>
+              </>
             )}
           </div>
         )}
@@ -2219,6 +2232,19 @@ export default function StatsDashboard({
           </div>
         </div>
       )}
+
+      {/* Word Report Customization & Generation Modal */}
+      <WordReportModal
+        isOpen={showWordReportModal}
+        onClose={() => setShowWordReportModal(false)}
+        departmentSchedules={departmentSchedules}
+        staffList={staffList}
+        selectedMonth={selectedMonth}
+        selectedWeek="ALL"
+        filteredDays={days}
+        selectedDepartment={selectedDeptFilter === 'All' ? 'Nội - Nhi' : selectedDeptFilter}
+        currentRole={currentRole}
+      />
 
     </div>
   );

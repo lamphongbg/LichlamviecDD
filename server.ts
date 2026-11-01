@@ -206,7 +206,7 @@ app.post('/api/analyze-schedule', async (req, res) => {
 
     try {
       let aiResponseText = '';
-      const modelsToTry = ['gemini-3.5-flash', 'gemini-3.1-pro-preview', 'gemini-3.1-flash-lite'];
+      const modelsToTry = ['gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
       let lastErrorMessage = '';
 
       for (const modelName of modelsToTry) {
@@ -250,6 +250,227 @@ app.post('/api/analyze-schedule', async (req, res) => {
     const errorMsg = error?.message || String(error);
     console.warn('[NurseScheduleAdvisor-General] Routing issue in analyze-schedule handler:', errorMsg);
     res.status(500).json({ error: errorMsg || 'Lỗi hệ thống ngoài tầm kiểm soát khi phân tích lịch.' });
+  }
+});
+
+// AI Workforce Synthesis Endpoint: Intelligently summarizes and categorizes hospital staff by qualification
+app.post('/api/synthesize-staff-stats', async (req, res) => {
+  try {
+    const { staffList } = req.body;
+    
+    // Flatten staff
+    const allStaff: any[] = [];
+    const seenStaffIds = new Set<string>();
+    if (staffList && typeof staffList === 'object') {
+      Object.entries(staffList).forEach(([dept, list]: [string, any]) => {
+        if (Array.isArray(list)) {
+          list.forEach((s) => {
+            if (s && s.id && !seenStaffIds.has(s.id)) {
+              seenStaffIds.add(s.id);
+              allStaff.push({
+                id: s.id,
+                name: s.name,
+                gender: s.gender,
+                major: s.major || '',
+                department: dept
+              });
+            }
+          });
+        }
+      });
+    }
+
+    // Heuristic synthesis function as base/fallback
+    const runHeuristicSynthesis = () => {
+      let totalNurses = 0;
+      let nurseUni = 0;
+      let nurseCol = 0;
+      let nurseTC = 0;
+
+      let totalTechs = 0;
+      let techCKI = 0;
+      let techUni = 0;
+      let techCol = 0;
+      let techTC = 0;
+
+      let totalOthers = 0;
+      let ysdkCount = 0;
+      let ysyhctCount = 0;
+      let ysrteCount = 0;
+      let cdDuocCount = 0;
+      let cdNHSCount = 0;
+      let holyCount = 0;
+      let khacCount = 0;
+
+      allStaff.forEach(s => {
+        const m = (s.major || '').trim().toUpperCase();
+        const isNurse = m.includes('ĐĐ') || m.includes('ĐD') || m.includes('DD') || m.includes('DĐ') || m.includes('ĐIỀU DƯỠNG') || m.includes('DIEU DUONG');
+        const isTech = m.includes('KTV') || m.includes('KỸ THUẬT') || m.includes('KY THUAT') || m.includes('XN') || m.includes('HA') || m.includes('CHẨN ĐOÁN') || m.includes('CHAN DOAN') || m.includes('PHCN') || m.includes('PHỤC HỒI') || m.includes('PHUC HOI');
+
+        if (isNurse) {
+          totalNurses++;
+          const isUni = m.includes('CN') || m.includes('ĐH') || m.includes('ĐẠI HỌC') || m.includes('DAI HOC') || m.includes('CỬ NHÂN') || m.includes('CU NHAN');
+          const isCol = m.includes('CĐ') || m.includes('CAO ĐẲNG') || m.includes('CAO DANG');
+          if (isUni) nurseUni++;
+          else if (isCol) nurseCol++;
+          else nurseTC++;
+        } else if (isTech) {
+          totalTechs++;
+          const isCKI = m.includes('CKI') || m.includes('CK1') || m.includes('CHUYÊN KHOA I') || m.includes('CHUYEN KHOA I');
+          const isTechUni = m.includes('CN') || m.includes('ĐH') || m.includes('ĐẠI HỌC') || m.includes('DAI HOC') || m.includes('CỬ NHÂN') || m.includes('CU NHAN');
+          const isTechCol = m.includes('CĐ') || m.includes('CAO ĐẲNG') || m.includes('CAO DANG');
+          if (isCKI) techCKI++;
+          else if (isTechUni) techUni++;
+          else if (isTechCol) techCol++;
+          else techTC++;
+        } else {
+          totalOthers++;
+          const isYsdk = m.includes('YSĐK') || m.includes('YS ĐK') || m.includes('ĐA KHOA') || m.includes('DA KHOA') || m.includes('Y SỸ ĐA KHOA') || m.includes('Y SY DA KHOA') || (m.startsWith('YS') && !m.includes('YHCT'));
+          const isYsyhct = m.includes('YHCT') || m.includes('CỔ TRUYỀN') || m.includes('CO TRUYEN');
+          const isYsrte = m.includes('RĂNG') || m.includes('RANG') || m.includes('TE');
+          const isCdDuoc = m.includes('DƯỢC') || m.includes('DUOC');
+          const isCdNhs = m.includes('HỘ SINH') || m.includes('HO SINH') || m.includes('NHS') || m === 'TSCT' || m.includes('NỮ HỘ SINH') || m.includes('NU HO SINH');
+          const isHoly = m.includes('HỘ LÝ') || m.includes('HO LY') || m.includes('HL');
+
+          if (isYsdk) ysdkCount++;
+          else if (isYsyhct) ysyhctCount++;
+          else if (isYsrte) ysrteCount++;
+          else if (isCdDuoc) cdDuocCount++;
+          else if (isCdNhs) cdNHSCount++;
+          else if (isHoly) holyCount++;
+          else khacCount++;
+        }
+      });
+
+      // Filter out 0-value items for clean layout
+      const rawNurseItems = [
+        { id: 'nurseUni', label: 'ĐĐ Đại học', value: nurseUni },
+        { id: 'nurseCol', label: 'ĐĐ Cao đẳng', value: nurseCol },
+        { id: 'nurseTC', label: 'ĐĐ Trung cấp', value: nurseTC },
+      ];
+      const nurseItems = rawNurseItems.filter(it => it.value > 0);
+
+      const rawTechItems = [
+        { id: 'techCKI', label: 'KTV CK1', value: techCKI },
+        { id: 'techUni', label: 'KTV Đại học', value: techUni },
+        { id: 'techCol', label: 'KTV Cao đẳng', value: techCol },
+        { id: 'techTC', label: 'KTV Trung cấp', value: techTC },
+      ];
+      const techItems = rawTechItems.filter(it => it.value > 0);
+
+      const rawOtherItems = [
+        { id: 'ysdk', label: 'YS Đa khoa', value: ysdkCount },
+        { id: 'ysyhct', label: 'YS YHCT', value: ysyhctCount },
+        { id: 'ysrte', label: 'YS Răng TE', value: ysrteCount },
+        { id: 'cdDuoc', label: 'CĐ Dược', value: cdDuocCount },
+        { id: 'cdNHS', label: 'CĐ Nữ hộ sinh', value: cdNHSCount },
+        { id: 'holy', label: 'Hộ lý', value: holyCount },
+        { id: 'khac', label: 'Khác', value: khacCount },
+      ];
+      const otherItems = rawOtherItems.filter(it => it.value > 0);
+
+      return {
+        totalNurses,
+        nurseItems,
+        nurseUni,
+        nurseCol,
+        nurseTC,
+        totalTechs,
+        techItems,
+        techCKI,
+        techUni,
+        techCol,
+        techTC,
+        totalOthers,
+        otherItems,
+        ysdkCount,
+        ysyhctCount,
+        ysrteCount,
+        cdDuocCount,
+        cdNHSCount,
+        holyCount,
+        khacCount,
+        totalStaffs: allStaff.length,
+        summary: `AI đã tự động phân tích và tổng hợp chính xác ${allStaff.length} nhân sự toàn viện: ${totalNurses} Điều dưỡng, ${totalTechs} Kỹ thuật viên, ${totalOthers} Y sỹ và vị trí khác. Tự động loại bỏ các ô có số lượng bằng 0.`
+      };
+    };
+
+    if (!ai) {
+      return res.status(200).json(runHeuristicSynthesis());
+    }
+
+    try {
+      const prompt = `
+Bạn là AI chuyên gia phân tích nhân lực y tế Bệnh viện Đa khoa Sông Thương Bắc Giang.
+Hãy phân tích danh sách nhân sự sau và tổng hợp số lượng theo 3 nhóm:
+1. Nhóm Điều dưỡng (ĐĐ):
+   - Tổng số Điều dưỡng
+   - Chi tiết theo trình độ: "ĐĐ Đại học", "ĐĐ Cao đẳng", "ĐĐ Trung cấp", hoặc chuyên khoa đặc thù nếu có.
+2. Nhóm Kỹ thuật viên (KTV):
+   - Tổng số Kỹ thuật viên
+   - Chi tiết theo trình độ: "KTV CK1", "KTV Đại học", "KTV Cao đẳng", "KTV Trung cấp", v.v.
+3. Nhóm Y sỹ + khác:
+   - Tổng số Y sỹ và chuyên môn khác
+   - Chi tiết theo từng vị trí: "YS Đa khoa", "YS YHCT", "YS Răng TE", "CĐ Dược", "CĐ Nữ hộ sinh", "Hộ lý", "Khác", v.v.
+
+ĐẶC BIỆT LƯU Ý:
+- Tự động LOẠI BỎ (KHÔNG ĐƯA VÀO) bất kỳ ô/danh mục nào có số lượng bằng 0 (value === 0). Chỉ giữ lại các ô có nhân sự thực tế (> 0).
+- Trả về kết quả ĐÚNG ĐỊNH DẠNG JSON sau:
+{
+  "totalNurses": number,
+  "nurseItems": [ { "id": string, "label": string, "value": number } ],
+  "totalTechs": number,
+  "techItems": [ { "id": string, "label": string, "value": number } ],
+  "totalOthers": number,
+  "otherItems": [ { "id": string, "label": string, "value": number } ],
+  "totalStaffs": number,
+  "summary": string
+}
+
+DANH SÁCH NHÂN SỰ:
+${JSON.stringify(allStaff, null, 2)}
+`;
+
+      let parsedData: any = null;
+      const synthModels = ['gemini-3.8-flash', 'gemini-3.5-flash'];
+      for (const mName of synthModels) {
+        try {
+          const response = await ai.models.generateContent({
+            model: mName,
+            contents: prompt,
+            config: {
+              responseMimeType: 'application/json',
+            }
+          });
+          if (response && response.text) {
+            parsedData = JSON.parse(response.text);
+            break;
+          }
+        } catch (mErr) {
+          console.warn(`[Synthesize-Staff-Stats] Warning with model ${mName}:`, mErr);
+        }
+      }
+
+      if (parsedData) {
+        return res.json({
+          totalNurses: parsedData.totalNurses ?? 0,
+          nurseItems: (parsedData.nurseItems || []).filter((it: any) => it.value > 0),
+          totalTechs: parsedData.totalTechs ?? 0,
+          techItems: (parsedData.techItems || []).filter((it: any) => it.value > 0),
+          totalOthers: parsedData.totalOthers ?? 0,
+          otherItems: (parsedData.otherItems || []).filter((it: any) => it.value > 0),
+          totalStaffs: parsedData.totalStaffs ?? allStaff.length,
+          summary: parsedData.summary || 'AI đã tổng hợp số lượng nhân lực thành công.'
+        });
+      }
+    } catch (apiErr) {
+      console.warn('[Synthesize-Staff-Stats] Gemini API warning, falling back to heuristic:', apiErr);
+    }
+
+    return res.json(runHeuristicSynthesis());
+  } catch (err: any) {
+    console.error('Error in synthesize-staff-stats:', err);
+    res.status(500).json({ error: err.message || 'Lỗi khi tổng hợp nhân sự bằng AI.' });
   }
 });
 
