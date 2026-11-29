@@ -106,12 +106,25 @@ function sanitizeForFirestore(obj: any): any {
   return obj;
 }
 
-// Helper to seed initial data if Firestore is empty
+// Helper to seed initial data ONLY ONCE on a brand-new empty Firestore database
 export async function seedInitialDataIfEmpty() {
   try {
+    const seedMetaRef = doc(db, 'appSettings', 'seedMeta');
+    const seedMetaSnap = await getDoc(seedMetaRef);
+    if (seedMetaSnap.exists() && seedMetaSnap.data()?.initialized === true) {
+      return;
+    }
+
     const schedulesSnap = await getDocs(collection(db, 'schedules'));
+    const staffSnap = await getDocs(collection(db, 'staff'));
+
+    // If database already contains real schedules or staff from prior usage, mark initialized and do NOT inject sample data
+    if (!schedulesSnap.empty || !staffSnap.empty) {
+      await setDoc(seedMetaRef, { initialized: true, seededAt: new Date().toISOString() });
+      return;
+    }
+
     if (schedulesSnap.empty) {
-      console.log('Seeding initial schedules...');
       const defaultSchedules = getInitialDepartmentSchedules();
       const batch = writeBatch(db);
       defaultSchedules.forEach(schedule => {
@@ -123,9 +136,7 @@ export async function seedInitialDataIfEmpty() {
       await batch.commit();
     }
 
-    const staffSnap = await getDocs(collection(db, 'staff'));
     if (staffSnap.empty) {
-      console.log('Seeding initial staff...');
       const batch = writeBatch(db);
       Object.entries(INITIAL_STAFF).forEach(([dept, staffs]) => {
         const ref = doc(db, 'staff', dept.replace(/\//g, '-'));
@@ -134,156 +145,8 @@ export async function seedInitialDataIfEmpty() {
       await batch.commit();
     }
 
-    const notificationsSnap = await getDocs(collection(db, 'notifications'));
-    if (notificationsSnap.empty) {
-      console.log('Seeding initial notifications...');
-      const today = new Date();
-      const currentMonthYear = `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
-      const defaultNotifs: AppNotification[] = [
-        {
-          id: 'notif-1',
-          type: 'REMINDER',
-          title: 'Nhắc nhở nộp lịch làm việc',
-          message: `Lịch đăng ký tuần & tháng ${currentMonthYear} của Khoa Nội - Nhi đang ở trạng thái Bản Nháp. Hãy nộp trước đúng hạn.`,
-          timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
-          isRead: false,
-          targetRole: 'CHIEF_NURSE',
-          targetDepartment: 'Nội - Nhi'
-        },
-        {
-          id: 'notif-2',
-          type: 'PENDING',
-          title: 'Lịch đăng ký mới chờ phê duyệt',
-          message: 'Khoa YHCT - PHCN đã nộp lịch đăng ký làm việc, đang chờ Trưởng phòng Điều dưỡng phê duyệt.',
-          timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-          isRead: false,
-          targetRole: 'HEAD_OF_NURSING'
-        },
-        {
-          id: 'notif-3',
-          type: 'APPROVED',
-          title: 'Lịch đăng ký đã được phê duyệt',
-          message: `Bảng xếp lịch tháng ${currentMonthYear} Khoa Ngoại đã được duyệt thành công.`,
-          timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
-          isRead: true,
-          targetRole: 'CHIEF_NURSE',
-          targetDepartment: 'Ngoại'
-        }
-      ];
-
-      const batch = writeBatch(db);
-      defaultNotifs.forEach(notif => {
-        const ref = doc(db, 'notifications', notif.id);
-        batch.set(ref, sanitizeForFirestore(notif));
-      });
-      await batch.commit();
-    }
-
-    const directivesSnap = await getDocs(collection(db, 'directives'));
-    if (directivesSnap.empty) {
-      console.log('Seeding initial directives...');
-      const defaultDirectives: Directive[] = [
-        {
-          id: 'dir-1',
-          title: 'Triển khai lịch trực tăng cường dịp cuối tuần và phòng chống bão lũ',
-          content: 'Đề nghị Điều dưỡng trưởng tất cả các khoa kiểm tra quân số, đảm bảo trực 24/24. Báo cáo tình hình chuẩn bị vật tư y tế khẩn cấp trước 17h00 chiều nay.',
-          senderName: 'Nguyễn Thanh Hương',
-          senderUsername: 'phongdieuduong',
-          recipient: 'ALL',
-          priority: 'URGENT',
-          timestamp: new Date(Date.now() - 3600000 * 4).toISOString(),
-          isOpinionRequest: false,
-          replies: [
-            {
-              id: 'reply-1',
-              senderName: 'Trương Thị Ngân',
-              senderUsername: 'ngoai',
-              content: 'Khoa Ngoại đã rà soát và hoàn tất danh sách điều dưỡng ứng trực khẩn cấp. Sẵn sàng vật tư cấp cứu.',
-              timestamp: new Date(Date.now() - 3600000 * 3).toISOString()
-            }
-          ]
-        },
-        {
-          id: 'dir-2',
-          title: 'Xin ý kiến chỉ đạo: Sắp xếp điều dưỡng đi học chuyên đề Hồi sức cấp cứu',
-          content: 'Khoa Nội - Nhi hiện tại đang thiếu nhân sự do có 1 điều dưỡng nghỉ thai sản. Đề xuất xin ý kiến Trưởng phòng điều phối thêm 1 nhân viên từ khoa khác hỗ trợ trong thời gian điều dưỡng đi học.',
-          senderName: 'Phạm Thị Cánh',
-          senderUsername: 'noinhi',
-          recipient: 'ALL',
-          priority: 'NORMAL',
-          timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
-          isOpinionRequest: true,
-          replies: [
-            {
-              id: 'reply-2',
-              senderName: 'Nguyễn Thanh Hương',
-              senderUsername: 'phongdieuduong',
-              content: 'Phòng Điều dưỡng đã ghi nhận. Sẽ xem xét điều chuyển tạm thời 1 nhân sự từ LCK hoặc Ngoại sang hỗ trợ từ tuần tới.',
-              timestamp: new Date(Date.now() - 3600000 * 6).toISOString()
-            }
-          ]
-        }
-      ];
-      const batch = writeBatch(db);
-      defaultDirectives.forEach(dir => {
-        const ref = doc(db, 'directives', dir.id);
-        batch.set(ref, sanitizeForFirestore(dir));
-      });
-      await batch.commit();
-    }
-
-    const chatSnap = await getDocs(collection(db, 'chat'));
-    if (chatSnap.empty) {
-      console.log('Seeding initial chat messages...');
-      const defaultMessages: ChatMessage[] = [
-        {
-          id: 'msg-1',
-          senderUsername: 'phongdieuduong',
-          senderName: 'Nguyễn Thanh Hương',
-          senderRole: 'HEAD_OF_NURSING',
-          recipientUsername: 'all',
-          content: 'Xin chào toàn thể các anh chị em Điều dưỡng trưởng các khoa! Kênh chat chung toàn viện bắt đầu hoạt động.',
-          timestamp: new Date(Date.now() - 3600000 * 24).toISOString()
-        },
-        {
-          id: 'msg-2',
-          senderUsername: 'noinhi',
-          senderName: 'Phạm Thị Cánh',
-          senderRole: 'CHIEF_NURSE',
-          recipientUsername: 'all',
-          content: 'Khoa Nội - Nhi xin chào Trưởng phòng và các đồng nghiệp ạ!',
-          timestamp: new Date(Date.now() - 3600000 * 23.5).toISOString()
-        },
-        {
-          id: 'msg-3',
-          senderUsername: 'ngoai',
-          senderName: 'Trương Thị Ngân',
-          senderRole: 'CHIEF_NURSE',
-          recipientUsername: 'all',
-          content: 'Khoa Ngoại điểm danh đầy đủ!',
-          timestamp: new Date(Date.now() - 3600000 * 23).toISOString()
-        },
-        {
-          id: 'msg-4',
-          senderUsername: 'phongdieuduong',
-          senderName: 'Nguyễn Thanh Hương',
-          senderRole: 'HEAD_OF_NURSING',
-          recipientUsername: 'leadership',
-          content: 'Chào các bạn, đây là kênh mật dành riêng cho Phòng điều dưỡng bàn bạc kế hoạch trực chỉ đạo.',
-          timestamp: new Date(Date.now() - 3600000 * 12).toISOString()
-        }
-      ];
-      const batch = writeBatch(db);
-      defaultMessages.forEach(msg => {
-        const ref = doc(db, 'chat', msg.id);
-        batch.set(ref, sanitizeForFirestore(msg));
-      });
-      await batch.commit();
-    }
-
     const statusesSnap = await getDocs(collection(db, 'memberStatuses'));
     if (statusesSnap.empty) {
-      console.log('Seeding initial member statuses...');
       const defaultStatuses: Record<string, string> = {
         admin: '🟢 Đang trực ban',
         phongdieuduong: '🟢 Đang trực ban',
@@ -299,6 +162,8 @@ export async function seedInitialDataIfEmpty() {
       });
       await batch.commit();
     }
+
+    await setDoc(seedMetaRef, { initialized: true, seededAt: new Date().toISOString() });
   } catch (error) {
     console.error('Error seeding initial Firestore data:', error);
   }

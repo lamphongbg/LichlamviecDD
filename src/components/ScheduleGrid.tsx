@@ -1303,79 +1303,85 @@ export default function ScheduleGrid({
   return (
     <div className="his-card overflow-hidden">
       
-      {/* Unified Search, Time Selector & Table Action Header */}
+      {/* Khu vực 2 & 3: Bộ điều khiển thời gian, tìm kiếm, điều hành và phê duyệt */}
       <div className="his-toolbar p-3 sm:p-3.5 flex flex-col gap-3">
         
-        {/* Row 1: Left: selectors (Month/Week). Right: Search input */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          
-          {/* Time & Filter Scopes */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Month Selector */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <Calendar className="w-4 h-4 text-[#1677FF]" />
-              <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wider hidden sm:inline">Tháng:</span>
-              <MonthSelector selectedMonth={selectedMonth} onChangeMonth={onChangeMonth} />
-            </div>
-
-            {/* Week Tab Selectors */}
-            <div className="flex flex-wrap gap-1 p-1 bg-[#EFF3F8] border border-[#DCE4EE] rounded-lg max-w-full">
-              <button
-                id="week-btn-all"
-                type="button"
-                onClick={() => setSelectedWeek('ALL')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer shrink-0 tabular-nums ${
-                  selectedWeek === 'ALL'
-                    ? 'bg-[#1677FF] text-white shadow-xs'
-                    : 'text-[#475569] hover:bg-white hover:text-[#172B4D]'
-                }`}
-              >
-                Cả tháng ({days.length} ngày)
-              </button>
-              {uniqueWeeksWithRange.map(({ weekNum, rangeStr }) => (
-                <button
-                  key={weekNum}
-                  id={`week-btn-${weekNum}`}
-                  type="button"
-                  onClick={() => setSelectedWeek(weekNum)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer flex items-center gap-1 shrink-0 tabular-nums ${
-                    selectedWeek === weekNum
-                      ? 'bg-[#1677FF] text-white shadow-xs'
-                      : 'text-[#475569] hover:bg-white hover:text-[#172B4D]'
-                  }`}
-                >
-                  <span>Tuần {weekNum}</span>
-                  <span className={`text-[10px] font-mono font-medium ${selectedWeek === weekNum ? 'text-[#DBEAFE]' : 'text-[#64748B]'}`}>({rangeStr})</span>
-                </button>
-              ))}
-            </div>
+        {/* Khu vực 2 — Hàng 1: Nhãn THÁNG + Nút tháng trước/tháng sau + Tháng/năm đang chọn */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wider">THÁNG</span>
+            <MonthSelector selectedMonth={selectedMonth} onChangeMonth={onChangeMonth} />
           </div>
 
-          {/* Quick Search */}
-          <div className="relative w-full xl:w-64 shrink-0">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
-            <input
-              type="text"
-              placeholder="Tìm họ tên, chuyên ngành..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="his-input pl-8 pr-3 py-1.5 text-xs font-medium"
-            />
+          <div className="text-[11px] text-[#64748B] font-medium hidden lg:block">
+            {selectedWeek === 'ALL' 
+              ? "• Mẹo: Chọn xem từng tuần để tối ưu tỉ lệ hiển thị."
+              : `• Đang xem độc lập Tuần ${selectedWeek}. Nhập phím tắt tự nhảy ô trong tuần.`
+            }
           </div>
-
         </div>
 
-        {/* Row 2: Left: Active Status/Workflow of current department/selection. Right: Auxiliary Table operations */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-t border-[#DCE4EE] pt-2.5">
+        {/* Khu vực 2 — Hàng 2: Cả tháng + Danh sách các tuần trên 1 hàng ngang duy nhất (cuộn ngang nếu thiếu chỗ) */}
+        <div className="flex items-center gap-1.5 flex-nowrap overflow-x-auto scrollbar-thin p-1 bg-[#EFF3F8] border border-[#DCE4EE] rounded-lg w-full">
+          <button
+            id="week-btn-all"
+            type="button"
+            onClick={() => setSelectedWeek('ALL')}
+            className={`h-8 px-3 text-xs font-bold rounded-md transition-colors cursor-pointer shrink-0 whitespace-nowrap tabular-nums border ${
+              selectedWeek === 'ALL'
+                ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-xs'
+                : 'bg-white text-[#475569] border-[#DCE4EE] hover:bg-[#EFF6FF] hover:border-[#93C5FD] hover:text-[#1677FF]'
+            }`}
+          >
+            Cả tháng ({days.length} ngày)
+          </button>
+          {uniqueWeeksWithRange.map(({ weekNum, rangeStr }) => (
+            <button
+              key={weekNum}
+              id={`week-btn-${weekNum}`}
+              type="button"
+              onClick={() => setSelectedWeek(weekNum)}
+              className={`h-8 px-3 text-xs font-bold rounded-md transition-colors cursor-pointer inline-flex items-center gap-1 shrink-0 whitespace-nowrap tabular-nums border ${
+                selectedWeek === weekNum
+                  ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-xs'
+                  : 'bg-white text-[#475569] border-[#DCE4EE] hover:bg-[#EFF6FF] hover:border-[#93C5FD] hover:text-[#1677FF]'
+              }`}
+            >
+              <span>Tuần {weekNum}</span>
+              <span className={`text-[10.5px] font-mono font-medium ${selectedWeek === weekNum ? 'text-[#DBEAFE]' : 'text-[#64748B]'}`}>({rangeStr})</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Khu vực 2 — Hàng 3: Thanh tìm kiếm nhân sự */}
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#64748B] pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Tìm họ tên, chuyên ngành..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="his-input w-full h-9 pl-9 pr-3 text-xs font-medium"
+          />
+        </div>
+
+        {/* Khu vực 3: Điều hành và phê duyệt (Nhóm A: Quy trình duyệt khoa | Nhóm B: Quản lý và thao tác) */}
+        <div
+          className={`flex flex-col gap-2.5 border-t border-[#DCE4EE] pt-3 ${
+            currentRole === 'CHIEF_NURSE'
+              ? 'lg:flex-row lg:items-center lg:justify-between'
+              : '2xl:flex-row 2xl:items-center 2xl:justify-between'
+          }`}
+        >
           
-          {/* Status & Approvals */}
+          {/* Nhóm A – QUY TRÌNH DUYỆT KHOA (Bên trái) */}
           <div className="flex flex-wrap items-center gap-2">
             
             {/* Chief Nurse status info & Submit btn */}
             {currentRole === 'CHIEF_NURSE' && currentDeptSchedule && (
-              <div className="flex flex-wrap items-center gap-2 bg-white px-2.5 py-1 border border-[#DCE4EE] rounded-lg">
+              <div className="inline-flex flex-wrap items-center gap-2 bg-white px-2.5 py-1.5 border border-[#DCE4EE] rounded-lg">
                 <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Khoa:</span>
-                <span className={`px-2.5 py-0.5 text-[11px] font-bold border rounded-md ${statusColors[currentDeptSchedule.status]}`}>
+                <span className={`px-2.5 py-1 text-[11px] font-bold border rounded-md ${statusColors[currentDeptSchedule.status]}`}>
                   {statusLabels[currentDeptSchedule.status]}
                 </span>
                 
@@ -1383,17 +1389,17 @@ export default function ScheduleGrid({
                   <button
                     id="btn-submit-dept-schedule"
                     onClick={() => onUpdateStatus(selectedDepartment, 'SUBMITTED')}
-                    className="his-btn his-btn-primary px-2.5 py-1 text-[11px]"
+                    className="his-btn his-btn-primary h-[34px] px-3 text-xs"
                   >
-                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <Check className="w-4 h-4 shrink-0" />
                     <span>Nộp lịch</span>
                   </button>
                 )}
 
                 {currentDeptSchedule.feedback && (
-                  <div className="flex items-center gap-1.5 text-[#B91C1C] font-semibold bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-0.5 rounded-md text-[11px]">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#DC2626]" />
-                    <span className="max-w-[180px] truncate" title={currentDeptSchedule.feedback}>
+                  <div className="flex items-center gap-1.5 text-[#B91C1C] font-semibold bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-1 rounded-md text-[11px]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" />
+                    <span className="max-w-[200px] truncate" title={currentDeptSchedule.feedback}>
                       <strong>Sửa:</strong> {currentDeptSchedule.feedback}
                     </span>
                   </div>
@@ -1401,15 +1407,15 @@ export default function ScheduleGrid({
               </div>
             )}
 
-            {/* Admin / Head of Nursing Approvals dropdown */}
+            {/* Admin / Head of Nursing Approvals */}
             {(currentRole === 'HEAD_OF_NURSING' || currentRole === 'ADMIN') && (
-              <div className="flex flex-wrap items-center gap-1.5 bg-[#EFF6FF] px-2.5 py-1 rounded-lg border border-[#BFDBFE]">
-                <label htmlFor="dept-approve" className="text-[11px] font-bold text-[#172B4D] shrink-0">Duyệt khoa:</label>
+              <div className="inline-flex flex-wrap items-center gap-2 bg-[#EFF6FF] px-2.5 py-1.5 rounded-lg border border-[#BFDBFE]">
+                <label htmlFor="dept-approve" className="text-xs font-bold text-[#172B4D] shrink-0">Duyệt khoa:</label>
                 <select
                   id="dept-approve"
                   value={selectedDeptForApproval}
                   onChange={(e) => setSelectedDeptForApproval(e.target.value as Department)}
-                  className="text-[11px] font-bold text-[#172B4D] bg-white border border-[#CBD5E1] px-2 py-1 focus:outline-none focus:border-[#1677FF] rounded-md cursor-pointer max-w-[175px] truncate"
+                  className="h-[34px] text-xs font-bold text-[#172B4D] bg-white border border-[#CBD5E1] px-2.5 focus:outline-none focus:border-[#1677FF] rounded-lg cursor-pointer max-w-[170px] truncate"
                 >
                   {departmentSchedules.filter(s => s.month === selectedMonth).map(s => (
                     <option key={s.department} value={s.department}>Khoa {s.department} ({statusLabels[s.status]})</option>
@@ -1419,26 +1425,26 @@ export default function ScheduleGrid({
                 {(() => {
                   const numWarningDays = activeDeptWarnings.size;
                   return numWarningDays > 0 ? (
-                    <span className="flex items-center gap-1 text-[10.5px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] px-2 py-0.5 rounded-md font-bold shrink-0 tabular-nums" title={`Có ${numWarningDays} ngày chưa đạt quân số tối thiểu!`}>
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
+                    <span className="inline-flex items-center gap-1.5 h-[34px] text-xs bg-[#FFF7ED] text-[#C2410C] border border-[#FDBA74] px-2.5 rounded-lg font-bold shrink-0 tabular-nums" title={`Có ${numWarningDays} ngày chưa đạt quân số tối thiểu!`}>
+                      <AlertTriangle className="w-4 h-4 text-[#EA580C] shrink-0" />
                       <span>Cần sửa: {numWarningDays} ngày</span>
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-[10.5px] bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] px-2 py-0.5 rounded-md font-bold shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                    <span className="inline-flex items-center gap-1.5 h-[34px] text-xs bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] px-2.5 rounded-lg font-bold shrink-0">
+                      <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
                       <span>Hợp lệ</span>
                     </span>
                   );
                 })()}
 
-                <div className="flex gap-1">
+                <div className="inline-flex items-center gap-1.5">
                   <button
                     id="btn-head-approve"
                     onClick={() => onUpdateStatus(selectedDeptForApproval, 'APPROVED')}
-                    className="his-btn his-btn-success text-[11px] px-2.5 py-1"
+                    className="his-btn his-btn-success h-[34px] px-3 text-xs"
                     title="Phê duyệt lịch làm việc khoa đang chọn"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>Duyệt</span>
                   </button>
 
@@ -1447,98 +1453,92 @@ export default function ScheduleGrid({
                     onClick={() => {
                       setShowRejectModal(true);
                     }}
-                    className="his-btn his-btn-danger text-[11px] px-2.5 py-1"
+                    className="his-btn his-btn-danger h-[34px] px-3 text-xs"
                     title="Bác bỏ hoặc yêu cầu khoa sửa lại lịch đăng ký"
                   >
-                    <XCircle className="w-3.5 h-3.5 shrink-0" />
+                    <XCircle className="w-4 h-4 shrink-0" />
                     <span>Ý kiến</span>
                   </button>
                 </div>
               </div>
             )}
-            
-            <div className="text-[11px] text-[#64748B] font-medium hidden xl:block">
-              {selectedWeek === 'ALL' 
-                ? "• Mẹo: Chọn xem từng tuần để tối ưu tỉ lệ hiển thị."
-                : `• Đang xem độc lập Tuần ${selectedWeek}. Nhập phím tắt tự nhảy ô trong tuần.`
-              }
-            </div>
 
           </div>
 
-          {/* Action buttons list */}
-          <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto mt-1 lg:mt-0 justify-end">
+          {/* Nhóm B – QUẢN LÝ VÀ THAO TÁC (1 hàng đồng bộ, ưu tiên từ quan trọng đến phụ) */}
+          <div className="flex items-center gap-2 flex-nowrap overflow-x-auto scrollbar-none pb-0.5 sm:pb-0">
             
-            {/* Tạo lịch làm việc tuần (Lựa chọn xuất Excel hoặc Word, chỉnh sửa số lượng) */}
+            {/* 1. Tạo lịch làm việc tuần — Nút hành động chính (Primary CTA) */}
             {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' || currentRole === 'CHIEF_NURSE') && (
               <button
                 id="btn-create-weekly-schedule"
                 onClick={() => setShowWeeklyScheduleModal(true)}
-                className="his-btn his-btn-teal text-[11px] px-3 py-1.5"
+                className="his-btn his-btn-primary h-9 px-3.5 text-xs shrink-0"
                 title="Tạo lịch làm việc tuần, lựa chọn xuất Excel hoặc Word và tùy chỉnh số lượng chuyên môn"
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <Calendar className="w-4 h-4 shrink-0" />
                 <span>Tạo lịch làm việc tuần</span>
               </button>
             )}
 
-            {/* Staff directory */}
+            {/* 2. Nhân sự — Nút phụ quan trọng (Trắng viền xanh) */}
             <button
               id="btn-manage-staff-directory"
               onClick={() => {
                 setManageDept(selectedDepartment);
                 setShowStaffManagementModal(true);
               }}
-              className="his-btn his-btn-secondary text-[11px] px-3 py-1.5 tabular-nums"
+              className="his-btn his-btn-outline-primary h-[34px] px-3 text-xs shrink-0 tabular-nums"
               title="Quản lý danh sách nhân sự - thêm mới, đổi thông tin nhân viên"
             >
-              <Users className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
+              <Users className="w-4 h-4 shrink-0" />
               <span>Nhân sự ({orderedStaffs.length})</span>
             </button>
 
-            {/* Guide manual */}
+            {/* 3. Nhập Excel (Admin) — Nút phụ quan trọng (Trắng viền xanh, nằm cùng Nhóm B) */}
+            {currentRole === 'ADMIN' && (
+              <button
+                id="btn-admin-import-excel"
+                onClick={() => {
+                  setExcelFile(null);
+                  setExcelParsedData(null);
+                  setExcelImportError(null);
+                  setShowExcelImport(true);
+                }}
+                className="his-btn his-btn-outline-primary h-[34px] px-3 text-xs shrink-0"
+                title="Nhập dữ liệu phân ca làm việc từ file Excel"
+              >
+                <FileUp className="w-4 h-4 shrink-0" />
+                <span>Nhập Excel</span>
+              </button>
+            )}
+
+            {/* 4. Ký hiệu (Admin) — Nút phụ trung tính */}
+            {currentRole === 'ADMIN' && (
+              <button
+                id="btn-admin-config-symbols"
+                onClick={() => {
+                  setEditingSymbols(JSON.parse(JSON.stringify(symbols)));
+                  setShowSymbolsConfig(true);
+                }}
+                className="his-btn his-btn-secondary h-[34px] px-3 text-xs shrink-0"
+                title="Quản lý cấu hình & ký hiệu quy ước ca làm việc"
+              >
+                <Sliders className="w-4 h-4 text-[#475569] shrink-0" />
+                <span>Ký hiệu</span>
+              </button>
+            )}
+
+            {/* 5. Hướng dẫn — Nút phụ nhẹ nhàng */}
             <button
               id="btn-chief-nurse-manual"
               onClick={() => setShowChiefNurseGuide(true)}
-              className="his-btn bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] px-3 py-1.5"
+              className="his-btn his-btn-secondary h-[34px] px-3 text-xs shrink-0"
               title="Đọc cẩm nang toàn bộ thao tác lập lịch, phân quyền"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+              <HelpCircle className="w-4 h-4 text-[#475569] shrink-0" />
               <span>Hướng dẫn</span>
             </button>
-
-            {/* CONFIG AND IMPORT (ADMIN ONLY) */}
-            {currentRole === 'ADMIN' && (
-              <>
-                <button
-                  id="btn-admin-config-symbols"
-                  onClick={() => {
-                    setEditingSymbols(JSON.parse(JSON.stringify(symbols)));
-                    setShowSymbolsConfig(true);
-                  }}
-                  className="his-btn his-btn-secondary text-[11px] px-3 py-1.5"
-                  title="Quản lý cấu hình & ký hiệu quy ước ca làm việc"
-                >
-                  <Sliders className="w-3.5 h-3.5 text-[#172B4D] shrink-0" />
-                  <span>Ký hiệu</span>
-                </button>
-
-                <button
-                  id="btn-admin-import-excel"
-                  onClick={() => {
-                    setExcelFile(null);
-                    setExcelParsedData(null);
-                    setExcelImportError(null);
-                    setShowExcelImport(true);
-                  }}
-                  className="his-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] px-3 py-1.5"
-                  title="Nhập dữ liệu phân ca làm việc từ file Excel"
-                >
-                  <FileUp className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
-                  <span>Nhập Excel</span>
-                </button>
-              </>
-            )}
 
           </div>
 
@@ -1616,17 +1616,17 @@ export default function ScheduleGrid({
         </div>
       )}
 
-      {/* Weekly Demographic Statistics Card: Chỉ hiển thị với Admin và Trưởng phòng điều dưỡng */}
+      {/* Khu vực 4: Tổng hợp chuyên môn và trình độ học vấn (Chỉ hiển thị với Admin và Trưởng phòng điều dưỡng) */}
       {selectedWeek !== 'ALL' && (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
-        <div className="mx-3 sm:mx-4 my-2.5 p-3.5 bg-white border border-[#DCE4EE] rounded-lg animate-fade-in">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#DCE4EE]">
-            <div className="flex items-center gap-2">
+        <div className="mx-3 sm:mx-4 my-2.5 p-3.5 bg-white border border-[#DCE4EE] rounded-xl shadow-xs animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#DCE4EE]">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wide flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#00A6A6]" />
+                <Users className="w-4 h-4 text-[#1677FF] shrink-0" />
                 <span>Tổng hợp chuyên môn &amp; trình độ học vấn — Tuần {selectedWeek}</span>
               </span>
               {activeWeeklyStats.isCustom && (
-                <span className="text-[10.5px] bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-2 py-0.5 rounded font-bold">
+                <span className="text-[11px] bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-2 py-0.5 rounded-md font-bold">
                   Đã chỉnh sửa thủ công
                 </span>
               )}
@@ -1634,7 +1634,7 @@ export default function ScheduleGrid({
             <button
               type="button"
               onClick={() => setShowWeeklyScheduleModal(true)}
-              className="his-btn his-btn-secondary text-[11px] px-2.5 py-1"
+              className="his-btn his-btn-secondary h-8 px-3 text-xs"
               title="Chỉnh sửa thủ công các chỉ số tổng hợp"
             >
               <Edit3 className="w-3.5 h-3.5 text-[#1677FF]" />
@@ -1645,61 +1645,75 @@ export default function ScheduleGrid({
           {(() => {
             const statsToDisplay = ensureStatsWithItems(activeWeeklyStats);
             return (
-              <div className="text-xs leading-relaxed text-[#1E293B] space-y-1 tabular-nums">
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-                  <span className="font-bold text-[#172B4D]">
-                    Điều dưỡng: <strong className="text-[#1677FF] font-extrabold">{statsToDisplay.totalNurses} người</strong>
-                  </span>
-                  {statsToDisplay.nurseItems?.map((it, idx) => {
-                    const clean = it.label.replace(/^ĐĐ:?\s*/i, '');
-                    return (
-                      <span key={it.id} className="text-[#475569] font-medium">
-                        {idx === 0 ? 'ĐĐ: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
-                      </span>
-                    );
-                  })}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs tabular-nums">
+                {/* Nhóm Điều dưỡng */}
+                <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg px-3 py-2 flex flex-col gap-1">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
+                    <span className="font-bold text-[#172B4D]">Điều dưỡng</span>
+                    <strong className="text-[#1677FF] font-extrabold">{statsToDisplay.totalNurses} người</strong>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-[#475569]">
+                    {statsToDisplay.nurseItems?.map((it) => {
+                      const clean = it.label.replace(/^ĐĐ:?\s*/i, '');
+                      return (
+                        <span key={it.id} className="font-medium whitespace-nowrap">
+                          {clean}: <strong className="text-[#172B4D]">{it.value}</strong>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-                  <span className="font-bold text-[#172B4D]">
-                    Kỹ thuật viên: <strong className="text-[#00A6A6] font-extrabold">{statsToDisplay.totalTechs} người</strong>
-                  </span>
-                  {statsToDisplay.techItems?.map((it, idx) => {
-                    const clean = it.label.replace(/^KTV:?\s*/i, '');
-                    return (
-                      <span key={it.id} className="text-[#475569] font-medium">
-                        {idx === 0 ? 'KTV: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
-                      </span>
-                    );
-                  })}
+
+                {/* Nhóm Kỹ thuật viên */}
+                <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg px-3 py-2 flex flex-col gap-1">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
+                    <span className="font-bold text-[#172B4D]">Kỹ thuật viên</span>
+                    <strong className="text-[#0F766E] font-extrabold">{statsToDisplay.totalTechs} người</strong>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-[#475569]">
+                    {statsToDisplay.techItems?.map((it) => {
+                      const clean = it.label.replace(/^KTV:?\s*/i, '');
+                      return (
+                        <span key={it.id} className="font-medium whitespace-nowrap">
+                          {clean}: <strong className="text-[#172B4D]">{it.value}</strong>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
-                  <span className="font-bold text-[#172B4D]">
-                    Y sỹ + khác: <strong className="text-[#334155] font-extrabold">{statsToDisplay.totalOthers} người</strong>
-                  </span>
-                  {statsToDisplay.otherItems?.map((it, idx) => {
-                    const clean = it.label.replace(/^YS:?\s*/i, '');
-                    return (
-                      <span key={it.id} className="text-[#475569] font-medium">
-                        {idx === 0 ? 'YS: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
-                      </span>
-                    );
-                  })}
+
+                {/* Nhóm Y sỹ + khác */}
+                <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg px-3 py-2 flex flex-col gap-1">
+                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-1">
+                    <span className="font-bold text-[#172B4D]">Y sỹ + khác</span>
+                    <strong className="text-[#334155] font-extrabold">{statsToDisplay.totalOthers} người</strong>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-[#475569]">
+                    {statsToDisplay.otherItems?.map((it) => {
+                      const clean = it.label.replace(/^YS:?\s*/i, '');
+                      return (
+                        <span key={it.id} className="font-medium whitespace-nowrap">
+                          {clean}: <strong className="text-[#172B4D]">{it.value}</strong>
+                        </span>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             );
           })()}
 
-          <div className="mt-2 pt-2 border-t border-[#DCE4EE] flex flex-wrap items-center justify-between gap-2 text-[#15803D] font-bold text-xs tabular-nums">
-            <span>Tổng cộng toàn viện: <strong>{activeWeeklyStats.totalStaffs} người</strong></span>
-            <span className="text-[11px] text-[#64748B] font-normal italic">
+          <div className="mt-2.5 px-3 py-2 rounded-lg bg-[#ECFDF5] border border-[#BBF7D0] flex flex-wrap items-center justify-between gap-2 text-[#15803D] font-bold text-xs tabular-nums">
+            <span>Tổng cộng toàn viện: <strong className="text-[13px]">{activeWeeklyStats.totalStaffs} người</strong></span>
+            <span className="text-[11px] text-[#475569] font-normal italic">
               Khung số liệu này sẽ tự động xuất cùng bảng tuần ra Excel &amp; Word
             </span>
           </div>
         </div>
       )}
 
-      {/* Grid Canvas Wrapper with Horizontal & Vertical Scroll for Sticky Headers */}
-      <div className="overflow-auto relative max-h-[calc(100vh-220px)] border-t border-[#DCE4EE] bg-white" ref={containerRef}>
+      {/* Khu vực 5: Bảng đăng ký lịch làm việc */}
+      <div className="overflow-auto relative max-h-[calc(100vh-210px)] border-t-2 border-[#64748B] bg-white scrollbar-thin" ref={containerRef}>
         <table className="w-full text-xs text-center border-separate border-spacing-0 min-w-[1000px]">
           
           {/* Table Headers */}
@@ -1707,19 +1721,19 @@ export default function ScheduleGrid({
             
             {/* Headers Level 1 */}
             <tr>
-              <th rowSpan={2} className="px-1.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
-              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
-              <th rowSpan={2} className="px-2.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] text-left sticky left-[128px] top-0 z-30 his-table-sticky-shadow" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
-              <th rowSpan={2} className="px-1.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Giới tính</th>
-              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r-2 border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-24 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Chuyên ngành</th>
+              <th rowSpan={2} className="px-1.5 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
+              <th rowSpan={2} className="px-2.5 py-2.5 border-b-2 border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] text-left sticky left-[128px] top-0 z-30 his-table-sticky-shadow" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
+              <th rowSpan={2} className="px-1.5 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Giới tính</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11px] uppercase font-bold tracking-wider w-24 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Chuyên ngành</th>
               
-              <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-[#334155] border-r-2 border-r-[#475569] text-[11.5px] font-bold text-[#BFDBFE] bg-[#172B4D] uppercase tracking-wider sticky top-0 z-20">
+              <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11.5px] font-bold text-[#BFDBFE] bg-[#172B4D] uppercase tracking-wider sticky top-0 z-20">
                 Ngày trong tháng (Tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]})
               </th>
               
-              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-16 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
-              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Cộng phép nghỉ P">Cộng phép</th>
-              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] text-[11px] uppercase font-bold tracking-wider w-16 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Tùy chọn</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-[72px] bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-[68px] bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Cộng phép nghỉ P">Cộng phép</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] text-[11px] uppercase font-bold tracking-wider w-[72px] bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Tùy chọn</th>
             </tr>
 
             {/* Headers Level 2 (Individual days columns) */}
@@ -1736,7 +1750,7 @@ export default function ScheduleGrid({
                     id={`th-day-${d.dateStr}`}
                     onMouseEnter={() => setHoveredDate(d.dateStr)}
                     onMouseLeave={() => setHoveredDate(null)}
-                    className={`px-1 py-1.5 border-b border-b-[#334155] ${isLastDay ? 'border-r-2 border-r-[#475569]' : 'border-r border-r-[#334155]'} align-middle transition-colors relative cursor-pointer tabular-nums ${
+                    className={`px-1 py-1.5 border-b-2 border-b-[#475569] ${isLastDay ? 'border-r-[3px] border-r-[#94A3B8]' : 'border-r border-r-[#475569]'} align-middle transition-colors relative cursor-pointer tabular-nums ${
                       isToday ? 'bg-[#F59E0B] text-[#0F172A] font-extrabold ring-1 ring-[#FDE68A] ring-inset' :
                       isWarningDay ? 'bg-[#991B1B] text-[#FEE2E2] font-bold' :
                       isHoveredCol ? 'bg-[#1677FF] text-white font-bold z-30' :
@@ -1744,7 +1758,7 @@ export default function ScheduleGrid({
                       isHoliday ? 'bg-[#991B1B] text-[#FEF08A] font-bold' :
                       d.isSunday ? 'bg-[#7F1D1D] text-[#FECACA] font-bold' : 'bg-[#172B4D] text-[#E2E8F0]'
                     }`}
-                    style={{ width: selectedWeek === 'ALL' ? '34px' : '44px', minWidth: selectedWeek === 'ALL' ? '34px' : '44px' }}
+                    style={{ width: selectedWeek === 'ALL' ? '36px' : '46px', minWidth: selectedWeek === 'ALL' ? '36px' : '46px' }}
                     title={
                       isHoliday 
                         ? `Ngày lễ: ${d.holiday?.name}`
@@ -1790,7 +1804,7 @@ export default function ScheduleGrid({
                           : 'bg-[#EFF3F8] text-[#172B4D]'
                       }`}
                     >
-                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-xs font-bold text-[#172B4D] tracking-wide border-b border-[#CBD5E1]">
+                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-xs font-bold text-[#172B4D] tracking-wide border-t-2 border-t-[#64748B] border-b-2 border-b-[#64748B]">
                         <span>Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)</span>
                         <span className={`ml-3 px-2 py-0.5 text-[10.5px] border rounded-md font-bold ${statusColors[deptSchedule.status]}`}>
                           Trạng thái: {statusLabels[deptSchedule.status]}
@@ -1838,7 +1852,7 @@ export default function ScheduleGrid({
                       >
                         {/* STT Column */}
                         <td 
-                          className={`px-1.5 py-2 border-b border-r border-[#DCE4EE] font-mono tabular-nums text-[#475569] font-semibold text-xs sticky left-0 z-10 ${stickyCellBg}`}
+                          className={`px-1.5 py-2 border-b border-b-[#94A3B8] border-r border-r-[#94A3B8] font-mono tabular-nums text-[#475569] font-semibold text-xs sticky left-0 z-10 ${stickyCellBg}`}
                           style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}
                         >
                           {sectionIdx * 10 + staffIdx + 1}
@@ -1848,7 +1862,7 @@ export default function ScheduleGrid({
                         {staffIdx === 0 && (
                           <td 
                             rowSpan={filteredStaffList.length}
-                            className="px-2 py-2 border-b border-r border-[#DCE4EE] text-[#172B4D] font-bold text-xs sticky left-[40px] z-10 align-middle bg-[#F8FAFC]"
+                            className="px-2 py-2 border-b border-b-[#64748B] border-r border-r-[#94A3B8] text-[#172B4D] font-bold text-xs sticky left-[40px] z-10 align-middle bg-[#F8FAFC]"
                             style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}
                           >
                             {deptSchedule.department}
@@ -1857,7 +1871,7 @@ export default function ScheduleGrid({
 
                         {/* Name Column */}
                         <td 
-                          className={`px-2.5 py-2 border-b border-r border-[#DCE4EE] text-left font-bold text-xs sticky left-[128px] z-10 his-table-sticky-shadow ${
+                          className={`px-2.5 py-2 border-b border-b-[#94A3B8] border-r-[3px] border-r-[#94A3B8] text-left font-bold text-xs sticky left-[128px] z-10 his-table-sticky-shadow ${
                             staff.isChief ? 'text-[#9F1239]' : 'text-[#172B4D]'
                           } ${stickyCellBg}`}
                           style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}
@@ -1878,12 +1892,12 @@ export default function ScheduleGrid({
                         </td>
 
                         {/* Gender Column */}
-                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] text-[#475569] text-center text-xs font-medium">
+                        <td className="px-2 py-2 border-b border-b-[#94A3B8] border-r border-r-[#94A3B8] text-[#475569] text-center text-xs font-medium">
                           {staff.gender}
                         </td>
 
                         {/* Qualification Major Column */}
-                        <td className="px-2 py-2 border-b border-r-2 border-[#CBD5E1] font-semibold text-[#334155] text-xs text-center">
+                        <td className="px-2 py-2 border-b border-b-[#94A3B8] border-r-[3px] border-r-[#94A3B8] font-semibold text-[#334155] text-xs text-center">
                           {staff.major}
                         </td>
 
@@ -1997,14 +2011,14 @@ export default function ScheduleGrid({
                                   setIsEditingCell(enableCellDropdown);
                                 }
                               }}
-                              className={`p-[3px] border-b ${isLastDay ? 'border-r-2 border-r-[#CBD5E1]' : 'border-r border-r-[#DCE4EE]'} border-b-[#DCE4EE] relative group cursor-pointer transition-colors select-none align-middle text-center focus:outline-none ${
+                              className={`p-[3px] border-b border-b-[#94A3B8] ${isLastDay ? 'border-r-[3px] border-r-[#94A3B8]' : 'border-r border-r-[#94A3B8]'} relative group cursor-pointer transition-colors select-none align-middle text-center focus:outline-none ${
                                 isTodayColumn(d.dateStr) ? 'bg-[#FEF3C7]' : cellBg
                               } ${warningCellStyles} ${
                                 hoveredDate === d.dateStr && !isSelected && !warningCellStyles ? 'bg-[#E0F2FE]' : ''
                               } ${
                                 isSelected && !warningCellStyles ? 'ring-2 ring-[#1677FF] ring-inset bg-[#DBEAFE] z-20 font-bold' : ''
                               }`}
-                              style={{ height: '36px' }}
+                              style={{ height: '38px' }}
                             >
                               <div className={`w-full h-full flex items-center justify-center text-xs rounded transition-colors relative ${symbolColor}`}>
                                 {code === '' ? '—' : ((symbols.find(s => s.code === code)?.label) || code)}
@@ -2082,19 +2096,19 @@ export default function ScheduleGrid({
                         })}
 
                         {/* Aggregate Workdays Column */}
-                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] font-bold tabular-nums text-[#172B4D] bg-[#F8FAFC] text-[13px] text-center">
+                        <td className="px-2 py-2 border-b border-b-[#94A3B8] border-r border-r-[#94A3B8] font-bold tabular-nums text-[#172B4D] bg-[#F8FAFC] text-[13px] text-center">
                           {totalWorkdays}
                         </td>
 
                         {/* Aggregate Leaves Column */}
-                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] font-bold tabular-nums text-[#B91C1C] bg-[#F8FAFC] text-[13px] text-center">
+                        <td className="px-2 py-2 border-b border-b-[#94A3B8] border-r border-r-[#94A3B8] font-bold tabular-nums text-[#B91C1C] bg-[#F8FAFC] text-[13px] text-center">
                           {personalLeaves}
                         </td>
 
                         {/* Actions Column */}
-                        <td className="px-1.5 py-1.5 border-b border-[#DCE4EE] align-middle text-center bg-[#F8FAFC] text-xs text-[#475569]">
+                        <td className="px-1.5 py-1.5 border-b border-b-[#94A3B8] align-middle text-center bg-[#F8FAFC] text-xs text-[#475569]">
                           {canEdit ? (
-                            <div className="flex items-center justify-center gap-1 min-w-[54px]">
+                            <div className="flex items-center justify-center gap-1.5 min-w-[60px]">
                               {/* Edit Employee Info button */}
                               <button
                                 id={`edit-btn-${staff.id}`}
@@ -2107,10 +2121,10 @@ export default function ScheduleGrid({
                                   setEditStaffDept(deptSchedule.department);
                                   setOriginalStaffDept(deptSchedule.department);
                                 }}
-                                className="text-[#1677FF] hover:text-[#1D4ED8] hover:bg-[#DBEAFE] p-1.5 rounded-md cursor-pointer transition-colors"
+                                className="h-7 w-7 inline-flex items-center justify-center text-[#1677FF] hover:text-[#0958D9] hover:bg-[#DBEAFE] rounded-md cursor-pointer transition-colors"
                                 title="Chỉnh sửa thông tin thành viên"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-4 h-4" />
                               </button>
 
                               {/* Delete Employee button */}
@@ -2126,19 +2140,19 @@ export default function ScheduleGrid({
                                       }
                                     );
                                   }}
-                                  className="text-[#DC2626] hover:text-[#991B1B] hover:bg-[#FEE2E2] p-1.5 rounded-md cursor-pointer transition-colors"
+                                  className="h-7 w-7 inline-flex items-center justify-center text-[#DC2626] hover:text-[#991B1B] hover:bg-[#FEE2E2] rounded-md cursor-pointer transition-colors"
                                   title="Xóa nhân viên"
                                 >
-                                  <Trash className="w-3.5 h-3.5" />
+                                  <Trash className="w-4 h-4" />
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   disabled
-                                  className="text-[#CBD5E1] p-1.5 rounded-md cursor-not-allowed"
+                                  className="h-7 w-7 inline-flex items-center justify-center text-[#CBD5E1] rounded-md cursor-not-allowed"
                                   title="Chỉ Admin hoặc Phòng điều dưỡng mới được quyền xóa"
                                 >
-                                  <Trash className="w-3.5 h-3.5" />
+                                  <Trash className="w-4 h-4" />
                                 </button>
                               )}
                             </div>
@@ -2157,7 +2171,7 @@ export default function ScheduleGrid({
       </div>
 
       {/* Compact Legend & Table Summary Footer */}
-      <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#DCE4EE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+      <div className="px-4 py-2.5 bg-[#F8FAFC] border-t-2 border-[#64748B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-bold text-[#172B4D]">Quy ước nhanh:</span>
           <span><strong className="text-[#15803D]">X</strong> Cả ngày</span>

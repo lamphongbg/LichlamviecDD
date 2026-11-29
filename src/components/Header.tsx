@@ -408,14 +408,37 @@ export default function Header({
                   </span>
                 </div>
                 {/* Row 2: Title and Subtitle */}
-                <div className="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-3 min-w-0">
-                  <h1 className="text-sm sm:text-base md:text-lg font-bold text-[#172B4D] tracking-tight uppercase leading-snug truncate">
-                    {appTitle}
-                  </h1>
-                  <span className="text-[11px] sm:text-xs text-[#64748B] font-medium sm:border-l sm:border-[#CBD5E1] sm:pl-3 truncate block">
-                    {appSubtitle}
-                  </span>
-                </div>
+                {(() => {
+                  const isDarkOrImageBanner = bgType === 'image' && bgOpacity < 75;
+                  return (
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5 min-w-0">
+                      <h1 className="text-sm sm:text-base md:text-lg font-bold text-[#172B4D] tracking-tight uppercase leading-snug truncate">
+                        {appTitle}
+                      </h1>
+                      <span
+                        className="hidden sm:inline-block w-px h-4 shrink-0"
+                        style={{ backgroundColor: isDarkOrImageBanner ? 'rgba(255, 255, 255, 0.55)' : '#94A3B8' }}
+                      />
+                      <span
+                        className={`text-[11px] sm:text-xs font-semibold truncate inline-block max-w-full ${
+                          isDarkOrImageBanner
+                            ? 'text-white px-2.5 py-0.5 rounded-md'
+                            : 'text-[#1E293B]'
+                        }`}
+                        style={
+                          isDarkOrImageBanner
+                            ? {
+                                backgroundColor: 'rgba(15, 33, 62, 0.58)',
+                                border: '1px solid rgba(255, 255, 255, 0.3)',
+                              }
+                            : undefined
+                        }
+                      >
+                        {appSubtitle}
+                      </span>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 

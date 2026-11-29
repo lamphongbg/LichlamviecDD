@@ -35,26 +35,26 @@ export default function MonthSelector({ selectedMonth, onChangeMonth }: MonthSel
   };
 
   return (
-    <div className="relative inline-flex items-center bg-white border border-[#CBD5E1] rounded-lg p-0.5 shadow-xs">
+    <div className="relative inline-flex items-center h-9 bg-white border border-[#CBD5E1] rounded-lg px-0.5 shadow-xs">
       {/* Previous Month button */}
       <button
         onClick={() => handleShiftMonth('prev')}
-        className="p-1.5 text-[#475569] hover:text-[#1677FF] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
+        className="h-7 w-7 inline-flex items-center justify-center text-[#475569] hover:text-[#1677FF] hover:bg-[#EFF6FF] rounded-md transition-colors cursor-pointer"
         title="Bấm để chuyển về tháng trước"
         type="button"
       >
-        <ChevronLeft className="w-3.5 h-3.5" />
+        <ChevronLeft className="w-4 h-4" />
       </button>
 
       {/* Middle clickable Month Trigger */}
       <div className="relative flex items-center px-0.5">
         <button
           onClick={() => setIsOpenMonthDropdown(!isOpenMonthDropdown)}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-[#172B4D] hover:text-[#1677FF] hover:bg-[#F8FAFC] rounded-md transition-colors uppercase cursor-pointer tracking-wide shrink-0 tabular-nums"
+          className="h-7 flex items-center gap-1.5 px-2.5 text-xs font-bold text-[#172B4D] hover:text-[#1677FF] hover:bg-[#F8FAFC] rounded-md transition-colors uppercase cursor-pointer tracking-wide shrink-0 tabular-nums"
           type="button"
           title="Chọn nhanh tháng bằng danh sách"
         >
-          <Calendar className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
+          <Calendar className="w-4 h-4 text-[#1677FF] shrink-0" />
           <span>
             Tháng {selectedMonth.split('-')[1]}/{selectedMonth.split('-')[0]}
           </span>
@@ -64,11 +64,11 @@ export default function MonthSelector({ selectedMonth, onChangeMonth }: MonthSel
       {/* Next Month button */}
       <button
         onClick={() => handleShiftMonth('next')}
-        className="p-1.5 text-[#475569] hover:text-[#1677FF] hover:bg-[#F1F5F9] rounded-md transition-colors cursor-pointer"
+        className="h-7 w-7 inline-flex items-center justify-center text-[#475569] hover:text-[#1677FF] hover:bg-[#EFF6FF] rounded-md transition-colors cursor-pointer"
         title="Bấm để sang tháng tiếp theo"
         type="button"
       >
-        <ChevronRight className="w-3.5 h-3.5" />
+        <ChevronRight className="w-4 h-4" />
       </button>
 
       {/* Quick Months dropdown menu */}

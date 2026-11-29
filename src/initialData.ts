@@ -127,7 +127,23 @@ export function getMarch2026Days() {
   return days;
 }
 
-// Generate schedule code from original patterns
+// Generate clean empty schedule for a month (all days blank "")
+export const createEmptyMonthSchedule = (year?: number, monthOffset?: number): DaySchedule => {
+  const schedule: DaySchedule = {};
+  const today = new Date();
+  const y = year ?? today.getFullYear();
+  const m = monthOffset ?? today.getMonth(); // 0-indexed
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+
+  for (let i = 1; i <= daysInMonth; i++) {
+    const dateKey = i < 10 ? `0${i}` : `${i}`;
+    schedule[dateKey] = '';
+  }
+
+  return schedule;
+};
+
+// Generate schedule code from original patterns (deprecated for runtime auto-init)
 export const getInitialSchedule = (staffId: string, year?: number, monthOffset?: number): DaySchedule => {
   const schedule: DaySchedule = {};
   const today = new Date();
@@ -259,19 +275,14 @@ export function getInitialDepartmentSchedules(): DepartmentSchedule[] {
     const staffs = INITIAL_STAFF[dept];
     const staffSchedules = staffs.map(staff => ({
       staffId: staff.id,
-      schedule: getInitialSchedule(staff.id, yr, mn - 1),
+      schedule: createEmptyMonthSchedule(yr, mn - 1),
     }));
-    
-    // YHCT - PHCN and LCK are submitted, Nội - Nhi and Ngoại are draft
-    let status: DepartmentSchedule['status'] = 'DRAFT';
-    if (dept === 'YHCT - PHCN') status = 'APPROVED';
-    if (dept === 'LCK') status = 'SUBMITTED';
     
     return {
       department: dept,
       month,
       schedules: staffSchedules,
-      status,
+      status: 'DRAFT',
       updatedAt: new Date().toISOString(),
     };
   });

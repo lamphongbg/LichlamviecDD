@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Role, Department, DepartmentSchedule, Staff, ScheduleCode, AppNotification, AuthUser, DeleteRequest, GlobalUISettings } from './types';
-import { getInitialDepartmentSchedules, INITIAL_STAFF, getInitialSchedule } from './initialData';
+import { createEmptyMonthSchedule } from './initialData';
 import Header from './components/Header';
 import ScheduleGrid, { getDefaultMonth } from './components/ScheduleGrid';
 import StatsDashboard from './components/StatsDashboard';
@@ -97,28 +97,32 @@ export default function App() {
     return [];
   });
 
-  // Dynamically initialize schedules for selectedMonth if not already present
+  const [isSchedulesLoaded, setIsSchedulesLoaded] = useState(false);
+  const autoCreatedMonthDeptRef = useRef<Set<string>>(new Set());
+
+  // Dynamically initialize blank DRAFT schedules for selectedMonth if not already present in Firestore
   useEffect(() => {
-    if (departmentSchedules.length === 0 || Object.keys(staffList).length === 0) return;
+    if (!isSchedulesLoaded || Object.keys(staffList).length === 0) return;
 
     const depts = Object.keys(staffList);
-    const missingDepts = depts.filter(dept => 
-      !departmentSchedules.some(s => s.department === dept && s.month === selectedMonth)
-    );
+    const missingDepts = depts.filter(dept => {
+      const key = `${selectedMonth}_${dept}`;
+      if (autoCreatedMonthDeptRef.current.has(key)) return false;
+      return !departmentSchedules.some(s => s.department === dept && s.month === selectedMonth);
+    });
 
     if (missingDepts.length > 0) {
+      missingDepts.forEach(dept => autoCreatedMonthDeptRef.current.add(`${selectedMonth}_${dept}`));
       const [yearStr, monthStr] = selectedMonth.split('-');
       const year = parseInt(yearStr, 10);
       const month = parseInt(monthStr, 10);
 
-      const newSchedules = missingDepts.map(dept => {
+      const newSchedules: DepartmentSchedule[] = missingDepts.map(dept => {
         const staffs = staffList[dept] || [];
-        const staffSchedules = staffs.map(staff => {
-          return {
-            staffId: staff.id,
-            schedule: getInitialSchedule(staff.id, year, month - 1)
-          };
-        });
+        const staffSchedules = staffs.map(staff => ({
+          staffId: staff.id,
+          schedule: createEmptyMonthSchedule(year, month - 1)
+        }));
 
         return {
           department: dept,
@@ -130,9 +134,13 @@ export default function App() {
       });
 
       const updated = [...departmentSchedules, ...newSchedules];
-      updateCachedSchedules(updated);
+      setDepartmentSchedules(updated);
+      localStorage.setItem(LOCAL_STORAGE_KEY_SCHEDULES, JSON.stringify(updated));
+      newSchedules.forEach(schedule => {
+        saveScheduleToFirestore(schedule).catch(err => console.error("Error saving new empty month schedule to Firestore:", err));
+      });
     }
-  }, [selectedMonth, departmentSchedules.length, staffList]);
+  }, [isSchedulesLoaded, selectedMonth, departmentSchedules, staffList]);
 
   // States for custom modals to bypass browser window.confirm / alert blocks
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -190,6 +198,7 @@ export default function App() {
       
       unsubSchedules = subscribeToSchedules((schedules) => {
         setDepartmentSchedules(schedules);
+        setIsSchedulesLoaded(true);
       });
 
       unsubStaff = subscribeToStaff((staffMap) => {
@@ -403,20 +412,22 @@ export default function App() {
   ) => {
     const activeMonth = targetMonth || selectedMonth;
     
-    // Lazy initialize schedules for activeMonth if empty/missing
+    // Lazy initialize blank DRAFT schedules for activeMonth if missing (e.g., cross-month week edits)
     let currentSchedules = [...departmentSchedules];
-    const exists = currentSchedules.some(s => s.month === activeMonth);
-    if (!exists && Object.keys(staffList).length > 0) {
-      const departments: Department[] = ['Nội - Nhi', 'Ngoại', 'YHCT - PHCN', 'LCK'];
+    const depts = Object.keys(staffList).length > 0
+      ? Object.keys(staffList)
+      : ['Nội - Nhi', 'Ngoại', 'YHCT - PHCN', 'LCK'];
+    const missingDepts = depts.filter(d => !currentSchedules.some(s => s.department === d && s.month === activeMonth));
+    if (missingDepts.length > 0) {
       const [yearStr, monthStr] = activeMonth.split('-');
       const year = parseInt(yearStr, 10);
       const month = parseInt(monthStr, 10);
 
-      const newSchedules = departments.map(d => {
+      const newSchedules = missingDepts.map(d => {
         const staffs = staffList[d] || [];
         const staffSchedules = staffs.map(staff => ({
           staffId: staff.id,
-          schedule: getInitialSchedule(staff.id, year, month - 1)
+          schedule: createEmptyMonthSchedule(year, month - 1)
         }));
 
         return {
@@ -428,6 +439,9 @@ export default function App() {
         };
       });
       currentSchedules = [...currentSchedules, ...newSchedules];
+      newSchedules.forEach(s => {
+        saveScheduleToFirestore(s).catch(err => console.error("Error saving schedule to Firestore:", err));
+      });
     }
 
     const updated = currentSchedules.map(deptSche => {
@@ -451,7 +465,12 @@ export default function App() {
       };
     });
 
-    updateCachedSchedules(updated);
+    setDepartmentSchedules(updated);
+    localStorage.setItem(LOCAL_STORAGE_KEY_SCHEDULES, JSON.stringify(updated));
+    const changedSchedule = updated.find(s => s.department === dept && s.month === activeMonth);
+    if (changedSchedule) {
+      saveScheduleToFirestore(changedSchedule).catch(err => console.error("Error saving schedule to Firestore:", err));
+    }
 
     // Trigger automatic notification about change
     let staffName = 'Nhân sự';
@@ -506,9 +525,7 @@ export default function App() {
       const defaultCodes: Record<string, ScheduleCode> = {};
       for (let i = 1; i <= length; i++) {
         const dKey = i < 10 ? `0${i}` : `${i}`;
-        const dateObj = new Date(year, month - 1, i);
-        const isSunday = dateObj.getDay() === 0;
-        defaultCodes[dKey] = isSunday ? '0' : 'X';
+        defaultCodes[dKey] = '';
       }
 
       return {
@@ -1046,55 +1063,55 @@ export default function App() {
       />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4">
-        {/* Navigation Tabs and Quick Indicators */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-b border-[#DCE4EE] pb-3 gap-3">
-          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-[#DCE4EE] shadow-xs self-start flex-wrap">
+        {/* Khu vực 1: Điều hướng phân hệ */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-[#DCE4EE] pb-3 gap-3">
+          <div className="inline-flex items-center gap-1.5 bg-[#EFF3F8] p-1 rounded-xl border border-[#DCE4EE] shadow-xs max-w-full overflow-x-auto scrollbar-none flex-nowrap">
             <button
               id="tab-btn-grid"
               onClick={() => setActiveTab('GRID')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
+              className={`h-9 inline-flex items-center gap-2 px-4 text-xs font-bold rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                 activeTab === 'GRID'
-                  ? 'bg-[#1677FF] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-xs'
+                  : 'bg-white text-[#475569] border-[#DCE4EE] hover:text-[#172B4D] hover:border-[#94A3B8]'
               }`}
             >
-              <FileSpreadsheet className={`w-4 h-4 ${activeTab === 'GRID' ? 'text-white' : 'text-[#64748B]'}`} />
+              <FileSpreadsheet className={`w-4 h-4 shrink-0 ${activeTab === 'GRID' ? 'text-white' : 'text-[#64748B]'}`} />
               <span>Bảng đăng ký chi tiết</span>
             </button>
 
             <button
               id="tab-btn-dashboard"
               onClick={() => setActiveTab('DASHBOARD')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
+              className={`h-9 inline-flex items-center gap-2 px-4 text-xs font-bold rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                 activeTab === 'DASHBOARD'
-                  ? 'bg-[#1677FF] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-xs'
+                  : 'bg-white text-[#475569] border-[#DCE4EE] hover:text-[#172B4D] hover:border-[#94A3B8]'
               }`}
             >
-              <BarChart3 className={`w-4 h-4 ${activeTab === 'DASHBOARD' ? 'text-white' : 'text-[#64748B]'}`} />
+              <BarChart3 className={`w-4 h-4 shrink-0 ${activeTab === 'DASHBOARD' ? 'text-white' : 'text-[#64748B]'}`} />
               <span>Phân tích &amp; Báo cáo</span>
             </button>
 
             <button
               id="tab-btn-communication"
               onClick={() => setActiveTab('COMMUNICATION')}
-              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
+              className={`h-9 inline-flex items-center gap-2 px-4 text-xs font-bold rounded-lg cursor-pointer transition-colors whitespace-nowrap shrink-0 border ${
                 activeTab === 'COMMUNICATION'
-                  ? 'bg-[#00A6A6] text-white shadow-xs'
-                  : 'text-[#00A6A6] hover:bg-[#F0FDFA]'
+                  ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-xs'
+                  : 'bg-white text-[#475569] border-[#DCE4EE] hover:text-[#172B4D] hover:border-[#94A3B8]'
               }`}
             >
-              <MessageSquare className={`w-4 h-4 ${activeTab === 'COMMUNICATION' ? 'text-white' : 'text-[#00A6A6]'}`} />
+              <MessageSquare className={`w-4 h-4 shrink-0 ${activeTab === 'COMMUNICATION' ? 'text-white' : 'text-[#64748B]'}`} />
               <span>Liên lạc &amp; Chỉ đạo</span>
             </button>
           </div>
 
           {/* Quick status recap for the Chief Nurse */}
           {currentRole === 'CHIEF_NURSE' && (
-            <div className="flex items-center gap-2 text-xs text-[#475569] bg-white border border-[#DCE4EE] shadow-xs px-3 py-2 rounded-lg">
+            <div className="flex items-center gap-2 text-xs text-[#475569] bg-white border border-[#DCE4EE] shadow-xs px-3 h-9 rounded-lg shrink-0">
               <Clock className="w-4 h-4 text-[#1677FF] shrink-0" />
-              <span>
-                Cơ sở dữ liệu lưu cục bộ tại trình duyệt (Đã bảo mật). Tên bạn điều hành:{' '}
+              <span className="truncate">
+                Dữ liệu lịch trực đồng bộ đám mây Firebase (Thời gian thực). Tên bạn điều hành:{' '}
                 <strong className="text-[#172B4D]">
                   {staffList[selectedDepartment]?.find(s => s.isChief)?.name || 'Điều dưỡng trưởng'}
                 </strong>
