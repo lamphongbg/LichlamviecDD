@@ -157,3 +157,20 @@ export interface WeeklyStaffStats {
   isCustom?: boolean;
 }
 
+export interface GlobalUISettings {
+  bgType: 'color' | 'gradient' | 'image';
+  bgColorClass: string;
+  bgGradientClass: string;
+  bgImageUrl: string;
+  bgOpacity: number;
+  bgBlur: number;
+  logoType: string;
+  customLogoUrl: string;
+  hospitalName: string;
+  appTitle: string;
+  appSubtitle: string;
+  enableCellDropdown: boolean;
+  enableBottomKeypad: boolean;
+  updatedAt?: string;
+  updatedBy?: string;
+}

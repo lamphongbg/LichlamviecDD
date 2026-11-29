@@ -250,25 +250,27 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
   const isAdmin = currentUser.role === 'ADMIN';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div className="his-modal-backdrop p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
+        initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-150 flex flex-col max-h-[90vh]"
+        exit={{ opacity: 0, scale: 0.96 }}
+        className="his-modal-panel w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]"
       >
         {/* Modal Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-blue-400" />
+        <div className="bg-[#172B4D] text-white px-6 py-4 flex items-center justify-between border-b border-[#0F213E]">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-lg bg-[#0F213E] text-[#60A5FA]">
+              <KeyRound className="w-5 h-5" />
+            </div>
             <div>
-              <h3 className="font-bold text-sm tracking-tight text-white uppercase">Cấu hình khóa & mật khẩu đăng nhập</h3>
-              <p className="text-[10px] text-slate-300 font-medium">Bảo vệ quyền truy cập phòng/khoa của bạn</p>
+              <h3 className="font-bold text-sm tracking-tight text-white uppercase">Cấu hình khóa &amp; mật khẩu đăng nhập</h3>
+              <p className="text-[11px] text-[#CBD5E1] font-medium">Bảo vệ quyền truy cập phòng/khoa của bạn</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer text-slate-400 hover:text-white"
+            className="p-1.5 hover:bg-[#0F213E] rounded-lg transition-colors cursor-pointer text-[#CBD5E1] hover:text-white"
             title="Đóng bảng cấu hình"
           >
             <X className="w-5 h-5" />
@@ -276,31 +278,31 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
         </div>
 
         {/* Modal Body Container with customized scroll */}
-        <div className="p-6 overflow-y-auto space-y-6 flex-1">
+        <div className="p-6 overflow-y-auto space-y-5 flex-1 bg-[#F4F7FB]">
           
           {/* Active Status Header */}
-          <div className="bg-slate-50 border border-slate-150 rounded-xl p-4 flex items-center justify-between flex-wrap gap-3">
+          <div className="bg-white border border-[#DCE4EE] rounded-lg p-4 flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+              <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#1677FF] shrink-0">
                 <UserCheck className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 px-2 py-0.5 rounded bg-blue-50 border border-blue-100">Tài khoản hiện tại</span>
-                <p className="text-xs font-extrabold text-slate-800 mt-0.5">{currentUser.fullName}</p>
-                <p className="text-[10px] font-bold text-slate-500">Người đại diện: {currentUser.role === 'ADMIN' ? 'Hệ thống Quản trị (Admin)' : currentUser.role === 'HEAD_OF_NURSING' ? 'Phòng Điều dưỡng' : `Điều dưỡng trưởng khoa ${currentUser.department}`}</p>
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-[#1D4ED8] px-2 py-0.5 rounded bg-[#EFF6FF] border border-[#BFDBFE]">Tài khoản hiện tại</span>
+                <p className="text-xs font-bold text-[#172B4D] mt-1">{currentUser.fullName}</p>
+                <p className="text-[11px] font-medium text-[#64748B]">Người đại diện: {currentUser.role === 'ADMIN' ? 'Hệ thống Quản trị (Admin)' : currentUser.role === 'HEAD_OF_NURSING' ? 'Phòng Điều dưỡng' : `Điều dưỡng trưởng khoa ${currentUser.department}`}</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-slate-500">Mật khẩu hiện tại:</span>
+              <span className="text-[#64748B]">Mật khẩu hiện tại:</span>
               {isPasswordless ? (
-                <span className="px-2 py-1 select-none font-bold text-amber-700 bg-amber-50 rounded-md border border-amber-200 flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                  Chưa cài mật khẩu (Quá sơ hở)
+                <span className="px-2.5 py-1 select-none font-bold text-[#B45309] bg-[#FFFBEB] rounded-md border border-[#FDE68A] flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#D97706]" />
+                  Chưa cài mật khẩu
                 </span>
               ) : (
-                <span className="px-2 py-1 select-none font-bold text-emerald-700 bg-emerald-50 rounded-md border border-emerald-200 flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                <span className="px-2.5 py-1 select-none font-bold text-[#15803D] bg-[#ECFDF5] rounded-md border border-[#BBF7D0] flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
                   Đã cài khóa riêng tư
                 </span>
               )}
@@ -308,13 +310,13 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
           </div>
 
           {/* User change password form */}
-          <div className="bg-white border border-gray-200/90 rounded-xl p-4 sm:p-5 space-y-4 shadow-sm">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-2.5">
+          <div className="bg-white border border-[#DCE4EE] rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2.5">
               <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-slate-700" />
-                <h4 className="font-bold text-xs text-slate-800 uppercase tracking-tight">Cá nhân: Tự thiết lập, Thay mới hoặc Xóa mật khẩu</h4>
+                <Lock className="w-4 h-4 text-[#172B4D]" />
+                <h4 className="font-bold text-xs text-[#172B4D] uppercase tracking-tight">Cá nhân: Tự thiết lập, Thay mới hoặc Xóa mật khẩu</h4>
               </div>
-              <span className="text-[10px] text-slate-400 italic">Có thể để trống để đăng nhập không bảo mật</span>
+              <span className="text-[11px] text-[#64748B]">Có thể để trống để đăng nhập không khóa</span>
             </div>
 
             <form onSubmit={handleUserChangePassword} className="space-y-4">
@@ -323,8 +325,8 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                 {/* Current password */}
                 <div className="space-y-1">
                   <div className="flex justify-between items-center">
-                    <label className="block text-[10px] font-bold text-slate-600 uppercase">Mật khẩu hiện hành</label>
-                    {isPasswordless && <span className="text-[9px] text-amber-600 font-bold">(Được để trống)</span>}
+                    <label className="block text-[11px] font-bold text-[#334155] uppercase">Mật khẩu hiện hành</label>
+                    {isPasswordless && <span className="text-[10px] text-[#D97706] font-bold">(Được để trống)</span>}
                   </div>
                   <div className="relative">
                     <input
@@ -333,13 +335,13 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                       onChange={(e) => setCurrentPasswordInput(e.target.value)}
                       placeholder={isPasswordless ? "Không cần nhập" : "Nhập MK hiện tại"}
                       disabled={isPasswordless}
-                      className="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-slate-50/50 disabled:bg-slate-100/70 disabled:text-slate-400 disabled:cursor-not-allowed"
+                      className="his-input pl-3 pr-8 py-1.5 text-xs font-semibold disabled:bg-[#F1F5F9] disabled:text-[#94A3B8] disabled:cursor-not-allowed"
                     />
                     {!isPasswordless && (
                       <button
                         type="button"
                         onClick={() => toggleVisibility('selfCurrent')}
-                        className="absolute right-2 top-1.5 text-gray-400 hover:text-slate-600"
+                        className="absolute right-2 top-2 text-[#64748B] hover:text-[#172B4D]"
                       >
                         {showPass['selfCurrent'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                       </button>
@@ -349,19 +351,19 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
 
                 {/* New password */}
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-600 uppercase">Khởi tạo mật khẩu mới</label>
+                  <label className="block text-[11px] font-bold text-[#334155] uppercase">Khởi tạo mật khẩu mới</label>
                   <div className="relative">
                     <input
                       type={showPass['selfNew'] ? 'text' : 'password'}
                       value={newPasswordInput}
                       onChange={(e) => setNewPasswordInput(e.target.value)}
                       placeholder="Mật khẩu mới (min 4 ký tự)"
-                      className="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                      className="his-input pl-3 pr-8 py-1.5 text-xs font-semibold"
                     />
                     <button
                       type="button"
                       onClick={() => toggleVisibility('selfNew')}
-                      className="absolute right-2 top-1.5 text-gray-400 hover:text-slate-600"
+                      className="absolute right-2 top-2 text-[#64748B] hover:text-[#172B4D]"
                     >
                       {showPass['selfNew'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -370,19 +372,19 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
 
                 {/* Confirm new password */}
                 <div className="space-y-1">
-                  <label className="block text-[10px] font-bold text-slate-600 uppercase">Xác thực nhập lại khóa mới</label>
+                  <label className="block text-[11px] font-bold text-[#334155] uppercase">Xác thực nhập lại khóa mới</label>
                   <div className="relative">
                     <input
                       type={showPass['selfConfirm'] ? 'text' : 'password'}
                       value={confirmPasswordInput}
                       onChange={(e) => setConfirmPasswordInput(e.target.value)}
                       placeholder="Nhập lại mật khẩu mới"
-                      className="w-full pl-3 pr-8 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                      className="his-input pl-3 pr-8 py-1.5 text-xs font-semibold"
                     />
                     <button
                       type="button"
                       onClick={() => toggleVisibility('selfConfirm')}
-                      className="absolute right-2 top-1.5 text-gray-400 hover:text-slate-600"
+                      className="absolute right-2 top-2 text-[#64748B] hover:text-[#172B4D]"
                     >
                       {showPass['selfConfirm'] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
@@ -391,16 +393,16 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
 
               </div>
 
-              <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-gray-100/60">
-                {/* Delete/Delete current password button (Making it empty) */}
+              <div className="flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-[#DCE4EE]">
+                {/* Delete current password button (Making it empty) */}
                 <button
                   type="button"
                   onClick={handleUserDeletePassword}
                   disabled={isPasswordless}
-                  className={`px-3 py-2 text-xs font-bold rounded-lg flex items-center gap-1.5 cursor-pointer transition-all ${
+                  className={`his-btn px-3 py-2 text-xs ${
                     isPasswordless
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200/20'
-                      : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 active:scale-[0.98]'
+                      ? 'bg-[#F1F5F9] text-[#94A3B8] cursor-not-allowed border border-[#DCE4EE]'
+                      : 'bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]'
                   }`}
                   title="Xóa bỏ mật khẩu của tài khoản để đăng nhập không cần mật khẩu"
                 >
@@ -410,10 +412,10 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
 
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-lg transition-transform hover:scale-[1.02] cursor-pointer flex items-center gap-1.5 border border-slate-950 shadow-md shadow-slate-900/10"
+                  className="his-btn his-btn-primary px-4 py-2 text-xs"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
-                  Lưu & Áp dụng mật khẩu
+                  Lưu &amp; Áp dụng mật khẩu
                 </button>
               </div>
             </form>
@@ -423,14 +425,14 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
           {(errorMsg || successMsg) && (
             <div className="space-y-2">
               {errorMsg && (
-                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-start gap-2 text-xs text-rose-800 font-semibold shadow-xs">
-                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg flex items-start gap-2 text-xs text-[#B91C1C] font-semibold">
+                  <ShieldAlert className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
                   <span>{errorMsg}</span>
                 </div>
               )}
               {successMsg && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2 text-xs text-emerald-800 font-semibold shadow-xs">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="p-3 bg-[#ECFDF5] border border-[#BBF7D0] rounded-lg flex items-start gap-2 text-xs text-[#15803D] font-semibold">
+                  <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
                   <span>{successMsg}</span>
                 </div>
               )}
@@ -439,21 +441,21 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
 
           {/* Administrator view: reset passwords for all accounts */}
           {isAdmin && (
-            <div className="bg-amber-50/50 border border-amber-200 rounded-xl p-4 sm:p-5 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between border-b border-amber-200 pb-2.5">
+            <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FDE68A] pb-2.5">
                 <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-amber-600" />
+                  <ShieldAlert className="w-4 h-4 text-[#D97706]" />
                   <div>
-                    <h4 className="font-bold text-xs text-amber-900 uppercase tracking-tight">Quyền hạn Admin: Quản lý mật khẩu toàn viện</h4>
-                    <p className="text-[10px] text-amber-700 font-medium">Bạn có đặc quyền đổi trực tiếp, đặt trống hoặc reset nhanh phím quản lý các khoa</p>
+                    <h4 className="font-bold text-xs text-[#92400E] uppercase tracking-tight">Quyền hạn Admin: Quản lý mật khẩu toàn viện</h4>
+                    <p className="text-[11px] text-[#92400E] font-medium">Bạn có đặc quyền đổi trực tiếp, đặt trống hoặc reset nhanh quản lý các khoa</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleAdminResetAllPasswords}
-                  className="px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-extrabold rounded-lg transition-all cursor-pointer shadow-xs active:scale-[0.98]"
+                  className="his-btn his-btn-danger px-2.5 py-1.5 text-[11px]"
                 >
-                  Xóa & Khôi phục tất cả về mặc định
+                  Xóa &amp; Khôi phục tất cả về mặc định
                 </button>
               </div>
 
@@ -469,13 +471,13 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                     <div
                       key={key}
                       id={`admin-pwd-${key}`}
-                      className="bg-white border border-amber-100 rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 hover:shadow-xs transition-shadow"
+                      className="bg-white border border-[#DCE4EE] rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
                     >
                       <div className="flex flex-col flex-1 min-w-[200px]">
-                        <span className="text-xs font-extrabold text-slate-800">{label}</span>
+                        <span className="text-xs font-bold text-[#172B4D]">{label}</span>
                         {/* Editable full name field for Admin */}
-                        <div className="mt-1 flex items-center gap-1">
-                          <span className="text-[10px] text-slate-400 shrink-0 font-medium">Họ tên đại diện:</span>
+                        <div className="mt-1 flex items-center gap-1.5">
+                          <span className="text-[11px] text-[#64748B] shrink-0 font-medium">Họ tên đại diện:</span>
                           <input
                             type="text"
                             value={accountNames[key] ?? ""}
@@ -486,19 +488,19 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                               };
                               saveAccountNames(updatedNames);
                             }}
-                            className="px-2 py-0.5 bg-slate-50 border border-slate-200 rounded text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-amber-500 flex-1 max-w-[200px]"
+                            className="his-input px-2 py-0.5 text-xs font-bold flex-1 max-w-[200px]"
                             placeholder="Nhập tên đại diện..."
                           />
                         </div>
-                        <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-500">
-                          <span className="font-mono">Account ID: <strong className="text-slate-700">{key}</strong></span>
+                        <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#64748B]">
+                          <span className="font-mono">Account ID: <strong className="text-[#172B4D]">{key}</strong></span>
                           <span>•</span>
                           {isDeptPasswordless ? (
-                            <span className="px-1.5 py-0.2 rounded font-bold bg-rose-50 text-rose-700 border border-rose-100 text-[9px]">
+                            <span className="px-2 py-0.5 rounded font-bold bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] text-[10px]">
                               Để trống (Không mật khẩu)
                             </span>
                           ) : (
-                            <span className={`px-1.5 py-0.2 rounded font-bold text-[9px] ${isDefaultValue ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                            <span className={`px-2 py-0.5 rounded font-bold text-[10px] ${isDefaultValue ? 'bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1]' : 'bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0]'}`}>
                               {isDefaultValue ? 'Mật khẩu mặc định' : 'Mật khẩu riêng tư'}
                             </span>
                           )}
@@ -519,14 +521,14 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                               savePasswords(updated);
                               setErrorMsg(null);
                             }}
-                            className="pl-2 pr-7 py-1 bg-slate-50/50 border border-gray-200 rounded text-xs font-mono font-bold text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-amber-500 w-36"
+                            className="his-input pl-2 pr-7 py-1 text-xs font-mono font-bold w-36"
                             placeholder="Để trống mật khẩu"
                             title="Xóa trắng để cho phép đăng nhập không mật khẩu, hoặc đổi trực tiếp"
                           />
                           <button
                             type="button"
                             onClick={() => toggleVisibility(key)}
-                            className="absolute right-1.5 top-1.5 text-gray-400 hover:text-slate-600"
+                            className="absolute right-1.5 top-1.5 text-[#64748B] hover:text-[#172B4D]"
                           >
                             {showPass[key] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                           </button>
@@ -546,10 +548,10 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                               setSuccessMsg(`Đã xóa bỏ mật khẩu của "${ACCOUNT_LABELS[key]}" thành công.`);
                             }}
                             disabled={isDeptPasswordless}
-                            className={`px-1.5 py-1 text-[9px] font-bold rounded ${
+                            className={`px-2 py-1 text-[10.5px] font-bold rounded ${
                               isDeptPasswordless
-                                ? 'bg-gray-50 text-gray-300 cursor-not-allowed'
-                                : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer'
+                                ? 'bg-[#F1F5F9] text-[#94A3B8] cursor-not-allowed border border-[#DCE4EE]'
+                                : 'bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] cursor-pointer'
                             }`}
                             title="Đặt mật khẩu về trạng thái trống"
                           >
@@ -559,10 +561,10 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                           <button
                             type="button"
                             onClick={() => handleAdminResetPassword(key)}
-                            className={`px-2 py-1 text-[10px] font-extrabold rounded select-none cursor-pointer ${
+                            className={`px-2 py-1 text-[10.5px] font-bold rounded select-none cursor-pointer ${
                               isDefaultValue
-                                ? 'bg-gray-100 text-gray-400 cursor-default border border-gray-150 border-dashed'
-                                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs'
+                                ? 'bg-[#F1F5F9] text-[#94A3B8] cursor-default border border-[#CBD5E1] border-dashed'
+                                : 'bg-[#D97706] hover:bg-[#B45309] text-white'
                             }`}
                             title={`Click để phục hồi về "${DEFAULT_PASSWORDS[key]}"`}
                           >
@@ -580,25 +582,25 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
         </div>
 
         {/* Modal Footer */}
-        <div className="bg-slate-50 px-6 py-4 border-t border-slate-150 flex justify-end gap-2.5">
+        <div className="bg-white px-6 py-3.5 border-t border-[#DCE4EE] flex justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer transition-colors"
+            className="his-btn his-btn-secondary px-4 py-2 text-xs"
           >
             Đóng cấu hình
           </button>
         </div>
-        {/* Custom elegant confirmation overlay modal */}
+        {/* Custom confirmation overlay modal */}
         {customConfirm && (
-          <div className="fixed inset-0 z-[110] overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-2xl border border-gray-100 max-w-sm w-full overflow-hidden text-left">
+          <div className="his-modal-backdrop z-[110] p-4">
+            <div className="his-modal-panel max-w-sm w-full overflow-hidden text-left">
               <div className="p-5">
-                <h3 className="text-sm font-bold text-gray-900 border-b border-gray-150 pb-2.5 uppercase tracking-wide flex items-center gap-2">
-                  <AlertTriangle className="text-amber-500 w-4 h-4 shrink-0 animate-pulse" />
+                <h3 className="text-sm font-bold text-[#172B4D] border-b border-[#DCE4EE] pb-2.5 uppercase tracking-wide flex items-center gap-2">
+                  <AlertTriangle className="text-[#D97706] w-4 h-4 shrink-0" />
                   {customConfirm.title}
                 </h3>
-                <p className="text-xs text-gray-600 mt-3 font-medium leading-relaxed">
+                <p className="text-xs text-[#475569] mt-3 font-medium leading-relaxed">
                   {customConfirm.message}
                 </p>
                 
@@ -606,7 +608,7 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                   <button
                     type="button"
                     onClick={() => setCustomConfirm(null)}
-                    className="px-3 py-1.5 text-xs text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 font-bold cursor-pointer"
+                    className="his-btn his-btn-secondary px-3 py-1.5 text-xs"
                   >
                     Hủy bỏ
                   </button>
@@ -615,7 +617,7 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
                     onClick={() => {
                       customConfirm.onConfirm();
                     }}
-                    className="px-3.5 py-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white rounded-md font-black cursor-pointer shadow-xs border border-rose-700"
+                    className="his-btn his-btn-danger px-3.5 py-1.5 text-xs"
                   >
                     Xác nhận
                   </button>

@@ -5,6 +5,7 @@ import {
   doc, 
   setDoc, 
   getDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot, 
   query, 
@@ -15,7 +16,7 @@ import {
   deleteDoc,
   writeBatch
 } from 'firebase/firestore';
-import { DepartmentSchedule, Staff, AppNotification, DeleteRequest, Directive, ChatMessage, DirectiveReply } from '../types';
+import { DepartmentSchedule, Staff, AppNotification, DeleteRequest, Directive, ChatMessage, DirectiveReply, GlobalUISettings } from '../types';
 import { getInitialDepartmentSchedules, INITIAL_STAFF } from '../initialData';
 
 const firebaseConfig = {
@@ -34,6 +35,50 @@ const app = initializeApp(firebaseConfig);
 
 // Initialize Firestore with specific database ID
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+  };
+}
+
+export function logFirestoreError(error: unknown, operationType: OperationType, path: string | null): FirestoreErrorInfo {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType,
+    path,
+    authInfo: {
+      userId: null,
+      email: null,
+    },
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  return errInfo;
+}
+
+async function testConnection() {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration (client is offline).');
+    }
+  }
+}
+testConnection();
 
 // Helper to sanitize undefined values recursively for Firestore compatibility
 function sanitizeForFirestore(obj: any): any {
@@ -504,3 +549,155 @@ export function subscribeToMemberStatuses(onUpdate: (statuses: Record<string, st
 export async function updateMemberStatusInFirestore(username: string, status: string) {
   await setDoc(doc(db, 'memberStatuses', username), sanitizeForFirestore({ username, status }));
 }
+
+// 8. Global Admin UI & Theme Configuration Sync (Cross-browser / Cross-device)
+const UI_CONFIG_COLLECTION = 'appSettings';
+const UI_CONFIG_DOC_ID = 'uiConfig';
+
+export const DEFAULT_UI_SETTINGS: GlobalUISettings = {
+  bgType: 'color',
+  bgColorClass: 'bg-white border-b border-[#DCE4EE] text-[#172B4D]',
+  bgGradientClass: 'bg-gradient-to-r from-[#EFF6FF] via-[#F0FDFA] to-[#ECFDF5] border-b border-[#BFDBFE] text-[#172B4D]',
+  bgImageUrl: 'https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&q=80&w=1200',
+  bgOpacity: 55,
+  bgBlur: 1,
+  logoType: 'spreadsheet',
+  customLogoUrl: '',
+  hospitalName: 'BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG',
+  appTitle: 'QUẢN LÝ ĐIỀU DƯỠNG SÔNG THƯƠNG',
+  appSubtitle: 'Bảng Đăng Ký Nhân Lực Làm Việc Hàng Tuần',
+  enableCellDropdown: true,
+  enableBottomKeypad: true
+};
+
+export function hasLocalCustomUISettings(): boolean {
+  try {
+    const keys = [
+      'header_bg_type',
+      'header_bg_color_class',
+      'header_bg_gradient_class',
+      'header_bg_image_url',
+      'header_bg_opacity',
+      'header_bg_blur',
+      'header_logo_type',
+      'header_custom_logo_url',
+      'header_hospital_name',
+      'header_app_title',
+      'header_app_subtitle',
+      'config_enable_cell_dropdown',
+      'config_enable_bottom_keypad'
+    ];
+    return keys.some((k) => localStorage.getItem(k) !== null);
+  } catch {
+    return false;
+  }
+}
+
+export function getLocalUISettingsSnapshot(): GlobalUISettings {
+  try {
+    const bgTypeRaw = localStorage.getItem('header_bg_type');
+    const bgType: 'color' | 'gradient' | 'image' =
+      bgTypeRaw === 'gradient' || bgTypeRaw === 'image' ? bgTypeRaw : DEFAULT_UI_SETTINGS.bgType;
+
+    const opacityRaw = localStorage.getItem('header_bg_opacity');
+    const bgOpacity = opacityRaw !== null && !Number.isNaN(parseInt(opacityRaw, 10))
+      ? parseInt(opacityRaw, 10)
+      : DEFAULT_UI_SETTINGS.bgOpacity;
+
+    const blurRaw = localStorage.getItem('header_bg_blur');
+    const bgBlur = blurRaw !== null && !Number.isNaN(parseInt(blurRaw, 10))
+      ? parseInt(blurRaw, 10)
+      : DEFAULT_UI_SETTINGS.bgBlur;
+
+    const dropdownRaw = localStorage.getItem('config_enable_cell_dropdown');
+    const enableCellDropdown = dropdownRaw === null ? DEFAULT_UI_SETTINGS.enableCellDropdown : dropdownRaw === 'true';
+
+    const keypadRaw = localStorage.getItem('config_enable_bottom_keypad');
+    const enableBottomKeypad = keypadRaw === null ? DEFAULT_UI_SETTINGS.enableBottomKeypad : keypadRaw === 'true';
+
+    return {
+      bgType,
+      bgColorClass: localStorage.getItem('header_bg_color_class') || DEFAULT_UI_SETTINGS.bgColorClass,
+      bgGradientClass: localStorage.getItem('header_bg_gradient_class') || DEFAULT_UI_SETTINGS.bgGradientClass,
+      bgImageUrl: localStorage.getItem('header_bg_image_url') || DEFAULT_UI_SETTINGS.bgImageUrl,
+      bgOpacity,
+      bgBlur,
+      logoType: localStorage.getItem('header_logo_type') || DEFAULT_UI_SETTINGS.logoType,
+      customLogoUrl: localStorage.getItem('header_custom_logo_url') ?? DEFAULT_UI_SETTINGS.customLogoUrl,
+      hospitalName: localStorage.getItem('header_hospital_name') ?? DEFAULT_UI_SETTINGS.hospitalName,
+      appTitle: localStorage.getItem('header_app_title') ?? DEFAULT_UI_SETTINGS.appTitle,
+      appSubtitle: localStorage.getItem('header_app_subtitle') ?? DEFAULT_UI_SETTINGS.appSubtitle,
+      enableCellDropdown,
+      enableBottomKeypad
+    };
+  } catch {
+    return { ...DEFAULT_UI_SETTINGS };
+  }
+}
+
+export function cacheUISettingsLocally(settings: GlobalUISettings) {
+  try {
+    localStorage.setItem('header_bg_type', settings.bgType);
+    localStorage.setItem('header_bg_color_class', settings.bgColorClass);
+    localStorage.setItem('header_bg_gradient_class', settings.bgGradientClass);
+    localStorage.setItem('header_bg_image_url', settings.bgImageUrl);
+    localStorage.setItem('header_bg_opacity', String(settings.bgOpacity));
+    localStorage.setItem('header_bg_blur', String(settings.bgBlur));
+    localStorage.setItem('header_logo_type', settings.logoType);
+    localStorage.setItem('header_custom_logo_url', settings.customLogoUrl || '');
+    localStorage.setItem('header_hospital_name', settings.hospitalName);
+    localStorage.setItem('header_app_title', settings.appTitle);
+    localStorage.setItem('header_app_subtitle', settings.appSubtitle);
+    localStorage.setItem('config_enable_cell_dropdown', String(settings.enableCellDropdown));
+    localStorage.setItem('config_enable_bottom_keypad', String(settings.enableBottomKeypad));
+  } catch (err) {
+    console.warn('Unable to cache UI settings in localStorage:', err);
+  }
+}
+
+export function subscribeToUISettings(
+  onUpdate: (settings: GlobalUISettings | null) => void,
+  onError?: (err: unknown) => void
+) {
+  const path = `${UI_CONFIG_COLLECTION}/${UI_CONFIG_DOC_ID}`;
+  const docRef = doc(db, UI_CONFIG_COLLECTION, UI_CONFIG_DOC_ID);
+  return onSnapshot(
+    docRef,
+    (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data() as Partial<GlobalUISettings>;
+        const merged: GlobalUISettings = {
+          ...DEFAULT_UI_SETTINGS,
+          ...data,
+          bgOpacity: typeof data.bgOpacity === 'number' ? data.bgOpacity : DEFAULT_UI_SETTINGS.bgOpacity,
+          bgBlur: typeof data.bgBlur === 'number' ? data.bgBlur : DEFAULT_UI_SETTINGS.bgBlur,
+          enableCellDropdown: typeof data.enableCellDropdown === 'boolean' ? data.enableCellDropdown : DEFAULT_UI_SETTINGS.enableCellDropdown,
+          enableBottomKeypad: typeof data.enableBottomKeypad === 'boolean' ? data.enableBottomKeypad : DEFAULT_UI_SETTINGS.enableBottomKeypad,
+        };
+        onUpdate(merged);
+      } else {
+        onUpdate(null);
+      }
+    },
+    (error) => {
+      logFirestoreError(error, OperationType.GET, path);
+      if (onError) onError(error);
+    }
+  );
+}
+
+export async function saveUISettingsToFirestore(settings: GlobalUISettings) {
+  const path = `${UI_CONFIG_COLLECTION}/${UI_CONFIG_DOC_ID}`;
+  try {
+    const payload: GlobalUISettings = {
+      ...DEFAULT_UI_SETTINGS,
+      ...settings,
+      updatedAt: new Date().toISOString()
+    };
+    await setDoc(doc(db, UI_CONFIG_COLLECTION, UI_CONFIG_DOC_ID), sanitizeForFirestore(payload));
+  } catch (error) {
+    logFirestoreError(error, OperationType.WRITE, path);
+    throw error;
+  }
+}
+

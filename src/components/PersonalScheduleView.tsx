@@ -1,52 +1,54 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Calendar, Clock, Filter, LogOut, CheckCircle2, 
-  XCircle, BookOpen, Sparkles, Baby, FileText, 
+import {
+  Clock, Filter, LogOut,
   LayoutGrid, ListTodo, ChevronLeft, ChevronRight, AlertCircle, Bookmark,
-  Download, Smartphone
+  Download, Smartphone, Activity
 } from 'lucide-react';
-import { AuthUser, DepartmentSchedule, DaySchedule, ScheduleCode, Staff } from '../types';
+import { AuthUser, DepartmentSchedule, DaySchedule, ScheduleCode, Staff, GlobalUISettings } from '../types';
 import { getVietnameseHoliday } from '../initialData';
+import { getDefaultMonth } from './ScheduleGrid';
 
 interface PersonalScheduleViewProps {
   currentUser: AuthUser;
   departmentSchedules: DepartmentSchedule[];
   onLogout: () => void;
   staffList: Record<string, Staff[]>;
+  uiSettings?: GlobalUISettings;
 }
 
-// Map schedule codes to Vietnamese details, weights, and colors
-const SCHEDULE_META: Record<ScheduleCode, { 
-  label: string; 
+// Map schedule codes to Vietnamese details, weights, and Win 7-safe solid light HIS colors
+const SCHEDULE_META: Record<ScheduleCode, {
+  label: string;
   sub: string;
-  weight: number; 
-  bg: string; 
-  text: string; 
-  border: string; 
+  weight: number;
+  bg: string;
+  text: string;
+  border: string;
 }> = {
-  'X': { label: 'Cả ngày', sub: 'Làm việc cả ngày', weight: 1.0, bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/20' },
-  'X/2': { label: 'Nửa ngày', sub: 'Làm việc 0.5 ngày', weight: 0.5, bg: 'bg-indigo-500/10', text: 'text-indigo-400', border: 'border-indigo-500/20' },
-  'S': { label: 'Sáng', sub: 'Làm việc ca Sáng', weight: 0.5, bg: 'bg-sky-500/10', text: 'text-sky-400', border: 'border-sky-500/20' },
-  'C': { label: 'Chiều', sub: 'Làm việc ca Chiều', weight: 0.5, bg: 'bg-violet-500/10', text: 'text-violet-400', border: 'border-violet-500/20' },
-  'Đ': { label: 'Trực đêm', sub: 'Trực đêm (12h)', weight: 1.0, bg: 'bg-indigo-950/40 text-indigo-300', text: 'text-indigo-400', border: 'border-indigo-500/30' },
-  'T': { label: 'Trực 24h', sub: 'Trực liên tục 24h', weight: 1.0, bg: 'bg-purple-950/40 text-purple-300', text: 'text-purple-400', border: 'border-purple-500/30' },
-  '0': { label: 'Nghỉ', sub: 'Nghỉ ca ngày', weight: 0.0, bg: 'bg-slate-500/10', text: 'text-slate-400', border: 'border-slate-500/15' },
-  'O': { label: 'Nghỉ', sub: 'Nghỉ ca ngày (O)', weight: 0.0, bg: 'bg-slate-500/10', text: 'text-slate-400', border: 'border-slate-500/15' },
-  'H': { label: 'Đi học', sub: 'Đi học tập huấn', weight: 0.0, bg: 'bg-amber-500/10', text: 'text-amber-400', border: 'border-amber-500/20' },
-  'KL': { label: 'Không lương', sub: 'Nghỉ không lương', weight: 0.0, bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20' },
-  'TS': { label: 'Thai sản', sub: 'Nghỉ thai sản', weight: 0.0, bg: 'bg-pink-500/10', text: 'text-pink-400', border: 'border-pink-500/20' },
-  'P': { label: 'Phép năm', sub: 'Nghỉ phép hưởng lương', weight: 0.0, bg: 'bg-emerald-500/10', text: 'text-emerald-400', border: 'border-emerald-500/20' },
-  '': { label: 'Chưa đăng ký', sub: 'Chưa có thông tin trực', weight: 0.0, bg: 'bg-gray-500/5', text: 'text-gray-400', border: 'border-gray-500/10' }
+  'X': { label: 'Cả ngày', sub: 'Làm việc cả ngày', weight: 1.0, bg: 'bg-[#EFF6FF]', text: 'text-[#1D4ED8]', border: 'border-[#BFDBFE]' },
+  'X/2': { label: 'Nửa ngày', sub: 'Làm việc 0.5 ngày', weight: 0.5, bg: 'bg-[#EEF2FF]', text: 'text-[#4338CA]', border: 'border-[#C7D2FE]' },
+  'S': { label: 'Sáng', sub: 'Làm việc ca Sáng', weight: 0.5, bg: 'bg-[#F0F9FF]', text: 'text-[#0369A1]', border: 'border-[#BAE6FD]' },
+  'C': { label: 'Chiều', sub: 'Làm việc ca Chiều', weight: 0.5, bg: 'bg-[#F5F3FF]', text: 'text-[#6D28D9]', border: 'border-[#DDD6FE]' },
+  'Đ': { label: 'Trực đêm', sub: 'Trực đêm (12h)', weight: 1.0, bg: 'bg-[#172B4D]', text: 'text-white', border: 'border-[#0F213E]' },
+  'T': { label: 'Trực 24h', sub: 'Trực liên tục 24h', weight: 1.0, bg: 'bg-[#4C1D95]', text: 'text-white', border: 'border-[#3B0764]' },
+  '0': { label: 'Nghỉ', sub: 'Nghỉ ca ngày', weight: 0.0, bg: 'bg-[#F1F5F9]', text: 'text-[#64748B]', border: 'border-[#CBD5E1]' },
+  'O': { label: 'Nghỉ', sub: 'Nghỉ ca ngày (O)', weight: 0.0, bg: 'bg-[#F1F5F9]', text: 'text-[#64748B]', border: 'border-[#CBD5E1]' },
+  'H': { label: 'Đi học', sub: 'Đi học tập huấn', weight: 0.0, bg: 'bg-[#FFFBEB]', text: 'text-[#B45309]', border: 'border-[#FDE68A]' },
+  'KL': { label: 'Không lương', sub: 'Nghỉ không lương', weight: 0.0, bg: 'bg-[#FEF2F2]', text: 'text-[#B91C1C]', border: 'border-[#FECACA]' },
+  'TS': { label: 'Thai sản', sub: 'Nghỉ thai sản', weight: 0.0, bg: 'bg-[#FDF2F8]', text: 'text-[#BE185D]', border: 'border-[#FBCFE8]' },
+  'P': { label: 'Phép năm', sub: 'Nghỉ phép hưởng lương', weight: 0.0, bg: 'bg-[#ECFDF5]', text: 'text-[#15803D]', border: 'border-[#BBF7D0]' },
+  '': { label: 'Chưa đăng ký', sub: 'Chưa có thông tin trực', weight: 0.0, bg: 'bg-[#F8FAFC]', text: 'text-[#94A3B8]', border: 'border-[#E2E8F0]' }
 };
 
-export default function PersonalScheduleView({ 
-  currentUser, 
-  departmentSchedules, 
+export default function PersonalScheduleView({
+  currentUser,
+  departmentSchedules,
   onLogout,
-  staffList
+  staffList,
+  uiSettings
 }: PersonalScheduleViewProps) {
-  const [selectedMonth, setSelectedMonth] = useState('2026-03');
+  const [selectedMonth, setSelectedMonth] = useState(() => getDefaultMonth());
   const [viewMode, setViewMode] = useState<'TIMELINE' | 'WEEKLY'>('TIMELINE');
   const [showOnlyWorkdays, setShowOnlyWorkdays] = useState(false);
 
@@ -97,7 +99,7 @@ export default function PersonalScheduleView({
       const code = (scheduleMap[day] || '') as ScheduleCode;
       const meta = SCHEDULE_META[code] || SCHEDULE_META[''];
       totalWorkdays += meta.weight;
-      
+
       if (meta.weight > 0) {
         totalShifts += 1;
       }
@@ -118,7 +120,7 @@ export default function PersonalScheduleView({
     const dayOfWeek = date.getDay();
     const dayNames = ["Chủ Nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
     const holiday = getVietnameseHoliday(year, month, Number(dayStr));
-    
+
     return {
       dayOfWeekName: dayNames[dayOfWeek],
       isSunday: dayOfWeek === 0,
@@ -184,7 +186,7 @@ export default function PersonalScheduleView({
   // Exporter for ICS
   const handleExportICS = () => {
     if (!personalScheduleObj) return;
-    
+
     let icsLines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
@@ -200,7 +202,7 @@ export default function PersonalScheduleView({
     daysInMonthList.forEach(day => {
       const code = (scheduleMap[day] || '') as ScheduleCode;
       const meta = SCHEDULE_META[code] || SCHEDULE_META[''];
-      if (meta.weight === 0 && code !== 'H') return; 
+      if (meta.weight === 0 && code !== 'H') return;
 
       // Determine shift hours based on code
       let startHour = 8, startMin = 0, endHour = 17, endMin = 0;
@@ -209,9 +211,9 @@ export default function PersonalScheduleView({
       } else if (code === 'C') {
         startHour = 13; startMin = 0; endHour = 17; endMin = 30;
       } else if (code === 'Đ') {
-        startHour = 19; startMin = 0; endHour = 7; endMin = 0; 
+        startHour = 19; startMin = 0; endHour = 7; endMin = 0;
       } else if (code === 'T') {
-        startHour = 7; startMin = 30; endHour = 7; endMin = 30; 
+        startHour = 7; startMin = 30; endHour = 7; endMin = 30;
       } else if (code === 'X/2') {
         startHour = 8; startMin = 0; endHour = 12; endMin = 0;
       }
@@ -220,7 +222,7 @@ export default function PersonalScheduleView({
       const startDate = new Date(year, month - 1, dayNum, startHour, startMin, 0);
       let endDate = new Date(year, month - 1, dayNum, endHour, endMin, 0);
       if (code === 'Đ' || code === 'T') {
-        endDate.setDate(endDate.getDate() + 1); 
+        endDate.setDate(endDate.getDate() + 1);
       }
 
       const formatICSDate = (d: Date) => {
@@ -246,7 +248,7 @@ export default function PersonalScheduleView({
       icsLines.push(`DESCRIPTION:${description}`);
       icsLines.push(`LOCATION:${location}`);
       icsLines.push('BEGIN:VALARM');
-      icsLines.push('TRIGGER:-PT30M'); 
+      icsLines.push('TRIGGER:-PT30M');
       icsLines.push('ACTION:DISPLAY');
       icsLines.push(`DESCRIPTION:Nhắc nhở: Sắp tới ca trực ${meta.label} [${code}] của bạn!`);
       icsLines.push('END:VALARM');
@@ -267,83 +269,86 @@ export default function PersonalScheduleView({
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600/30">
-      
-      {/* Dynamic Ambient Blur */}
-      <div className="absolute top-0 left-0 right-0 h-96 bg-gradient-to-b from-blue-900/10 via-indigo-900/5 to-transparent blur-3xl pointer-events-none" />
-
-      {/* Header Container */}
-      <header className="sticky top-0 z-20 backdrop-blur-md bg-slate-950/85 border-b border-white/[0.06] px-4 py-3.5">
+    <div className="min-h-screen bg-[#F4F7FB] text-[#172B4D] flex flex-col font-sans">
+      {/* HIS Header Container */}
+      <header className="sticky top-0 z-20 bg-[#172B4D] border-b border-[#0F213E] px-4 py-3 shadow-sm">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/10">
-              <Sparkles className="w-5 h-5 animate-pulse" />
-            </div>
+            {uiSettings?.logoType === 'custom' && uiSettings.customLogoUrl ? (
+              <div className="w-9 h-9 bg-white rounded-lg flex items-center justify-center p-1 border border-[#DCE4EE]">
+                <img
+                  src={uiSettings.customLogoUrl}
+                  alt="Logo"
+                  className="w-full h-full object-contain rounded"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+            ) : (
+              <div className="w-9 h-9 bg-[#1677FF] rounded-lg flex items-center justify-center text-white">
+                <Activity className="w-5 h-5" />
+              </div>
+            )}
             <div>
-              <span className="text-[9px] font-black tracking-widest text-blue-400 block uppercase">
-                BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG
+              <span className="text-[10px] font-bold tracking-wider text-[#93C5FD] block uppercase">
+                {uiSettings?.hospitalName || 'BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG'}
               </span>
-              <h1 className="text-sm font-black tracking-tight text-white">
+              <h1 className="text-sm font-bold tracking-tight text-white">
                 CỔNG TRA CỨU CÁ NHÂN
               </h1>
             </div>
           </div>
 
-          <button 
+          <button
             onClick={onLogout}
-            className="p-2 bg-slate-900 hover:bg-red-950/40 border border-white/[0.08] hover:border-red-900/30 rounded-xl text-slate-400 hover:text-red-400 transition-all flex items-center gap-1.5 text-xs font-bold"
+            className="px-2.5 py-1.5 bg-[#0F213E] hover:bg-[#DC2626] border border-[#334155] hover:border-[#DC2626] rounded-lg text-white transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-3.5 h-3.5" />
             <span className="hidden xs:inline">Đăng xuất</span>
           </button>
         </div>
       </header>
 
       {/* Main Content Scroll Container */}
-      <main className="flex-1 max-w-md w-full mx-auto px-4 py-5 space-y-5 pb-24 z-10">
-
+      <main className="flex-1 max-w-md w-full mx-auto px-4 py-5 space-y-4 pb-20">
         {/* User Card */}
-        <motion.div 
-          initial={{ opacity: 0, y: 15 }}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-slate-900/90 to-slate-950 border border-white/[0.08] p-5 rounded-2xl shadow-xl flex items-center gap-4 relative overflow-hidden"
+          className="his-card p-4 flex items-center gap-3.5"
         >
-          {/* Subtle decoration */}
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-blue-500/5 rounded-full blur-xl pointer-events-none" />
-
-          <div className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-indigo-500/10 border border-blue-500/20 rounded-full flex items-center justify-center text-blue-400 font-extrabold text-lg">
+          <div className="w-12 h-12 bg-[#EFF6FF] border border-[#BFDBFE] rounded-full flex items-center justify-center text-[#1677FF] font-bold text-lg shrink-0">
             {currentUser.fullName.split(' ').pop()?.charAt(0) || 'N'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-blue-400 font-bold uppercase tracking-wider">
+            <p className="text-[11px] text-[#00A6A6] font-bold uppercase tracking-wide">
               {currentUser.department} • {staffInfo?.major || 'Điều dưỡng'}
             </p>
-            <h2 className="text-base font-black text-white truncate">
-              Chào, {currentUser.fullName} 👋
+            <h2 className="text-base font-bold text-[#172B4D] truncate">
+              {currentUser.fullName}
             </h2>
-            <p className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-              <Clock className="w-3.5 h-3.5 text-slate-500" />
-              Lịch trực tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]}
+            <p className="text-xs text-[#64748B] flex items-center gap-1.5 mt-0.5 tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-[#64748B]" />
+              <span>Lịch trực tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]}</span>
             </p>
           </div>
         </motion.div>
 
         {/* Month Selector & Controls */}
-        <div className="flex items-center justify-between gap-3 bg-slate-900/40 p-1.5 rounded-xl border border-white/[0.06]">
-          <button 
+        <div className="his-card flex items-center justify-between gap-2 p-1.5">
+          <button
             onClick={() => shiftMonth('PREV')}
-            className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors"
+            className="p-2 hover:bg-[#F1F5F9] rounded-lg text-[#475569] hover:text-[#172B4D] transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
-          <div className="flex-1 text-center font-bold text-sm tracking-wide text-white">
+          <div className="flex-1 text-center font-bold text-sm tracking-wide text-[#172B4D] tabular-nums">
             Tháng {selectedMonth.split('-')[1]} / {selectedMonth.split('-')[0]}
           </div>
 
-          <button 
+          <button
             onClick={() => shiftMonth('NEXT')}
-            className="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition-colors"
+            className="p-2 hover:bg-[#F1F5F9] rounded-lg text-[#475569] hover:text-[#172B4D] transition-colors cursor-pointer"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -351,24 +356,29 @@ export default function PersonalScheduleView({
 
         {/* Schedule Approval Status Alert */}
         {activeDeptSchedule ? (
-          <div className={`p-3 rounded-xl border flex items-center gap-2.5 text-xs font-semibold ${
-            activeDeptSchedule.status === 'APPROVED' 
-              ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' 
-              : activeDeptSchedule.status === 'SUBMITTED'
-              ? 'bg-blue-950/20 border-blue-500/20 text-blue-400'
-              : 'bg-amber-950/20 border-amber-500/20 text-amber-400'
-          }`}>
+          <div
+            className={`p-3 rounded-lg border flex items-center gap-2.5 text-xs font-semibold ${
+              activeDeptSchedule.status === 'APPROVED'
+                ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
+                : activeDeptSchedule.status === 'SUBMITTED'
+                ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+                : 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+            }`}
+          >
             <AlertCircle className="w-4 h-4 shrink-0" />
             <div className="flex-1">
-              Lịch trực của khoa:{' '} 
-              <span className="font-extrabold underline uppercase">
-                {activeDeptSchedule.status === 'APPROVED' ? 'Đã duyệt chính thức' : 
-                 activeDeptSchedule.status === 'SUBMITTED' ? 'Đã trình duyệt' : 'Đang dự thảo'}
+              Lịch trực của khoa:{' '}
+              <span className="font-bold uppercase">
+                {activeDeptSchedule.status === 'APPROVED'
+                  ? 'Đã duyệt chính thức'
+                  : activeDeptSchedule.status === 'SUBMITTED'
+                  ? 'Đã trình duyệt'
+                  : 'Đang dự thảo'}
               </span>
             </div>
           </div>
         ) : (
-          <div className="p-3 rounded-xl bg-red-950/20 border border-red-500/20 text-red-400 text-xs font-semibold flex items-center gap-2.5">
+          <div className="p-3 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-xs font-semibold flex items-center gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <div className="flex-1">Khoa chưa lập lịch trực cho tháng này.</div>
           </div>
@@ -376,76 +386,76 @@ export default function PersonalScheduleView({
 
         {/* Dynamic Ghi Chú Cá Nhân */}
         {personalScheduleObj?.notes && (
-          <motion.div 
-            initial={{ scale: 0.95, opacity: 0 }}
+          <motion.div
+            initial={{ scale: 0.97, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-start gap-3 text-xs"
+            className="p-3.5 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg flex items-start gap-2.5 text-xs"
           >
-            <Bookmark className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <Bookmark className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <span className="font-black text-amber-300 uppercase tracking-wide block">Ghi chú từ Điều dưỡng Trưởng:</span>
-              <p className="text-slate-200 font-medium leading-relaxed italic">"{personalScheduleObj.notes}"</p>
+              <span className="font-bold text-[#B45309] uppercase tracking-wide block">Ghi chú từ Điều dưỡng Trưởng:</span>
+              <p className="text-[#172B4D] font-medium leading-relaxed">"{personalScheduleObj.notes}"</p>
             </div>
           </motion.div>
         )}
 
-        {/* Stats Summary Bento Grid */}
+        {/* Stats Summary Grid */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="bg-gradient-to-br from-blue-950/30 to-slate-900 p-4 rounded-xl border border-white/[0.06] flex flex-col justify-between">
-            <span className="text-[10px] text-blue-400 font-black uppercase tracking-wider">Tổng công dự kiến</span>
-            <div className="mt-2.5 flex items-baseline gap-1">
-              <span className="text-2xl font-black text-white">{stats.totalWorkdays}</span>
-              <span className="text-[10px] text-slate-500 font-medium">ngày</span>
+          <div className="his-card p-3.5 flex flex-col justify-between">
+            <span className="text-[11px] text-[#1677FF] font-bold uppercase tracking-wide">Tổng công dự kiến</span>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold text-[#172B4D] tabular-nums">{stats.totalWorkdays}</span>
+              <span className="text-xs text-[#64748B] font-medium">ngày</span>
             </div>
-            <p className="text-[9px] text-slate-500 mt-1">Từ {stats.totalShifts} ca đăng ký đi làm</p>
+            <p className="text-[11px] text-[#64748B] mt-1 tabular-nums">Từ {stats.totalShifts} ca đăng ký đi làm</p>
           </div>
 
-          <div className="bg-gradient-to-br from-emerald-950/20 to-slate-900 p-4 rounded-xl border border-white/[0.06] flex flex-col justify-between">
-            <span className="text-[10px] text-emerald-400 font-black uppercase tracking-wider">Nghỉ phép năm (P)</span>
-            <div className="mt-2.5 flex items-baseline gap-1">
-              <span className="text-2xl font-black text-emerald-400">{stats.personalLeaves}</span>
-              <span className="text-[10px] text-slate-500 font-medium">ngày</span>
+          <div className="his-card p-3.5 flex flex-col justify-between">
+            <span className="text-[11px] text-[#15803D] font-bold uppercase tracking-wide">Nghỉ phép năm (P)</span>
+            <div className="mt-2 flex items-baseline gap-1.5">
+              <span className="text-2xl font-bold text-[#16A34A] tabular-nums">{stats.personalLeaves}</span>
+              <span className="text-xs text-[#64748B] font-medium">ngày</span>
             </div>
-            <p className="text-[9px] text-slate-500 mt-1">Được tính lương cơ bản</p>
+            <p className="text-[11px] text-[#64748B] mt-1">Được tính lương cơ bản</p>
           </div>
 
           {stats.unpaidLeaves > 0 && (
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-white/[0.06] flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-semibold">Nghỉ không lương (KL):</span>
-              <span className="text-sm font-black text-red-400">{stats.unpaidLeaves} ngày</span>
+            <div className="his-card p-3 flex items-center justify-between">
+              <span className="text-xs text-[#475569] font-semibold">Nghỉ không lương (KL):</span>
+              <span className="text-sm font-bold text-[#DC2626] tabular-nums">{stats.unpaidLeaves} ngày</span>
             </div>
           )}
           {stats.maternityLeaves > 0 && (
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-white/[0.06] flex items-center justify-between col-span-2">
-              <span className="text-xs text-slate-400 font-semibold">Nghỉ thai sản (TS):</span>
-              <span className="text-sm font-black text-pink-400">{stats.maternityLeaves} ngày</span>
+            <div className="his-card p-3 flex items-center justify-between col-span-2">
+              <span className="text-xs text-[#475569] font-semibold">Nghỉ thai sản (TS):</span>
+              <span className="text-sm font-bold text-[#BE185D] tabular-nums">{stats.maternityLeaves} ngày</span>
             </div>
           )}
           {stats.studyDays > 0 && (
-            <div className="bg-slate-900 p-3.5 rounded-xl border border-white/[0.06] flex items-center justify-between">
-              <span className="text-xs text-slate-400 font-semibold">Đi học tập huấn (H):</span>
-              <span className="text-sm font-black text-amber-400">{stats.studyDays} ngày</span>
+            <div className="his-card p-3 flex items-center justify-between">
+              <span className="text-xs text-[#475569] font-semibold">Đi học tập huấn (H):</span>
+              <span className="text-sm font-bold text-[#D97706] tabular-nums">{stats.studyDays} ngày</span>
             </div>
           )}
         </div>
 
         {/* Calendar Synchronization Card */}
         {personalScheduleObj && (
-          <motion.div 
-            initial={{ opacity: 0, y: 15 }}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="p-5 bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-950 border border-indigo-500/20 rounded-2xl shadow-xl space-y-4"
+            className="his-card p-4 space-y-3.5"
           >
             <div className="flex items-start gap-3">
-              <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
-                <Smartphone className="w-5 h-5 animate-pulse" />
+              <div className="p-2.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg text-[#1677FF] shrink-0">
+                <Smartphone className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-black text-white flex items-center gap-1.5 uppercase tracking-wide">
+                <h4 className="text-sm font-bold text-[#172B4D] uppercase tracking-wide">
                   Đồng bộ lịch điện thoại
                 </h4>
-                <p className="text-[11px] text-slate-400 leading-relaxed font-medium">
-                  Tải tệp lịch tiêu chuẩn (.ics) để đồng bộ nhanh toàn bộ lịch trực tháng này vào ứng dụng lịch điện thoại (iPhone, Samsung, Google Calendar...) để nhận chuông báo nhắc lịch đi làm tự động 30 phút trước ca trực.
+                <p className="text-xs text-[#475569] leading-relaxed">
+                  Tải tệp lịch tiêu chuẩn (.ics) để đồng bộ lịch trực tháng này vào ứng dụng lịch điện thoại (iPhone, Samsung, Google Calendar...) nhận nhắc nhở 30 phút trước ca trực.
                 </p>
               </div>
             </div>
@@ -453,19 +463,19 @@ export default function PersonalScheduleView({
             <div className="pt-1 flex flex-col gap-2">
               <button
                 onClick={handleExportICS}
-                className="w-full py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg shadow-indigo-500/10 hover:shadow-indigo-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="his-btn his-btn-primary w-full py-2.5 px-4 text-xs font-bold rounded-lg"
               >
                 <Download className="w-4 h-4" />
                 <span>Xuất lịch trực (.ics)</span>
               </button>
-              
-              <div className="p-2.5 bg-slate-950/60 rounded-lg border border-white/[0.04] text-[10px] text-slate-400 space-y-1 font-medium">
-                <span className="font-bold text-indigo-300 block">Hướng dẫn cài đặt:</span>
+
+              <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#DCE4EE] text-[11px] text-[#475569] space-y-1">
+                <span className="font-bold text-[#172B4D] block">Hướng dẫn cài đặt:</span>
                 <p className="leading-relaxed">
-                  • <strong>iOS (iPhone):</strong> Tải tệp về → Mở tệp trong ứng dụng Tệp → Chọn "Thêm tất cả" vào ứng dụng Lịch (Apple Calendar).
+                  • <strong>iOS (iPhone):</strong> Tải tệp về → Mở trong ứng dụng Tệp → Chọn "Thêm tất cả" vào Lịch.
                 </p>
                 <p className="leading-relaxed">
-                  • <strong>Android / Google:</strong> Truy cập Google Calendar trên web → Cài đặt → Nhập & xuất → Chọn tệp .ics vừa tải để đồng bộ tự động.
+                  • <strong>Android / Google:</strong> Truy cập Google Calendar trên web → Cài đặt → Nhập &amp; xuất → Chọn tệp .ics.
                 </p>
               </div>
             </div>
@@ -473,15 +483,14 @@ export default function PersonalScheduleView({
         )}
 
         {/* View Mode Switching Tabs */}
-        <div className="flex items-center justify-between border-t border-b border-white/[0.06] py-3 gap-2">
-          
+        <div className="flex items-center justify-between border-t border-b border-[#DCE4EE] py-2.5 gap-2">
           {/* Quick Filters */}
-          <button 
+          <button
             onClick={() => setShowOnlyWorkdays(!showOnlyWorkdays)}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-              showOnlyWorkdays 
-                ? 'bg-blue-600/10 border-blue-500/30 text-blue-400' 
-                : 'bg-slate-900/60 border-white/[0.06] text-slate-400 hover:text-white'
+            className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+              showOnlyWorkdays
+                ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+                : 'bg-white border-[#CBD5E1] text-[#475569] hover:text-[#172B4D]'
             }`}
           >
             <Filter className="w-3.5 h-3.5" />
@@ -489,13 +498,13 @@ export default function PersonalScheduleView({
           </button>
 
           {/* Mode Switcher */}
-          <div className="bg-slate-900 p-1 rounded-lg border border-white/[0.06] flex">
+          <div className="bg-white p-1 rounded-lg border border-[#DCE4EE] flex gap-1">
             <button
               onClick={() => setViewMode('TIMELINE')}
-              className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
-                viewMode === 'TIMELINE' 
-                  ? 'bg-slate-800 text-white shadow-sm' 
-                  : 'text-slate-400 hover:text-slate-200'
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                viewMode === 'TIMELINE'
+                  ? 'bg-[#172B4D] text-white'
+                  : 'text-[#64748B] hover:text-[#172B4D]'
               }`}
             >
               <ListTodo className="w-3.5 h-3.5" />
@@ -503,10 +512,10 @@ export default function PersonalScheduleView({
             </button>
             <button
               onClick={() => setViewMode('WEEKLY')}
-              className={`p-1.5 rounded-md text-xs font-bold flex items-center gap-1 transition-all ${
-                viewMode === 'WEEKLY' 
-                  ? 'bg-slate-800 text-white shadow-sm' 
-                  : 'text-slate-400 hover:text-slate-200'
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                viewMode === 'WEEKLY'
+                  ? 'bg-[#172B4D] text-white'
+                  : 'text-[#64748B] hover:text-[#172B4D]'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -518,15 +527,15 @@ export default function PersonalScheduleView({
         {/* Screen Content Render */}
         <AnimatePresence mode="wait">
           {viewMode === 'TIMELINE' ? (
-            <motion.div 
+            <motion.div
               key="timeline"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-3"
+              exit={{ opacity: 0, y: -8 }}
+              className="space-y-2.5"
             >
               {filteredTimelineDays.length === 0 ? (
-                <div className="py-12 text-center text-slate-500 text-xs font-medium">
+                <div className="his-card py-12 text-center text-[#64748B] text-xs font-medium">
                   Không tìm thấy ca trực đi làm nào phù hợp.
                 </div>
               ) : (
@@ -536,48 +545,50 @@ export default function PersonalScheduleView({
                   const details = getDayDetails(day);
 
                   return (
-                    <div 
+                    <div
                       key={day}
-                      className={`p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
-                        meta.weight > 0 
-                          ? 'bg-slate-900/60 border-white/[0.08]' 
-                          : 'bg-slate-950/20 border-white/[0.04] opacity-60'
+                      className={`p-3 rounded-lg border transition-colors flex items-center justify-between gap-3 ${
+                        meta.weight > 0
+                          ? 'bg-white border-[#DCE4EE] shadow-xs'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0]'
                       }`}
                     >
                       {/* Left Date details */}
-                      <div className="flex items-center gap-3">
-                        <div className={`w-11 h-11 rounded-lg flex flex-col items-center justify-center font-bold shadow-sm ${
-                          details.isSunday 
-                            ? 'bg-red-500/15 text-red-400' 
-                            : details.holiday
-                            ? 'bg-amber-500/15 text-amber-400'
-                            : 'bg-slate-800/80 text-slate-300'
-                        }`}>
-                          <span className="text-base font-black leading-none">{day}</span>
-                          <span className="text-[9px] font-medium mt-0.5">{details.dayOfWeekName.split(' ')[1] || details.dayOfWeekName}</span>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-11 h-11 rounded-lg flex flex-col items-center justify-center font-bold border shrink-0 tabular-nums ${
+                            details.isSunday
+                              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#DC2626]'
+                              : details.holiday
+                              ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+                              : 'bg-[#F1F5F9] border-[#CBD5E1] text-[#172B4D]'
+                          }`}
+                        >
+                          <span className="text-base font-bold leading-none">{day}</span>
+                          <span className="text-[10px] font-medium mt-0.5">{details.dayOfWeekName.split(' ')[1] || details.dayOfWeekName}</span>
                         </div>
 
                         <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                          <h4 className="text-xs font-bold text-[#172B4D] flex items-center gap-1.5">
                             {meta.weight > 0 ? (
-                              <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                              <span className="w-2 h-2 rounded-full bg-[#1677FF] shrink-0" />
                             ) : null}
-                            {meta.sub}
+                            <span className="truncate">{meta.sub}</span>
                           </h4>
                           {details.holiday ? (
-                            <span className="text-[9px] text-amber-400 font-extrabold flex items-center gap-1 mt-0.5">
-                              🎉 {details.holiday.name}
+                            <span className="text-[11px] text-[#B45309] font-semibold block mt-0.5">
+                              Ngày lễ: {details.holiday.name}
                             </span>
                           ) : (
-                            <span className="text-[10px] text-slate-400 font-medium mt-0.5 block">
-                              {meta.weight > 0 ? `Tích luỹ ${meta.weight} ngày công` : 'Nghỉ ngơi / không trực'}
+                            <span className="text-[11px] text-[#64748B] font-medium mt-0.5 block tabular-nums">
+                              {meta.weight > 0 ? `Tích lũy ${meta.weight} ngày công` : 'Nghỉ ngơi / không trực'}
                             </span>
                           )}
                         </div>
                       </div>
 
                       {/* Shift Code Badge */}
-                      <div className={`px-3 py-1.5 rounded-lg border font-black text-xs tracking-wider uppercase flex items-center justify-center min-w-[70px] text-center ${meta.bg} ${meta.text} ${meta.border}`}>
+                      <div className={`px-3 py-1.5 rounded-lg border font-bold text-xs tracking-wider uppercase flex items-center justify-center min-w-[70px] text-center shrink-0 ${meta.bg} ${meta.text} ${meta.border}`}>
                         {code || 'Trống'}
                       </div>
                     </div>
@@ -586,12 +597,12 @@ export default function PersonalScheduleView({
               )}
             </motion.div>
           ) : (
-            <motion.div 
+            <motion.div
               key="weekly"
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="space-y-4"
+              exit={{ opacity: 0, y: -8 }}
+              className="space-y-3.5"
             >
               {weeks.map(week => {
                 const totalWeekWorkdays = week.days.reduce((acc, curr) => {
@@ -600,40 +611,40 @@ export default function PersonalScheduleView({
                 }, 0);
 
                 return (
-                  <div 
+                  <div
                     key={week.weekIndex}
-                    className="p-4 bg-gradient-to-br from-slate-900/60 to-slate-950/80 rounded-2xl border border-white/[0.08] space-y-3 shadow-lg"
+                    className="his-card p-3.5 space-y-3"
                   >
-                    <div className="flex items-center justify-between border-b border-white/[0.04] pb-2">
-                      <span className="text-xs font-black text-slate-300 uppercase tracking-wide">
+                    <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                      <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">
                         Tuần {week.weekIndex}
                       </span>
-                      <span className="text-[10px] font-black bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-full">
+                      <span className="text-[11px] font-bold bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-0.5 rounded-md tabular-nums">
                         {totalWeekWorkdays} ngày công
                       </span>
                     </div>
 
                     {/* Compact row of week days */}
-                    <div className="grid grid-cols-7 gap-1.5 pt-1">
+                    <div className="grid grid-cols-7 gap-1.5 pt-0.5">
                       {week.days.map(({ day, code }) => {
                         const meta = SCHEDULE_META[code] || SCHEDULE_META[''];
                         const details = getDayDetails(day);
 
                         return (
-                          <div 
+                          <div
                             key={day}
-                            className={`flex flex-col items-center p-1.5 rounded-lg border transition-all ${
-                              meta.weight > 0 
-                                ? 'bg-blue-600/10 border-blue-500/20' 
-                                : 'bg-slate-900/40 border-white/[0.04] opacity-50'
+                            className={`flex flex-col items-center p-1.5 rounded-lg border ${
+                              meta.weight > 0
+                                ? 'bg-[#EFF6FF] border-[#BFDBFE]'
+                                : 'bg-[#F8FAFC] border-[#E2E8F0]'
                             }`}
                           >
-                            <span className="text-[10px] font-black text-slate-300">{day}</span>
-                            <span className="text-[8px] text-slate-500 mt-0.5">
+                            <span className="text-[11px] font-bold text-[#172B4D] tabular-nums">{day}</span>
+                            <span className="text-[10px] text-[#64748B] mt-0.5">
                               {details.dayOfWeekName.split(' ')[1] || 'CN'}
                             </span>
-                            
-                            <span className={`text-[10px] font-black uppercase mt-1.5 ${meta.text}`}>
+
+                            <span className={`text-[11px] font-bold uppercase mt-1 ${meta.text}`}>
                               {code || '-'}
                             </span>
                           </div>
@@ -648,28 +659,26 @@ export default function PersonalScheduleView({
         </AnimatePresence>
 
         {/* Quick Legend Modal info */}
-        <div className="bg-slate-900/30 border border-white/[0.04] p-4 rounded-xl space-y-2">
-          <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ký hiệu phân lịch</h5>
-          <div className="grid grid-cols-3 gap-2 pt-1 text-[10px]">
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-blue-500/20 border border-blue-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">X: 1 công</span></div>
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-sky-500/20 border border-sky-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">S: 0.5 công</span></div>
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-violet-500/20 border border-violet-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">C: 0.5 công</span></div>
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">P: Phép</span></div>
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-red-500/20 border border-red-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">KL: Không lương</span></div>
-            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-pink-500/20 border border-pink-500/40 rounded-sm inline-block"></span><span className="text-slate-300 font-medium">TS: Thai sản</span></div>
+        <div className="his-card p-3.5 space-y-2">
+          <h5 className="text-[11px] font-bold text-[#475569] uppercase tracking-wider">Ký hiệu phân lịch</h5>
+          <div className="grid grid-cols-3 gap-2 pt-0.5 text-[11px]">
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#EFF6FF] border border-[#BFDBFE] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">X: 1 công</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#F0F9FF] border border-[#BAE6FD] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">S: 0.5 công</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#F5F3FF] border border-[#DDD6FE] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">C: 0.5 công</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#ECFDF5] border border-[#BBF7D0] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">P: Phép</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#FEF2F2] border border-[#FECACA] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">KL: Không lương</span></div>
+            <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-[#FDF2F8] border border-[#FBCFE8] rounded-xs inline-block" /><span className="text-[#172B4D] font-medium">TS: Thai sản</span></div>
           </div>
         </div>
-
       </main>
 
-      {/* Persistent Bottom Bar for personal clock */}
-      <footer className="fixed bottom-0 left-0 right-0 z-20 backdrop-blur-md bg-slate-950/85 border-t border-white/[0.06] py-2 px-4 text-center">
-        <div className="max-w-md mx-auto flex items-center justify-between text-[11px] text-slate-500 font-medium">
+      {/* Persistent Bottom Bar */}
+      <footer className="fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-[#DCE4EE] py-2 px-4">
+        <div className="max-w-md mx-auto flex items-center justify-between text-[11px] text-[#64748B] font-medium">
           <span>Hệ Thống Phân Công Lịch Trực Sông Thương</span>
-          <span className="font-mono text-slate-400">v3.1 • Mobile Mode</span>
+          <span className="font-mono text-[#172B4D] font-semibold">HIS • Mobile</span>
         </div>
       </footer>
-
     </div>
   );
 }

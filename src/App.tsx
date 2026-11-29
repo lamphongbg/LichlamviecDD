@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Role, Department, DepartmentSchedule, Staff, ScheduleCode, AppNotification, AuthUser, DeleteRequest } from './types';
+import React, { useState, useEffect, useRef } from 'react';
+import { Role, Department, DepartmentSchedule, Staff, ScheduleCode, AppNotification, AuthUser, DeleteRequest, GlobalUISettings } from './types';
 import { getInitialDepartmentSchedules, INITIAL_STAFF, getInitialSchedule } from './initialData';
 import Header from './components/Header';
-import ScheduleGrid from './components/ScheduleGrid';
+import ScheduleGrid, { getDefaultMonth } from './components/ScheduleGrid';
 import StatsDashboard from './components/StatsDashboard';
 import AIAdvisor from './components/AIAdvisor';
 import Login from './components/Login';
@@ -22,7 +22,13 @@ import {
   subscribeToDeleteRequests, 
   addDeleteRequestToFirestore, 
   removeDeleteRequestFromFirestore,
-  deleteNotificationFromFirestore
+  deleteNotificationFromFirestore,
+  DEFAULT_UI_SETTINGS,
+  getLocalUISettingsSnapshot,
+  hasLocalCustomUISettings,
+  cacheUISettingsLocally,
+  subscribeToUISettings,
+  saveUISettingsToFirestore
 } from './lib/firebase';
 
 const LOCAL_STORAGE_KEY_SCHEDULES = 'song_thuong_dept_schedules_v1';
@@ -61,24 +67,19 @@ export default function App() {
     }
     return 'Nội - Nhi';
   });
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const today = new Date();
-    const yr = today.getFullYear();
-    const mn = String(today.getMonth() + 1).padStart(2, '0');
-    return `${yr}-${mn}`;
-  });
+  const [selectedMonth, setSelectedMonth] = useState(() => getDefaultMonth());
   const [activeTab, setActiveTab] = useState<'GRID' | 'DASHBOARD' | 'COMMUNICATION'>('GRID');
   
-  // Custom states for input configurations configurable by Admin
-  const [enableCellDropdown, setEnableCellDropdown] = useState<boolean>(() => {
-    const saved = localStorage.getItem('config_enable_cell_dropdown');
-    return saved === null ? true : saved === 'true';
-  });
+  // Global Admin UI & Input Settings (Synced via Firestore across all browsers & devices)
+  const [uiSettings, setUiSettings] = useState<GlobalUISettings>(() => getLocalUISettingsSnapshot());
+  const [remoteUiExists, setRemoteUiExists] = useState<boolean | null>(null);
+  const [uiSyncStatus, setUiSyncStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const uiSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const uiDirtyUntilRef = useRef<number>(0);
+  const hasAutoMigratedUiRef = useRef<boolean>(false);
 
-  const [enableBottomKeypad, setEnableBottomKeypad] = useState<boolean>(() => {
-    const saved = localStorage.getItem('config_enable_bottom_keypad');
-    return saved === null ? true : saved === 'true';
-  });
+  const enableCellDropdown = uiSettings.enableCellDropdown;
+  const enableBottomKeypad = uiSettings.enableBottomKeypad;
   
   // State for database / local persistence
   const [departmentSchedules, setDepartmentSchedules] = useState<DepartmentSchedule[]>([]);
@@ -169,6 +170,20 @@ export default function App() {
     let unsubStaff: (() => void) | undefined;
     let unsubNotifications: (() => void) | undefined;
     let unsubDeleteReqs: (() => void) | undefined;
+    let unsubUISettings: (() => void) | undefined;
+
+    unsubUISettings = subscribeToUISettings((remoteSettings) => {
+      if (remoteSettings) {
+        setRemoteUiExists(true);
+        // Avoid overwriting active Admin typing/dragging within grace window
+        if (Date.now() > uiDirtyUntilRef.current && !uiSaveTimerRef.current) {
+          setUiSettings(remoteSettings);
+          cacheUISettingsLocally(remoteSettings);
+        }
+      } else {
+        setRemoteUiExists(false);
+      }
+    });
 
     const init = async () => {
       await seedInitialDataIfEmpty();
@@ -193,12 +208,99 @@ export default function App() {
     init().catch(err => console.error("Error initializing Firebase:", err));
 
     return () => {
+      if (unsubUISettings) unsubUISettings();
       if (unsubSchedules) unsubSchedules();
       if (unsubStaff) unsubStaff();
       if (unsubNotifications) unsubNotifications();
       if (unsubDeleteReqs) unsubDeleteReqs();
+      if (uiSaveTimerRef.current) clearTimeout(uiSaveTimerRef.current);
     };
   }, []);
+
+  // Auto-migrate Admin's existing localStorage UI customization to Firestore if appSettings/uiConfig does not exist yet
+  useEffect(() => {
+    if (
+      currentUser?.role === 'ADMIN' &&
+      remoteUiExists === false &&
+      !hasAutoMigratedUiRef.current &&
+      hasLocalCustomUISettings()
+    ) {
+      hasAutoMigratedUiRef.current = true;
+      const localSnapshot = getLocalUISettingsSnapshot();
+      setUiSyncStatus('saving');
+      saveUISettingsToFirestore({ ...localSnapshot, updatedBy: currentUser.username })
+        .then(() => {
+          setRemoteUiExists(true);
+          setUiSyncStatus('saved');
+        })
+        .catch(() => {
+          setUiSyncStatus('error');
+        });
+    }
+  }, [currentUser?.role, currentUser?.username, remoteUiExists]);
+
+  const handleUpdateUISettings = (patch: Partial<GlobalUISettings>, immediate = false) => {
+    setUiSettings((prev) => {
+      const next: GlobalUISettings = {
+        ...prev,
+        ...patch,
+        updatedBy: currentUser?.username || prev.updatedBy
+      };
+      cacheUISettingsLocally(next);
+      uiDirtyUntilRef.current = Date.now() + 2500;
+
+      if (uiSaveTimerRef.current) {
+        clearTimeout(uiSaveTimerRef.current);
+        uiSaveTimerRef.current = null;
+      }
+
+      const persist = () => {
+        setUiSyncStatus('saving');
+        saveUISettingsToFirestore(next)
+          .then(() => {
+            setRemoteUiExists(true);
+            setUiSyncStatus('saved');
+            uiSaveTimerRef.current = null;
+          })
+          .catch(() => {
+            setUiSyncStatus('error');
+            uiSaveTimerRef.current = null;
+          });
+      };
+
+      if (immediate) {
+        persist();
+      } else {
+        setUiSyncStatus('saving');
+        uiSaveTimerRef.current = setTimeout(persist, 350);
+      }
+
+      return next;
+    });
+  };
+
+  const handleResetUISettings = () => {
+    const resetState: GlobalUISettings = {
+      ...DEFAULT_UI_SETTINGS,
+      updatedBy: currentUser?.username
+    };
+    if (uiSaveTimerRef.current) {
+      clearTimeout(uiSaveTimerRef.current);
+      uiSaveTimerRef.current = null;
+    }
+    uiDirtyUntilRef.current = Date.now() + 2500;
+    setUiSettings(resetState);
+    cacheUISettingsLocally(resetState);
+    setUiSyncStatus('saving');
+    saveUISettingsToFirestore(resetState)
+      .then(() => {
+        setRemoteUiExists(true);
+        setUiSyncStatus('saved');
+      })
+      .catch(() => {
+        setUiSyncStatus('error');
+      });
+  };
 
   // Sync state helpers to persistent Storage & Firestore
   const updateCachedSchedules = (updated: DepartmentSchedule[]) => {
@@ -895,7 +997,7 @@ export default function App() {
   };
 
   if (!currentUser) {
-    return <Login onLoginSuccess={handleLoginSuccess} />;
+    return <Login onLoginSuccess={handleLoginSuccess} uiSettings={uiSettings} />;
   }
 
   if (currentUser.role === 'STAFF') {
@@ -905,13 +1007,13 @@ export default function App() {
         departmentSchedules={departmentSchedules}
         onLogout={handleLogout}
         staffList={staffList}
+        uiSettings={uiSettings}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 flex flex-col font-sans antialiased">
-      
+    <div className="min-h-screen bg-[#F4F7FB] text-[#172B4D] flex flex-col font-sans antialiased">
       {/* Upper Navigation block */}
       <Header
         currentUser={currentUser}
@@ -930,76 +1032,75 @@ export default function App() {
         onClearNotifications={handleClearNotificationsByRole}
         enableCellDropdown={enableCellDropdown}
         onChangeEnableCellDropdown={(val) => {
-          setEnableCellDropdown(val);
-          localStorage.setItem('config_enable_cell_dropdown', String(val));
+          handleUpdateUISettings({ enableCellDropdown: val }, true);
         }}
         enableBottomKeypad={enableBottomKeypad}
         onChangeEnableBottomKeypad={(val) => {
-          setEnableBottomKeypad(val);
-          localStorage.setItem('config_enable_bottom_keypad', String(val));
+          handleUpdateUISettings({ enableBottomKeypad: val }, true);
         }}
         departments={Object.keys(staffList)}
+        uiSettings={uiSettings}
+        onUpdateUISettings={handleUpdateUISettings}
+        onResetUISettings={handleResetUISettings}
+        uiSyncStatus={uiSyncStatus}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
-        
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4">
         {/* Navigation Tabs and Quick Indicators */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-b border-gray-200 pb-3 gap-3">
-          
-          <div className="flex items-center gap-1 bg-gray-100 p-0.5 rounded-lg border border-gray-200 self-start">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between border-b border-[#DCE4EE] pb-3 gap-3">
+          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-[#DCE4EE] shadow-xs self-start flex-wrap">
             <button
               id="tab-btn-grid"
               onClick={() => setActiveTab('GRID')}
-              className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-md cursor-pointer transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
                 activeTab === 'GRID'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-[#1677FF] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F1F5F9]'
               }`}
             >
-              <FileSpreadsheet className="w-4 h-4 text-gray-500" />
+              <FileSpreadsheet className={`w-4 h-4 ${activeTab === 'GRID' ? 'text-white' : 'text-[#64748B]'}`} />
               <span>Bảng đăng ký chi tiết</span>
             </button>
-            
+
             <button
               id="tab-btn-dashboard"
               onClick={() => setActiveTab('DASHBOARD')}
-              className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-md cursor-pointer transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
                 activeTab === 'DASHBOARD'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-[#1677FF] text-white shadow-xs'
+                  : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F1F5F9]'
               }`}
             >
-              <BarChart3 className="w-4 h-4 text-gray-500" />
-              <span>Phân tích & Báo cáo</span>
+              <BarChart3 className={`w-4 h-4 ${activeTab === 'DASHBOARD' ? 'text-white' : 'text-[#64748B]'}`} />
+              <span>Phân tích &amp; Báo cáo</span>
             </button>
 
             <button
               id="tab-btn-communication"
               onClick={() => setActiveTab('COMMUNICATION')}
-              className={`flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-md cursor-pointer transition-all ${
+              className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg cursor-pointer transition-colors ${
                 activeTab === 'COMMUNICATION'
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-gray-500 hover:text-gray-900'
+                  ? 'bg-[#00A6A6] text-white shadow-xs'
+                  : 'text-[#00A6A6] hover:bg-[#F0FDFA]'
               }`}
             >
-              <MessageSquare className="w-4 h-4 text-emerald-600 animate-bounce" />
-              <span className="text-emerald-700">Liên lạc & Chỉ đạo</span>
+              <MessageSquare className={`w-4 h-4 ${activeTab === 'COMMUNICATION' ? 'text-white' : 'text-[#00A6A6]'}`} />
+              <span>Liên lạc &amp; Chỉ đạo</span>
             </button>
           </div>
 
           {/* Quick status recap for the Chief Nurse */}
           {currentRole === 'CHIEF_NURSE' && (
-            <div className="flex items-center gap-2 text-xs text-gray-500 bg-white border border-gray-100 shadow-xs p-2 rounded-lg">
-              <Clock className="w-4 h-4 text-blue-600" />
+            <div className="flex items-center gap-2 text-xs text-[#475569] bg-white border border-[#DCE4EE] shadow-xs px-3 py-2 rounded-lg">
+              <Clock className="w-4 h-4 text-[#1677FF] shrink-0" />
               <span>
                 Cơ sở dữ liệu lưu cục bộ tại trình duyệt (Đã bảo mật). Tên bạn điều hành:{' '}
-                <strong>
+                <strong className="text-[#172B4D]">
                   {staffList[selectedDepartment]?.find(s => s.isChief)?.name || 'Điều dưỡng trưởng'}
                 </strong>
               </span>
             </div>
           )}
-
         </div>
 
         {/* Content render tab */}
@@ -1042,7 +1143,6 @@ export default function App() {
             staffList={staffList}
           />
         )}
-
       </main>
 
       {/* Slide-over Right AI Advisor Sidebar Panel */}
@@ -1063,29 +1163,29 @@ export default function App() {
 
       {/* Custom Confirmation Modal for resetting data */}
       {isResetConfirmOpen && (
-        <div id="reset-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-xl shadow-2xl border border-gray-100 max-w-md w-full overflow-hidden transform transition-all animate-scale-up">
+        <div id="reset-confirm-modal" className="fixed inset-0 z-50 flex items-center justify-center p-4 his-modal-backdrop animate-fade-in">
+          <div className="his-modal-panel max-w-md w-full overflow-hidden animate-scale-up">
             {/* Header */}
-            <div className="bg-rose-50 border-b border-rose-100 px-5 py-4 flex items-center gap-3">
-              <div className="p-2 bg-rose-100 text-rose-600 rounded-lg">
-                <AlertTriangle className="w-5 h-5 animate-bounce" />
+            <div className="bg-[#172B4D] text-white px-5 py-4 flex items-center gap-3">
+              <div className="p-2 bg-[#DC2626] text-white rounded-lg shrink-0">
+                <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800">Cấu hình xóa dữ liệu</h3>
-                <p className="text-[10px] text-rose-600 font-medium font-mono">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG BẮC GIANG</p>
+                <h3 className="text-sm font-bold text-white">Cấu hình xóa dữ liệu</h3>
+                <p className="text-[11px] text-[#CBD5E1] font-medium">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG BẮC GIANG</p>
               </div>
             </div>
 
             {/* Content */}
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-2">Chọn phạm vi thời gian cần xóa:</label>
-                <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200">
+                <label className="block text-xs font-bold text-[#172B4D] mb-2">Chọn phạm vi thời gian cần xóa:</label>
+                <div className="grid grid-cols-4 gap-1 p-1 bg-[#F1F5F9] rounded-lg border border-[#DCE4EE]">
                   <button
                     type="button"
                     onClick={() => setResetScope('DAY')}
-                    className={`px-1 py-1.5 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                      resetScope === 'DAY' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                    className={`px-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                      resetScope === 'DAY' ? 'bg-white text-[#172B4D] shadow-xs border border-[#CBD5E1]' : 'text-[#64748B] hover:text-[#172B4D]'
                     }`}
                   >
                     Ngày
@@ -1093,8 +1193,8 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setResetScope('MONTH')}
-                    className={`px-1 py-1.5 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                      resetScope === 'MONTH' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                    className={`px-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                      resetScope === 'MONTH' ? 'bg-white text-[#172B4D] shadow-xs border border-[#CBD5E1]' : 'text-[#64748B] hover:text-[#172B4D]'
                     }`}
                   >
                     Tháng
@@ -1102,8 +1202,8 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setResetScope('YEAR')}
-                    className={`px-1 py-1.5 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                      resetScope === 'YEAR' ? 'bg-white text-slate-800 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                    className={`px-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                      resetScope === 'YEAR' ? 'bg-white text-[#172B4D] shadow-xs border border-[#CBD5E1]' : 'text-[#64748B] hover:text-[#172B4D]'
                     }`}
                   >
                     Năm
@@ -1111,8 +1211,8 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setResetScope('ALL')}
-                    className={`px-1 py-1.5 text-[11px] font-bold rounded-md transition-all cursor-pointer ${
-                      resetScope === 'ALL' ? 'bg-white text-rose-700 shadow-xs' : 'text-slate-500 hover:text-slate-700'
+                    className={`px-1 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                      resetScope === 'ALL' ? 'bg-white text-[#DC2626] shadow-xs border border-[#FECACA]' : 'text-[#64748B] hover:text-[#172B4D]'
                     }`}
                   >
                     Toàn bộ
@@ -1123,78 +1223,79 @@ export default function App() {
               {/* Dynamic input based on selection */}
               {resetScope === 'DAY' && (
                 <div className="animate-fade-in space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">Chọn ngày cụ thể cần xóa:</label>
+                  <label className="block text-xs font-bold text-[#172B4D]">Chọn ngày cụ thể cần xóa:</label>
                   <input
                     type="date"
                     value={resetDate}
                     onChange={(e) => setResetDate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500"
+                    className="his-input w-full px-3 py-2 text-xs"
                   />
-                  <p className="text-[10px] text-slate-400">Chỉ xóa dữ liệu phân ca của riêng ngày đã chọn.</p>
+                  <p className="text-[11px] text-[#64748B]">Chỉ xóa dữ liệu phân ca của riêng ngày đã chọn.</p>
                 </div>
               )}
 
               {resetScope === 'MONTH' && (
                 <div className="animate-fade-in space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">Chọn tháng cần xóa:</label>
+                  <label className="block text-xs font-bold text-[#172B4D]">Chọn tháng cần xóa:</label>
                   <input
                     type="month"
                     value={resetMonth}
                     onChange={(e) => setResetMonth(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500"
+                    className="his-input w-full px-3 py-2 text-xs"
                   />
-                  <p className="text-[10px] text-slate-400">Toàn bộ lịch làm việc của tháng này sẽ được đưa về trạng thái Bản nháp trống.</p>
+                  <p className="text-[11px] text-[#64748B]">Toàn bộ lịch làm việc của tháng này sẽ được đưa về trạng thái Bản nháp trống.</p>
                 </div>
               )}
 
               {resetScope === 'YEAR' && (
                 <div className="animate-fade-in space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">Chọn năm cần xóa:</label>
+                  <label className="block text-xs font-bold text-[#172B4D]">Chọn năm cần xóa:</label>
                   <select
                     value={resetYear}
                     onChange={(e) => setResetYear(e.target.value)}
-                    className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-rose-500"
+                    className="his-select w-full px-3 py-2 text-xs"
                   >
                     {[2024, 2025, 2026, 2027, 2028, 2029, 2030].map(y => (
                       <option key={y} value={String(y)}>Năm {y}</option>
                     ))}
                   </select>
-                  <p className="text-[10px] text-slate-400">Toàn bộ lịch làm việc của năm này sẽ được đưa về trạng thái Bản nháp trống.</p>
+                  <p className="text-[11px] text-[#64748B]">Toàn bộ lịch làm việc của năm này sẽ được đưa về trạng thái Bản nháp trống.</p>
                 </div>
               )}
 
               {resetScope === 'ALL' && (
-                <div className="animate-fade-in bg-rose-50 p-3 rounded-lg border border-rose-100 space-y-1.5">
-                  <p className="text-xs text-rose-800 leading-relaxed font-semibold">
+                <div className="animate-fade-in bg-[#FEF2F2] p-3 rounded-lg border border-[#FECACA] space-y-1.5">
+                  <p className="text-xs text-[#991B1B] leading-relaxed font-semibold">
                     Bạn đang chọn xóa TOÀN BỘ dữ liệu trên hệ thống:
                   </p>
-                  <ul className="text-[11px] text-rose-700 space-y-1 pl-3 list-disc">
+                  <ul className="text-[11px] text-[#B91C1C] space-y-1 pl-4 list-disc">
                     <li>Đưa mọi ca làm việc của tất cả nhân sự về trạng thái Trống.</li>
                     <li>Đưa tất cả bảng phân ca về trạng thái Bản Nháp.</li>
-                    <li>Gỡ bỏ tất cả các chỉ đạo, thông báo & phản hồi liên quan.</li>
+                    <li>Gỡ bỏ tất cả các chỉ đạo, thông báo &amp; phản hồi liên quan.</li>
                     <li>Vẫn giữ nguyên danh sách cán bộ nhân sự để tái sử dụng.</li>
                   </ul>
                 </div>
               )}
 
-              <p className="text-[11px] font-bold text-red-500 bg-red-50 p-2.5 rounded-lg border border-red-100 leading-relaxed">
-                ⚠️ Cảnh báo: Hành động xóa dữ liệu này không thể hoàn tác. Vui lòng cân nhắc kỹ trước khi xác nhận!
-              </p>
+              <div className="text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] p-3 rounded-lg border border-[#FECACA] leading-relaxed flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
+                <span>Cảnh báo: Hành động xóa dữ liệu này không thể hoàn tác. Vui lòng cân nhắc kỹ trước khi xác nhận.</span>
+              </div>
             </div>
 
             {/* Footer Actions */}
-            <div className="bg-slate-50 border-t border-slate-100 px-5 py-3 flex items-center justify-end gap-2.5">
+            <div className="bg-[#F8FAFC] border-t border-[#DCE4EE] px-5 py-3 flex items-center justify-end gap-2.5">
               <button
                 id="btn-cancel-reset"
                 onClick={() => setIsResetConfirmOpen(false)}
-                className="px-3.5 py-1.5 text-xs text-slate-600 hover:text-slate-800 font-bold hover:bg-slate-200/50 rounded-lg transition-all cursor-pointer border border-slate-200"
+                className="his-btn his-btn-secondary px-4 py-1.5 text-xs"
               >
                 Hủy bỏ
               </button>
               <button
                 id="btn-confirm-reset"
                 onClick={executeResetData}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer"
+                className="his-btn his-btn-danger px-4 py-1.5 text-xs"
               >
                 <Trash className="w-3.5 h-3.5" />
                 <span>Xác nhận xóa</span>
@@ -1204,31 +1305,33 @@ export default function App() {
         </div>
       )}
 
-      {/* Beautiful Auto-dismiss Toast Notification */}
+      {/* Auto-dismiss Toast Notification */}
       {successToast && (
-        <div id="toast-success-reset" className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-emerald-600 text-white py-3 px-4 rounded-xl shadow-xl border border-emerald-500/30 max-w-sm animate-fade-in-slide-up">
-          <div className="p-1.5 bg-white/20 rounded-lg">
-            <CheckCircle className="w-5 h-5 text-white" />
+        <div
+          id="toast-success-reset"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-[#172B4D] text-white py-3 px-4 rounded-xl shadow-xl border border-[#0F213E] max-w-sm animate-fade-in-slide-up"
+        >
+          <div className="p-1.5 bg-[#16A34A] rounded-lg shrink-0">
+            <CheckCircle className="w-4 h-4 text-white" />
           </div>
           <div className="flex-1">
-            <p className="text-xs font-bold leading-normal">{successToast}</p>
+            <p className="text-xs font-semibold leading-normal">{successToast}</p>
           </div>
-          <button 
+          <button
             id="btn-close-toast"
-            onClick={() => setSuccessToast(null)} 
-            className="text-white/70 hover:text-white hover:bg-white/10 rounded p-1 transition-all cursor-pointer"
+            onClick={() => setSuccessToast(null)}
+            className="text-[#CBD5E1] hover:text-white rounded p-1 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      <footer className="bg-white border-t border-gray-200 mt-12 py-6">
-        <div className="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400 font-medium">
+      <footer className="bg-white border-t border-[#DCE4EE] mt-10 py-5">
+        <div className="max-w-7xl mx-auto px-4 text-center text-xs text-[#64748B] font-medium">
           <p>© 2026 - Bản quyền thuộc Bệnh Viện Sông Thương Bắc Giang. Bộ quản lý nhân sự số hóa Phòng Điều Dưỡng.</p>
         </div>
       </footer>
-
     </div>
   );
 }

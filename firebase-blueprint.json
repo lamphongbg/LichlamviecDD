@@ -1,0 +1,33 @@
+{
+  "entities": {
+    "GlobalUISettings": {
+      "title": "GlobalUISettings",
+      "description": "Shared UI theme, banner, logo, branding text, and input mode settings configured by Admin and synchronized across all browsers and devices.",
+      "type": "object",
+      "properties": {
+        "bgType": { "type": "string", "enum": ["color", "gradient", "image"] },
+        "bgColorClass": { "type": "string", "maxLength": 200 },
+        "bgGradientClass": { "type": "string", "maxLength": 300 },
+        "bgImageUrl": { "type": "string", "maxLength": 2000 },
+        "bgOpacity": { "type": "number" },
+        "bgBlur": { "type": "number" },
+        "logoType": { "type": "string", "maxLength": 50 },
+        "customLogoUrl": { "type": "string", "maxLength": 500000 },
+        "hospitalName": { "type": "string", "maxLength": 200 },
+        "appTitle": { "type": "string", "maxLength": 200 },
+        "appSubtitle": { "type": "string", "maxLength": 300 },
+        "enableCellDropdown": { "type": "boolean" },
+        "enableBottomKeypad": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 100 }
+      },
+      "required": ["bgType", "logoType", "hospitalName", "appTitle"]
+    }
+  },
+  "firestore": {
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/GlobalUISettings" },
+      "description": "Global application UI and input configuration document (uiConfig) applied across all users and browsers."
+    }
+  }
+}

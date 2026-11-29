@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&family=Noto+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 @import "tailwindcss";
 
 @layer properties {
@@ -46,17 +46,201 @@
 }
 
 @theme {
-  --font-sans: "Roboto", "Noto Sans", "Be Vietnam Pro", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter", "Roboto", "Segoe UI", Tahoma, Arial, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --his-primary: #1677FF;
+  --his-primary-hover: #0958D9;
+  --his-primary-soft: #EFF6FF;
+  --his-primary-border: #BFDBFE;
+  --his-navy: #172B4D;
+  --his-navy-deep: #0F213E;
+  --his-teal: #00A6A6;
+  --his-teal-soft: #F0FDFA;
+  --his-bg: #F4F7FB;
+  --his-surface: #FFFFFF;
+  --his-surface-alt: #F8FAFC;
+  --his-border: #DCE4EE;
+  --his-border-strong: #CBD5E1;
+  --his-text: #172B4D;
+  --his-text-secondary: #475569;
+  --his-text-muted: #64748B;
 }
 
 html {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  background-color: #F4F7FB;
+  color: #172B4D;
+  font-family: "Inter", "Roboto", "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
-/* Elegant entry animations and focus state visuals */
+body {
+  background-color: #F4F7FB;
+  color: #172B4D;
+  margin: 0;
+}
+
+/* ============================================================================
+ * MODERN HOSPITAL HIS DESIGN TOKENS & WIN 7 CHROME-SAFE UTILITIES
+ * Uses explicit HEX / RGBA values (no color-mix / oklch dependencies)
+ * ============================================================================ */
+.his-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE4EE;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(23, 43, 77, 0.06);
+}
+
+.his-panel {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE4EE;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(23, 43, 77, 0.07);
+}
+
+.his-toolbar {
+  background-color: #F8FAFC;
+  border: 1px solid #DCE4EE;
+  border-radius: 10px;
+}
+
+.his-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  font-weight: 600;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  cursor: pointer;
+}
+
+.his-btn-primary {
+  background-color: #1677FF;
+  border: 1px solid #1677FF;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(22, 119, 255, 0.22);
+}
+.his-btn-primary:hover:not(:disabled) {
+  background-color: #0958D9;
+  border-color: #0958D9;
+}
+
+.his-btn-secondary {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  color: #172B4D;
+}
+.his-btn-secondary:hover:not(:disabled) {
+  background-color: #F1F5F9;
+  border-color: #94A3B8;
+}
+
+.his-btn-success {
+  background-color: #16A34A;
+  border: 1px solid #16A34A;
+  color: #FFFFFF;
+}
+.his-btn-success:hover:not(:disabled) {
+  background-color: #15803D;
+  border-color: #15803D;
+}
+
+.his-btn-warning {
+  background-color: #D97706;
+  border: 1px solid #D97706;
+  color: #FFFFFF;
+}
+.his-btn-warning:hover:not(:disabled) {
+  background-color: #B45309;
+  border-color: #B45309;
+}
+
+.his-btn-danger {
+  background-color: #DC2626;
+  border: 1px solid #DC2626;
+  color: #FFFFFF;
+}
+.his-btn-danger:hover:not(:disabled) {
+  background-color: #B91C1C;
+  border-color: #B91C1C;
+}
+
+.his-btn-teal {
+  background-color: #00A6A6;
+  border: 1px solid #00A6A6;
+  color: #FFFFFF;
+}
+.his-btn-teal:hover:not(:disabled) {
+  background-color: #008B8B;
+  border-color: #008B8B;
+}
+
+.his-input,
+.his-select {
+  background-color: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  color: #172B4D;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.his-input:focus,
+.his-select:focus {
+  outline: none;
+  border-color: #1677FF;
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.15);
+}
+
+.his-modal-backdrop {
+  background-color: rgba(23, 43, 77, 0.58);
+}
+
+.his-modal-panel {
+  background-color: #FFFFFF;
+  border: 1px solid #DCE4EE;
+  border-radius: 12px;
+  box-shadow: 0 20px 40px rgba(15, 33, 62, 0.24);
+}
+
+.his-table-sticky-shadow {
+  box-shadow: 2px 0 6px rgba(23, 43, 77, 0.08);
+}
+
+.his-badge-success {
+  background-color: #ECFDF5;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+}
+.his-badge-warning {
+  background-color: #FFFBEB;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+.his-badge-danger {
+  background-color: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+}
+.his-badge-info {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+.his-badge-neutral {
+  background-color: #F1F5F9;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Entry animations & utility motion */
 @keyframes slideIn {
   from {
     transform: translateX(100%);
@@ -69,7 +253,18 @@ html {
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -80,7 +275,7 @@ html {
 @keyframes scaleUp {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -88,41 +283,60 @@ html {
   }
 }
 
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .animate-slide-in {
-  animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.25s ease-out forwards;
+.animate-fade-in,
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out forwards;
 }
 
-.animate-scale-up {
-  animation: scaleUp 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+.animate-fade-in-slide-up {
+  animation: fadeInSlideUp 0.24s ease-out forwards;
 }
 
-/* Custom scrollbar adjustments for wider tables */
+.animate-scale-up,
+.animate-scaleIn {
+  animation: scaleUp 0.18s ease-out forwards;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 8s linear infinite;
+}
+
+/* Custom scrollbars */
 .scrollbar-none::-webkit-scrollbar {
   display: none;
 }
 .scrollbar-none {
-  -ms-overflow-style: none;  /* IE and Edge */
-  scrollbar-width: none;  /* Firefox */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+  height: 7px;
+  width: 7px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-track {
-  background: #f1f3f5;
+  background: #F1F5F9;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
+  background: #CBD5E1;
+  border-radius: 4px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #94A3B8;
 }

@@ -585,7 +585,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
       .slice(-1)[0];
     if (lastMsg) {
       return (
-        <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" title="Tin nhắn mới" />
+        <span className="w-2 h-2 rounded-full bg-[#DC2626] shrink-0" title="Tin nhắn mới" />
       );
     }
     return null;
@@ -594,7 +594,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
   // Get recipient status details for header
   const getRecipientStatus = () => {
     if (activeRoom === 'all') return 'Phòng trò chuyện toàn viện công khai';
-    return memberStatuses[activeRoom] || '🟢 Đang hoạt động';
+    return memberStatuses[activeRoom] || 'Đang hoạt động';
   };
 
   // Filter contacts based on search query
@@ -610,39 +610,39 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
   });
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col md:flex-row h-[750px]">
+    <div className="his-card overflow-hidden flex flex-col md:flex-row h-[750px]">
       
       {/* LEFT SIDEBAR PANEL */}
-      <div className={`w-full md:w-80 bg-slate-50 border-r border-slate-200 flex flex-col h-full shrink-0 ${showSidebarOnMobile ? 'flex' : 'hidden md:flex'}`}>
+      <div className={`w-full md:w-80 bg-[#F8FAFC] border-r border-[#DCE4EE] flex flex-col h-full shrink-0 ${showSidebarOnMobile ? 'flex' : 'hidden md:flex'}`}>
         
         {/* Module Header with Live Indicator */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+        <div className="p-4 bg-[#172B4D] text-white flex items-center justify-between border-b border-[#0F213E]">
           <div className="flex items-center gap-2">
-            <Layers className="w-5 h-5 text-emerald-400" />
-            <span className="font-black text-xs uppercase tracking-wider">Hệ Thống Liên Lạc Viện</span>
+            <Layers className="w-5 h-5 text-[#00A6A6]" />
+            <span className="font-extrabold text-xs uppercase tracking-wider">Hệ Thống Liên Lạc Viện</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-[10px] text-emerald-300 font-bold uppercase tracking-wider">Trực tuyến</span>
+          <div className="flex items-center gap-1.5 bg-[#253B5E] px-2 py-0.5 rounded border border-[#334155]">
+            <span className="w-2 h-2 rounded-full bg-[#22C55E]" />
+            <span className="text-[10px] text-[#86EFAC] font-bold uppercase tracking-wider">Trực tuyến</span>
           </div>
         </div>
 
         {/* Tab Selection Switch */}
-        <div className="grid grid-cols-2 p-2 gap-1 bg-slate-100 border-b border-slate-200">
+        <div className="grid grid-cols-2 p-2 gap-1.5 bg-[#F1F5F9] border-b border-[#DCE4EE]">
           <button
             id="comm-tab-btn-directives"
             onClick={() => {
               setActiveCommTab('DIRECTIVES');
               setShowSidebarOnMobile(false);
             }}
-            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold rounded-lg cursor-pointer transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md cursor-pointer transition-colors border ${
               activeCommTab === 'DIRECTIVES'
-                ? 'bg-white text-slate-900 shadow-xs border border-slate-200/50'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-white text-[#172B4D] border-[#CBD5E1] shadow-xs'
+                : 'bg-transparent text-[#64748B] border-transparent hover:text-[#172B4D]'
             }`}
           >
-            <Megaphone className="w-4 h-4 text-amber-500" />
-            <span>Chỉ đạo & Đề xuất</span>
+            <Megaphone className="w-4 h-4 text-[#D97706]" />
+            <span>Chỉ đạo &amp; Đề xuất</span>
           </button>
           
           <button
@@ -651,33 +651,33 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
               setActiveCommTab('CHAT');
               setShowSidebarOnMobile(true);
             }}
-            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold rounded-lg cursor-pointer transition-all ${
+            className={`flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-md cursor-pointer transition-colors border ${
               activeCommTab === 'CHAT'
-                ? 'bg-white text-slate-900 shadow-xs border border-slate-200/50'
-                : 'text-slate-500 hover:text-slate-900'
+                ? 'bg-white text-[#172B4D] border-[#CBD5E1] shadow-xs'
+                : 'bg-transparent text-[#64748B] border-transparent hover:text-[#172B4D]'
             }`}
           >
-            <MessageSquare className="w-4 h-4 text-emerald-500" />
+            <MessageSquare className="w-4 h-4 text-[#00A6A6]" />
             <span>Phòng Trò Chuyện</span>
           </button>
         </div>
 
         {/* Dynamic Sidebar Listings */}
-        <div className="flex-1 overflow-y-auto p-2 flex flex-col gap-2">
+        <div className="flex-1 overflow-y-auto p-2.5 flex flex-col gap-2">
           {activeCommTab === 'DIRECTIVES' ? (
-            <div className="p-3 text-xs text-slate-500 flex flex-col gap-3">
+            <div className="p-2.5 text-xs text-[#64748B] flex flex-col gap-3">
               <div>
-                <p className="font-bold text-slate-700 mb-1 uppercase text-[9px] tracking-wider text-slate-400">
-                  Văn bản & Chỉ thị chuyên môn
+                <p className="font-bold mb-1 uppercase text-[9.5px] tracking-wider text-[#64748B]">
+                  Văn bản &amp; Chỉ thị chuyên môn
                 </p>
-                <p className="leading-relaxed text-[11px] text-slate-600">
+                <p className="leading-relaxed text-[11px] text-[#475569]">
                   Nơi ban hành các quyết định điều động công tác lâm sàng, trực tăng cường hoặc gửi phiếu lấy ý kiến nhanh từ điều dưỡng trưởng các khoa tới Phòng Điều dưỡng.
                 </p>
               </div>
 
-              <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-3 text-amber-900 text-[11px] flex flex-col gap-2 shadow-3xs">
-                <span className="font-extrabold flex items-center gap-1 text-amber-800">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3 text-[#92400E] text-[11px] flex flex-col gap-2">
+                <span className="font-extrabold flex items-center gap-1.5 text-[#B45309]">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-[#D97706]" />
                   Quy trình phối hợp:
                 </span>
                 <span className="font-medium">• <strong>Trưởng phòng</strong>: ban hành quyết định, chỉ đạo áp dụng toàn viện hoặc từng khoa.</span>
@@ -690,19 +690,19 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             <div className="flex flex-col gap-2">
               
               {/* CONTACT SEARCH BAR */}
-              <div className="relative mx-1 my-1">
-                <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
+              <div className="relative mx-0.5 my-1">
+                <Search className="absolute left-2.5 top-2 w-3.5 h-3.5 text-[#94A3B8]" />
                 <input
                   type="text"
                   placeholder="Tìm kiếm thành viên, khoa phòng..."
                   value={contactSearch}
                   onChange={(e) => setContactSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
+                  className="his-input w-full pl-8 pr-7 py-1.5 text-xs bg-white text-[#0F172A] focus:outline-none"
                 />
                 {contactSearch && (
                   <button 
                     onClick={() => setContactSearch('')}
-                    className="absolute right-2.5 top-2 py-0.5 text-[10px] text-slate-400 hover:text-slate-600 font-bold"
+                    className="absolute right-2.5 top-1.5 py-0.5 text-[10px] text-[#94A3B8] hover:text-[#475569] font-bold cursor-pointer"
                   >
                     X
                   </button>
@@ -711,29 +711,29 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               {/* SECTION 1: CHAT CHUNG TOÀN VIỆN */}
               <div className="flex flex-col gap-1">
-                <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider px-2 py-1">Phòng trò chuyện nhóm</span>
+                <span className="text-[9.5px] font-extrabold text-[#64748B] uppercase tracking-wider px-2 py-1">Phòng trò chuyện nhóm</span>
                 
                 <button
                   onClick={() => {
                     setActiveRoom('all');
                     setShowSidebarOnMobile(false);
                   }}
-                  className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all text-xs text-left ${
+                  className={`flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors text-xs text-left border ${
                     activeRoom === 'all'
-                      ? 'bg-emerald-600 text-white font-bold shadow-xs'
-                      : 'bg-white border border-slate-150 text-slate-700 hover:bg-slate-100'
+                      ? 'bg-[#00A6A6] text-white border-[#008C8C] font-bold'
+                      : 'bg-white border-[#DCE4EE] text-[#334155] hover:bg-[#F1F5F9]'
                   }`}
                 >
                   <div className="flex items-center gap-2 overflow-hidden">
-                    <div className="p-1 rounded-lg bg-emerald-500/20 text-emerald-400 shrink-0">
+                    <div className={`p-1.5 rounded-md shrink-0 ${activeRoom === 'all' ? 'bg-[#008C8C] text-white' : 'bg-[#ECFDF5] text-[#00A6A6]'}`}>
                       <Users className="w-3.5 h-3.5" />
                     </div>
                     <div className="flex flex-col truncate">
-                      <span className="font-bold">💬 Kênh trò chuyện chung</span>
-                      <span className={`text-[9px] ${activeRoom === 'all' ? 'text-emerald-200' : 'text-slate-400'}`}>Tất cả Điều dưỡng viên</span>
+                      <span className="font-bold">Kênh trò chuyện chung</span>
+                      <span className={`text-[9px] ${activeRoom === 'all' ? 'text-[#CCFBF1]' : 'text-[#64748B]'}`}>Tất cả Điều dưỡng viên</span>
                     </div>
                   </div>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase shrink-0 ${activeRoom === 'all' ? 'bg-emerald-700 text-emerald-100' : 'bg-slate-100 text-slate-500 border border-slate-200'}`}>
+                  <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase shrink-0 ${activeRoom === 'all' ? 'bg-[#0F766E] text-white' : 'bg-[#F1F5F9] text-[#64748B] border border-[#DCE4EE]'}`}>
                     Public
                   </span>
                 </button>
@@ -742,39 +742,39 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
               {/* SECTION 2: LÃNH ĐẠO PHÒNG ĐIỀU DƯỠNG */}
               {currentUser.username !== 'phongdieuduong' && filteredContactIds.includes('phongdieuduong') && (
                 <div className="flex flex-col gap-1 mt-1">
-                  <span className="text-[9.5px] font-extrabold text-blue-500 uppercase tracking-wider px-2 py-0.5">Lãnh đạo Phòng Điều dưỡng</span>
+                  <span className="text-[9.5px] font-extrabold text-[#1677FF] uppercase tracking-wider px-2 py-0.5">Lãnh đạo Phòng Điều dưỡng</span>
                   {(() => {
                     const id = 'phongdieuduong';
                     const isActive = activeRoom === id;
-                    const status = memberStatuses[id] || '🟢 Đang trực ban';
+                    const status = memberStatuses[id] || 'Đang trực ban';
                     return (
                       <button
                         onClick={() => {
                           setActiveRoom(id);
                           setShowSidebarOnMobile(false);
                         }}
-                        className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all text-xs text-left ${
+                        className={`flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors text-xs text-left border ${
                           isActive
-                            ? 'bg-slate-900 text-white font-bold shadow-xs border border-slate-800'
-                            : 'bg-white border border-slate-150 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#172B4D] text-white font-bold border-[#0F213E]'
+                            : 'bg-white border-[#DCE4EE] text-[#334155] hover:bg-[#F1F5F9]'
                         }`}
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
-                          <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-800 font-extrabold flex items-center justify-center text-xs border border-blue-200 shrink-0 shadow-3xs">
+                          <div className="w-7 h-7 rounded-full bg-[#DBEAFE] text-[#1D4ED8] font-extrabold flex items-center justify-center text-xs border border-[#BFDBFE] shrink-0">
                             H
                           </div>
                           <div className="flex flex-col truncate">
                             <span className="font-bold">
                               {accountNames['phongdieuduong']?.split('(')[0].trim() || 'Nguyễn Thanh Hương'}
                             </span>
-                            <span className={`text-[9px] font-mono truncate ${isActive ? 'text-slate-300' : 'text-slate-400'}`}>
+                            <span className={`text-[9px] font-mono truncate ${isActive ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>
                               {status}
                             </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {getUnreadIndicator(id)}
-                          <span className="text-[9px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-1 py-0.5 rounded">TP.ĐD</span>
+                          <span className="his-badge-info text-[9px] font-extrabold px-1.5 py-0.5 rounded">TP.ĐD</span>
                         </div>
                       </button>
                     );
@@ -784,14 +784,14 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               {/* SECTION 3: CÁC ĐIỀU DƯỠNG TRƯỞNG KHOA KHÁC */}
               <div className="flex flex-col gap-1 mt-1">
-                <span className="text-[9.5px] font-extrabold text-emerald-600 uppercase tracking-wider px-2 py-0.5">Trò chuyện riêng với Điều dưỡng Trưởng</span>
+                <span className="text-[9.5px] font-extrabold text-[#00A6A6] uppercase tracking-wider px-2 py-0.5">Trò chuyện riêng với Điều dưỡng Trưởng</span>
                 {filteredContactIds
                   .filter(id => id !== 'phongdieuduong' && id !== 'admin')
                   .map(id => {
                     const label = accountNames[id] || FALLBACK_ACCOUNT_LABELS[id] || id;
                     const cleanName = label.split('(')[0].trim();
                     const isActive = activeRoom === id;
-                    const status = memberStatuses[id] || '🟢 Đang trực ban';
+                    const status = memberStatuses[id] || 'Đang trực ban';
                     const isUrgentStatus = status.includes('🔴') || status.includes('Trong phòng mổ');
                     
                     return (
@@ -801,22 +801,22 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           setActiveRoom(id);
                           setShowSidebarOnMobile(false);
                         }}
-                        className={`flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all text-xs text-left ${
+                        className={`flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition-colors text-xs text-left border ${
                           isActive
-                            ? 'bg-slate-800 text-white font-bold shadow-xs'
-                            : 'bg-white border border-slate-150 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#172B4D] text-white font-bold border-[#0F213E]'
+                            : 'bg-white border-[#DCE4EE] text-[#334155] hover:bg-[#F1F5F9]'
                         }`}
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
-                          <div className={`w-7 h-7 rounded-full font-bold flex items-center justify-center text-xs shrink-0 shadow-3xs ${
-                            isActive ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-700 border border-slate-200'
+                          <div className={`w-7 h-7 rounded-full font-bold flex items-center justify-center text-xs shrink-0 ${
+                            isActive ? 'bg-[#253B5E] text-white border border-[#334155]' : 'bg-[#F1F5F9] text-[#334155] border border-[#DCE4EE]'
                           }`}>
                             {cleanName.charAt(0)}
                           </div>
                           <div className="flex flex-col truncate">
                             <span className="font-bold truncate">{cleanName}</span>
                             <span className={`text-[9px] truncate ${
-                              isActive ? 'text-slate-300' : (isUrgentStatus ? 'text-rose-500 font-bold' : 'text-slate-400')
+                              isActive ? 'text-[#CBD5E1]' : (isUrgentStatus ? 'text-[#DC2626] font-bold' : 'text-[#64748B]')
                             }`}>
                               {status}
                             </span>
@@ -824,7 +824,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {getUnreadIndicator(id)}
-                          <span className="text-[9px] font-mono font-medium text-slate-400">@{id}</span>
+                          <span className={`text-[9px] font-mono font-medium ${isActive ? 'text-[#94A3B8]' : 'text-[#64748B]'}`}>@{id}</span>
                         </div>
                       </button>
                     );
@@ -834,7 +834,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
               {/* SECTION 4: HỆ THỐNG / ADMIN */}
               {currentUser.username !== 'admin' && filteredContactIds.includes('admin') && (
                 <div className="flex flex-col gap-1 mt-1">
-                  <span className="text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider px-2 py-0.5">Quản trị viên</span>
+                  <span className="text-[9.5px] font-extrabold text-[#64748B] uppercase tracking-wider px-2 py-0.5">Quản trị viên</span>
                   {(() => {
                     const id = 'admin';
                     const isActive = activeRoom === id;
@@ -844,19 +844,19 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           setActiveRoom(id);
                           setShowSidebarOnMobile(false);
                         }}
-                        className={`flex items-center justify-between p-2 rounded-xl cursor-pointer transition-all text-xs text-left ${
+                        className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition-colors text-xs text-left border ${
                           isActive
-                            ? 'bg-slate-800 text-white font-bold'
-                            : 'bg-white border border-slate-150 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#172B4D] text-white font-bold border-[#0F213E]'
+                            : 'bg-white border-[#DCE4EE] text-[#334155] hover:bg-[#F1F5F9]'
                         }`}
                       >
                         <div className="flex items-center gap-2 overflow-hidden">
-                          <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center text-xs shrink-0">
+                          <div className={`w-6 h-6 rounded-full font-extrabold flex items-center justify-center text-xs shrink-0 ${isActive ? 'bg-[#253B5E] text-white' : 'bg-[#E2E8F0] text-[#172B4D]'}`}>
                             A
                           </div>
                           <span className="font-bold truncate">Quản trị viên Hệ thống</span>
                         </div>
-                        <span className="text-[9px] text-slate-400">@admin</span>
+                        <span className={`text-[9px] ${isActive ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>@admin</span>
                       </button>
                     );
                   })()}
@@ -864,7 +864,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
               )}
 
               {filteredContactIds.length === 0 && (
-                <div className="text-center py-6 text-slate-400 text-[11px]">
+                <div className="text-center py-6 text-[#94A3B8] text-[11px]">
                   Không tìm thấy thành viên phù hợp.
                 </div>
               )}
@@ -874,19 +874,19 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
         </div>
         
         {/* LOGGED IN ACCOUNT CARD WITH STATUS CHANGER */}
-        <div className="p-3 bg-slate-100 border-t border-slate-200 text-[11px] text-slate-600 flex flex-col gap-2">
+        <div className="p-3 bg-[#F1F5F9] border-t border-[#DCE4EE] text-[11px] text-[#475569] flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 overflow-hidden">
-              <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full shrink-0" />
+              <div className="w-2.5 h-2.5 bg-[#16A34A] rounded-full shrink-0" />
               <div className="flex flex-col truncate">
-                <span className="font-bold text-slate-700 truncate">{currentUser.fullName}</span>
-                <span className="text-[9.5px] font-mono text-slate-400">Tài khoản: @{currentUser.username}</span>
+                <span className="font-bold text-[#0F172A] truncate">{currentUser.fullName}</span>
+                <span className="text-[9.5px] font-mono text-[#64748B]">Tài khoản: @{currentUser.username}</span>
               </div>
             </div>
             
             <button
               onClick={() => setIsMuted(!isMuted)}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-600 transition-colors cursor-pointer border border-transparent hover:border-slate-200 bg-white"
+              className="p-1 rounded text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer border border-[#DCE4EE] bg-white"
               title={isMuted ? "Bật âm báo tin nhắn" : "Tắt âm báo"}
             >
               {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -894,12 +894,12 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
           </div>
 
           {/* Clinical Status Dropdown selector */}
-          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2 py-1 shadow-3xs">
-            <span className="text-[9.5px] font-bold text-slate-500 shrink-0 uppercase">Trạng thái:</span>
+          <div className="flex items-center gap-1.5 bg-white border border-[#CBD5E1] rounded-md px-2 py-1">
+            <span className="text-[9.5px] font-bold text-[#64748B] shrink-0 uppercase">Trạng thái:</span>
             <select
               value={myStatus}
               onChange={(e) => handleMyStatusChange(e.target.value)}
-              className="flex-1 bg-transparent text-xs text-slate-700 font-semibold focus:outline-hidden cursor-pointer"
+              className="flex-1 bg-transparent text-xs text-[#0F172A] font-semibold focus:outline-none cursor-pointer"
             >
               {CLINICAL_STATUSES.map((st, i) => (
                 <option key={i} value={st.label}>
@@ -920,21 +920,21 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
           <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
             
             {/* Header of Directives */}
-            <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 bg-[#F8FAFC] border-b border-[#DCE4EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowSidebarOnMobile(true)}
-                  className="md:hidden flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-lg font-bold shadow-3xs transition-colors shrink-0"
+                  className="md:hidden his-btn his-btn-secondary text-xs px-3 py-1.5 shrink-0"
                 >
                   ← Menu
                 </button>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 flex items-center gap-1.5">
-                    <Megaphone className="w-4 h-4 text-amber-500 shrink-0" />
-                    Bảng Chỉ Đạo & Đề Xuất Chuyên Môn
+                  <h3 className="text-sm font-black text-[#172B4D] flex items-center gap-1.5">
+                    <Megaphone className="w-4 h-4 text-[#D97706] shrink-0" />
+                    Bảng Chỉ Đạo &amp; Đề Xuất Chuyên Môn
                   </h3>
-                  <p className="text-[10.5px] text-slate-500">
+                  <p className="text-[10.5px] text-[#64748B]">
                     Cập nhật quyết định điều phối khẩn cấp, bàn giao ca hoặc đề xuất ý kiến nhanh toàn viện.
                   </p>
                 </div>
@@ -942,7 +942,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               <button
                 onClick={() => setShowAddDirectiveForm(!showAddDirectiveForm)}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-3xs self-start"
+                className="his-btn his-btn-primary text-xs px-3.5 py-2 flex items-center gap-1.5 cursor-pointer self-start"
               >
                 <Plus className="w-4 h-4" />
                 <span>{currentUser.role === 'CHIEF_NURSE' ? 'Gửi đề xuất / Xin ý kiến' : 'Ban hành chỉ đạo mới'}</span>
@@ -950,59 +950,59 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             </div>
 
             {/* Directive stream list */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+            <div className="flex-1 overflow-y-auto p-4 bg-[#F4F7FB] flex flex-col gap-4">
               
               {/* Form to add directive / opinion */}
               {showAddDirectiveForm && (
                 <form 
                   onSubmit={handleAddDirectiveSubmit}
-                  className="bg-amber-50/60 border border-amber-200 rounded-xl p-4 flex flex-col gap-3 animate-fadeIn shadow-2xs"
+                  className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-4 flex flex-col gap-3"
                 >
-                  <div className="flex items-center justify-between border-b border-amber-200/50 pb-2">
-                    <span className="text-xs font-bold text-amber-800 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4" />
+                  <div className="flex items-center justify-between border-b border-[#FDE68A] pb-2">
+                    <span className="text-xs font-bold text-[#92400E] flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-[#D97706]" />
                       {currentUser.role === 'CHIEF_NURSE' ? 'PHIẾU GỬI Ý KIẾN CHỈ ĐẠO LÊN TRƯỞNG PHÒNG' : 'THÔNG BÁO BAN HÀNH CHỈ THỊ CHUYÊN MÔN MỚI'}
                     </span>
                     <button 
                       type="button" 
                       onClick={() => setShowAddDirectiveForm(false)} 
-                      className="text-xs text-slate-400 hover:text-slate-600 font-bold"
+                      className="text-xs text-[#64748B] hover:text-[#0F172A] font-bold cursor-pointer"
                     >
                       Hủy bỏ
                     </button>
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Tiêu đề văn bản</label>
+                    <label className="text-[10px] font-bold text-[#475569] uppercase">Tiêu đề văn bản</label>
                     <input
                       type="text"
                       placeholder={currentUser.role === 'CHIEF_NURSE' ? "Ví dụ: Đề xuất xin bổ sung nhân lực trực đêm do khoa quá tải..." : "Ví dụ: Tăng cường giám sát quy trình bàn giao điều dưỡng đầu ca..."}
                       value={directiveTitle}
                       onChange={(e) => setDirectiveTitle(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-amber-500 font-semibold"
+                      className="his-input w-full px-3 py-2 text-xs bg-white text-[#0F172A] focus:outline-none font-semibold"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-slate-500 uppercase">Mức độ khẩn cấp</label>
+                      <label className="text-[10px] font-bold text-[#475569] uppercase">Mức độ khẩn cấp</label>
                       <select
                         value={directivePriority}
                         onChange={(e) => setDirectivePriority(e.target.value as any)}
-                        className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 focus:outline-hidden cursor-pointer font-medium"
+                        className="his-select w-full px-3 py-1.5 text-xs bg-white text-[#0F172A] focus:outline-none cursor-pointer font-medium"
                       >
                         <option value="NORMAL">Thường quy (Không khẩn)</option>
-                        <option value="URGENT">⚠️ KHẨN CẤP (Ưu tiên giải quyết nhanh)</option>
+                        <option value="URGENT">KHẨN CẤP (Ưu tiên giải quyết nhanh)</option>
                       </select>
                     </div>
 
                     {currentUser.role !== 'CHIEF_NURSE' && (
                       <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-slate-500 uppercase">Phạm vi áp dụng</label>
+                        <label className="text-[10px] font-bold text-[#475569] uppercase">Phạm vi áp dụng</label>
                         <select
                           value={directiveRecipient}
                           onChange={(e) => setDirectiveRecipient(e.target.value)}
-                          className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 focus:outline-hidden cursor-pointer"
+                          className="his-select w-full px-3 py-1.5 text-xs bg-white text-[#0F172A] focus:outline-none cursor-pointer"
                         >
                           <option value="ALL">Tất cả các Khoa/Phòng toàn viện</option>
                           <option value="Nội - Nhi">Khoa Nội - Nhi</option>
@@ -1015,27 +1015,27 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   </div>
 
                   <div className="flex flex-col gap-1">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase">Nội dung chi tiết</label>
+                    <label className="text-[10px] font-bold text-[#475569] uppercase">Nội dung chi tiết</label>
                     <textarea
                       rows={3}
                       placeholder="Mô tả chi tiết nội dung chỉ đạo hoặc vấn đề cần xin ý kiến phối hợp chuyên môn..."
                       value={directiveContent}
                       onChange={(e) => setDirectiveContent(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+                      className="his-input w-full px-3 py-2 text-xs bg-white text-[#0F172A] focus:outline-none"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2 rounded-lg transition-all shadow-xs"
+                    className="his-btn his-btn-warning text-xs py-2 cursor-pointer"
                   >
-                    {currentUser.role === 'CHIEF_NURSE' ? '🚀 Gửi ý kiến chỉ đạo tới Trưởng phòng' : '📣 Ban hành & Phát thông báo toàn viện'}
+                    {currentUser.role === 'CHIEF_NURSE' ? 'Gửi ý kiến chỉ đạo tới Trưởng phòng' : 'Ban hành & Phát thông báo toàn viện'}
                   </button>
                 </form>
               )}
 
               {directives.length === 0 ? (
-                <div className="text-center py-12 text-slate-400 text-xs">
+                <div className="text-center py-12 text-[#64748B] text-xs bg-white border border-[#DCE4EE] rounded-lg">
                   Không có chỉ đạo hay đề xuất nào tại hệ thống.
                 </div>
               ) : (
@@ -1045,48 +1045,48 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   return (
                     <div 
                       key={dir.id}
-                      className={`border rounded-xl p-4 shadow-3xs hover:shadow-2xs transition-shadow flex flex-col gap-3 ${
+                      className={`border rounded-lg p-4 flex flex-col gap-3 ${
                         isUrgent 
-                          ? 'border-rose-200 bg-rose-50/10' 
-                          : (isOpinion ? 'border-indigo-150 bg-indigo-50/10' : 'border-slate-200 bg-white')
+                          ? 'border-[#FECACA] bg-[#FEF2F2]' 
+                          : (isOpinion ? 'border-[#C7D2FE] bg-[#EEF2FF]' : 'border-[#DCE4EE] bg-white')
                       }`}
                     >
                       {/* Badge and Sender Info */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {isUrgent ? (
-                            <span className="bg-rose-100 text-rose-800 border border-rose-300 px-2 py-0.5 rounded text-[9.5px] font-extrabold flex items-center gap-1 animate-pulse">
+                            <span className="his-badge-danger px-2 py-0.5 rounded text-[9.5px] font-extrabold flex items-center gap-1">
                               <AlertCircle className="w-3 h-3" />
                               CHỈ ĐẠO KHẨN CẤP
                             </span>
                           ) : (
-                            <span className="bg-slate-100 text-slate-800 border border-slate-300 px-2 py-0.5 rounded text-[9.5px] font-extrabold">
+                            <span className="bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1] px-2 py-0.5 rounded text-[9.5px] font-extrabold">
                               THÔNG BÁO THƯỜNG QUY
                             </span>
                           )}
 
                           {isOpinion && (
-                            <span className="bg-indigo-100 text-indigo-800 border border-indigo-300 px-2 py-0.5 rounded text-[9.5px] font-extrabold flex items-center gap-1">
+                            <span className="his-badge-info px-2 py-0.5 rounded text-[9.5px] font-extrabold flex items-center gap-1">
                               <HelpCircle className="w-3 h-3" />
                               XIN Ý KIẾN CHỈ ĐẠO
                             </span>
                           )}
 
-                          <span className="text-[10.5px] text-slate-500">
-                            • Tác giả: <strong className="text-slate-800">{dir.senderName}</strong> (@{dir.senderUsername})
+                          <span className="text-[10.5px] text-[#64748B]">
+                            • Tác giả: <strong className="text-[#0F172A]">{dir.senderName}</strong> (@{dir.senderUsername})
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                        <div className="flex items-center gap-1.5 text-[10px] text-[#64748B]">
                           <Clock className="w-3.5 h-3.5" />
-                          <span>{new Date(dir.timestamp).toLocaleTimeString('vi-VN')} {new Date(dir.timestamp).toLocaleDateString('vi-VN')}</span>
+                          <span className="tabular-nums">{new Date(dir.timestamp).toLocaleTimeString('vi-VN')} {new Date(dir.timestamp).toLocaleDateString('vi-VN')}</span>
                           
                           {/* Admin or the creator can delete */}
                           {(currentUser.role === 'ADMIN' || currentUser.username === dir.senderUsername) && (
                             <button
                               type="button"
                               onClick={() => handleDeleteDirective(dir.id)}
-                              className="text-slate-300 hover:text-red-500 p-1 rounded transition-colors"
+                              className="text-[#94A3B8] hover:text-[#DC2626] p-1 rounded transition-colors cursor-pointer"
                               title="Xóa chỉ đạo"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1097,40 +1097,40 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
                       {/* Directive Details */}
                       <div>
-                        <h4 className="text-xs font-black text-slate-900 leading-tight mb-1">
+                        <h4 className="text-xs font-black text-[#0F172A] leading-tight mb-1">
                           {dir.title}
                         </h4>
-                        <p className="text-[11.5px] text-slate-700 whitespace-pre-wrap leading-relaxed font-medium">
+                        <p className="text-[11.5px] text-[#334155] whitespace-pre-wrap leading-relaxed font-medium">
                           {dir.content}
                         </p>
                       </div>
 
                       {/* Display Recipient Target */}
-                      <div className="text-[9.5px] text-slate-400 flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-md self-start border border-slate-150">
+                      <div className="text-[9.5px] text-[#64748B] flex items-center gap-1.5 bg-white px-2.5 py-1 rounded self-start border border-[#DCE4EE]">
                         <span>Được gửi tới:</span>
-                        <strong className="text-slate-600">
+                        <strong className="text-[#0F172A]">
                           {dir.recipient === 'ALL' ? 'Toàn bộ Khoa / Phòng Hệ thống' : `Khoa ${dir.recipient}`}
                         </strong>
                       </div>
 
                       {/* Replies List */}
-                      <div className="bg-slate-50/70 border border-slate-150 rounded-lg p-3 flex flex-col gap-2.5">
-                        <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                          <CornerDownRight className="w-3.5 h-3.5 text-slate-400" />
-                          Luồng ý kiến & Phản hồi phối hợp ({dir.replies.length})
+                      <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg p-3 flex flex-col gap-2.5">
+                        <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
+                          <CornerDownRight className="w-3.5 h-3.5 text-[#64748B]" />
+                          Luồng ý kiến &amp; Phản hồi phối hợp ({dir.replies.length})
                         </span>
 
                         {dir.replies.map(reply => (
-                          <div key={reply.id} className="text-xs bg-white border border-slate-100 p-2 rounded-md shadow-3xs flex flex-col gap-1">
-                            <div className="flex items-center justify-between text-[10px] text-slate-400">
+                          <div key={reply.id} className="text-xs bg-white border border-[#E2E8F0] p-2.5 rounded-md flex flex-col gap-1">
+                            <div className="flex items-center justify-between text-[10px] text-[#64748B]">
                               <span>
-                                <strong className="text-slate-700">{reply.senderName}</strong> (@{reply.senderUsername})
+                                <strong className="text-[#0F172A]">{reply.senderName}</strong> (@{reply.senderUsername})
                               </span>
-                              <span>
+                              <span className="tabular-nums">
                                 {new Date(reply.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                               </span>
                             </div>
-                            <p className="text-[11px] text-slate-600 leading-relaxed">
+                            <p className="text-[11px] text-[#334155] leading-relaxed">
                               {reply.content}
                             </p>
                           </div>
@@ -1146,11 +1146,11 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') handleSendDirectiveReply(dir.id);
                             }}
-                            className="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-[11px] bg-white text-slate-800 focus:outline-hidden"
+                            className="his-input flex-1 px-3 py-1.5 text-[11px] bg-white text-[#0F172A] focus:outline-none"
                           />
                           <button
                             onClick={() => handleSendDirectiveReply(dir.id)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs shrink-0"
+                            className="his-btn his-btn-teal text-xs px-3 py-1.5 cursor-pointer shrink-0"
                           >
                             Gửi phản hồi
                           </button>
@@ -1169,20 +1169,20 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
           <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
             
             {/* Header of Active Chat Room with Detailed Meta */}
-            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4">
+            <div className="p-4 bg-[#F8FAFC] border-b border-[#DCE4EE] flex items-center justify-between gap-4">
               <div className="overflow-hidden flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowSidebarOnMobile(true)}
-                  className="md:hidden flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 bg-white border border-slate-200 px-3 py-1.5 rounded-lg font-bold shadow-3xs transition-colors shrink-0"
+                  className="md:hidden his-btn his-btn-secondary text-xs px-3 py-1.5 shrink-0"
                 >
                   ← Danh bạ
                 </button>
                 {/* Visual indicator corresponding to active room type */}
-                <div className={`p-2 rounded-xl shrink-0 ${
+                <div className={`p-2 rounded-lg shrink-0 border ${
                   activeRoom === 'all' 
-                    ? 'bg-emerald-100 text-emerald-800' 
-                    : 'bg-slate-100 text-slate-800'
+                    ? 'bg-[#ECFDF5] text-[#00A6A6] border-[#A7F3D0]' 
+                    : 'bg-[#EFF6FF] text-[#172B4D] border-[#BFDBFE]'
                 }`}>
                   {activeRoom === 'all' ? (
                     <Users className="w-5 h-5" />
@@ -1192,7 +1192,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                 </div>
 
                 <div className="overflow-hidden">
-                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-1.5">
+                  <h3 className="text-sm font-black text-[#172B4D] flex items-center gap-1.5">
                     <span className="truncate">
                       {activeRoom === 'all' 
                         ? 'Kênh trò chuyện chung' 
@@ -1201,13 +1201,13 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   </h3>
                   
                   {/* Status subtitle */}
-                  <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-0.5">
+                  <div className="flex items-center gap-1.5 text-[10px] text-[#64748B] mt-0.5">
                     {activeRoom !== 'all' && (
-                      <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span className="inline-block w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
                     )}
-                    <span className="truncate font-semibold text-slate-600">{getRecipientStatus()}</span>
+                    <span className="truncate font-semibold text-[#475569]">{getRecipientStatus()}</span>
                     {activeRoom !== 'all' && (
-                      <span className="text-slate-400">• Khoa/Phòng: {ACCOUNT_DEPARMENTS[activeRoom] || 'Lâm sàng'}</span>
+                      <span className="text-[#64748B]">• Khoa/Phòng: {ACCOUNT_DEPARMENTS[activeRoom] || 'Lâm sàng'}</span>
                     )}
                   </div>
                 </div>
@@ -1234,10 +1234,10 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                         }
                       });
                     }}
-                    className="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[10px] px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-3xs cursor-pointer"
+                    className="his-btn his-btn-danger text-[10.5px] px-3 py-1.5 cursor-pointer"
                     title="Xóa toàn bộ lịch sử trò chuyện của phòng này"
                   >
-                    <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                    <Trash2 className="w-3.5 h-3.5" />
                     <span>Xóa lịch sử</span>
                   </button>
                 )}
@@ -1246,10 +1246,10 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                 <button
                   type="button"
                   onClick={handleSimulateReply}
-                  className="bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-extrabold text-[10px] px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-3xs shrink-0 cursor-pointer"
+                  className="his-btn his-btn-secondary text-[10.5px] px-3 py-1.5 shrink-0 cursor-pointer"
                   title="Mô phỏng tài khoản đối diện trả lời tự động để rà soát thời gian thực"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600 animate-bounce" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />
                   <span>Simulate Reply</span>
                 </button>
               </div>
@@ -1261,35 +1261,35 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3.5 relative transition-all duration-200 ${
-                isDragging ? 'bg-emerald-50/50 border-2 border-dashed border-emerald-400' : 'bg-slate-50/40'
+              className={`flex-1 overflow-y-auto p-4 flex flex-col gap-3.5 relative transition-colors ${
+                isDragging ? 'bg-[#ECFDF5] border-2 border-dashed border-[#00A6A6]' : 'bg-[#F4F7FB]'
               }`}
             >
               {isDragging && (
-                <div className="absolute inset-0 bg-emerald-50/95 z-20 flex flex-col items-center justify-center gap-2 text-emerald-800 pointer-events-none animate-fadeIn">
-                  <div className="p-4 bg-emerald-100 rounded-full border border-emerald-300">
-                    <Upload className="w-10 h-10 text-emerald-700 animate-bounce" />
+                <div className="absolute inset-0 bg-[#ECFDF5] z-20 flex flex-col items-center justify-center gap-2 text-[#065F46] pointer-events-none">
+                  <div className="p-4 bg-[#D1FAE5] rounded-full border border-[#6EE7B7]">
+                    <Upload className="w-10 h-10 text-[#059669]" />
                   </div>
                   <span className="font-extrabold text-sm uppercase tracking-wide">Thả tệp vào đây để tải lên</span>
-                  <span className="text-[11px] font-semibold text-emerald-600">Hỗ trợ ảnh, PDF, Excel, Word và các định dạng tài liệu khác</span>
+                  <span className="text-[11px] font-semibold text-[#047857]">Hỗ trợ ảnh, PDF, Excel, Word và các định dạng tài liệu khác</span>
                 </div>
               )}
               
               {/* Notification banner about secure chat */}
-              <div className="p-3 rounded-xl bg-slate-100/80 border border-slate-200 text-[10.5px] text-slate-600 leading-relaxed flex items-center gap-2 max-w-xl mx-auto self-center text-center">
-                <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] text-[10.5px] text-[#1E3A8A] leading-relaxed flex items-center gap-2 max-w-xl mx-auto self-center text-center">
+                <Shield className="w-4 h-4 text-[#1677FF] shrink-0" />
                 <span>
                   Các cuộc hội thoại được bảo mật hai chiều trên máy chủ lưu trữ. <strong>Hệ thống tự động xóa tin nhắn cũ hơn 7 ngày để dọn dẹp và tối ưu bộ nhớ.</strong>
                 </span>
               </div>
 
               {filteredChatMessages.length === 0 ? (
-                <div className="text-center py-16 text-slate-400 text-xs flex flex-col items-center justify-center gap-2">
-                  <div className="p-3 bg-slate-100 rounded-full text-slate-300">
+                <div className="text-center py-16 text-[#64748B] text-xs flex flex-col items-center justify-center gap-2">
+                  <div className="p-3 bg-white border border-[#DCE4EE] rounded-full text-[#94A3B8]">
                     <MessageCircle className="w-10 h-10" />
                   </div>
-                  <span className="font-bold text-slate-500 text-xs">Chưa có cuộc thảo luận nào được ghi nhận tại phòng chat này</span>
-                  <span className="text-[10px] text-slate-400">Hãy nhập tin nhắn hoặc gửi văn bản/báo cáo nhanh bằng thanh công cụ bên dưới!</span>
+                  <span className="font-bold text-[#475569] text-xs">Chưa có cuộc thảo luận nào được ghi nhận tại phòng chat này</span>
+                  <span className="text-[10px] text-[#64748B]">Hãy nhập tin nhắn hoặc gửi văn bản/báo cáo nhanh bằng thanh công cụ bên dưới!</span>
                 </div>
               ) : (
                 filteredChatMessages.map(msg => {
@@ -1302,39 +1302,39 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                       className={`flex flex-col max-w-[80%] ${isMe ? 'self-end items-end' : 'self-start items-start'}`}
                     >
                       {/* Name & Role badge of Sender */}
-                      <div className="flex items-center gap-1 text-[10px] text-slate-400 font-bold mb-0.5 px-1">
-                        <span className={isMe ? 'text-slate-600' : 'text-slate-700'}>
+                      <div className="flex items-center gap-1 text-[10px] text-[#64748B] font-bold mb-0.5 px-1">
+                        <span className={isMe ? 'text-[#172B4D]' : 'text-[#0F172A]'}>
                           {isMe ? 'Tôi' : msg.senderName} 
                         </span>
                         {senderDept && (
-                          <span className="text-[9px] bg-slate-100 text-slate-500 border border-slate-200 rounded px-1 font-semibold">
+                          <span className="text-[9px] bg-[#F1F5F9] text-[#475569] border border-[#DCE4EE] rounded px-1 font-semibold">
                             {senderDept}
                           </span>
                         )}
-                        <span className="text-[8.5px] font-mono text-slate-300 font-normal">(@{msg.senderUsername})</span>
+                        <span className="text-[8.5px] font-mono text-[#94A3B8] font-normal">(@{msg.senderUsername})</span>
                       </div>
 
                       {/* Message Bubble */}
                       <div 
-                        className={`p-3 rounded-2xl text-xs leading-relaxed break-words shadow-3xs flex flex-col gap-1.5 ${
+                        className={`p-3 rounded-xl text-xs leading-relaxed break-words shadow-xs flex flex-col gap-1.5 ${
                           isMe 
-                            ? 'bg-slate-900 text-white rounded-br-none' 
-                            : 'bg-white border border-slate-150 text-slate-800 rounded-bl-none'
+                            ? 'bg-[#172B4D] text-white rounded-br-none' 
+                            : 'bg-white border border-[#DCE4EE] text-[#0F172A] rounded-bl-none'
                         }`}
                       >
                         <p className="font-semibold">{msg.content}</p>
 
                         {/* HIGH-FIDELITY MEDICAL ATTACHMENT */}
                         {msg.attachment && (
-                          <div className={`p-2 rounded-xl border flex flex-col gap-2 ${
-                            isMe ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-200'
+                          <div className={`p-2 rounded-lg border flex flex-col gap-2 ${
+                            isMe ? 'bg-[#253B5E] border-[#334155] text-white' : 'bg-[#F8FAFC] border-[#DCE4EE]'
                           }`}>
                             {msg.attachment.type === 'image' && msg.attachment.dataUrl && (
-                              <div className="overflow-hidden rounded-lg max-h-48 border border-slate-200/50 bg-white">
+                              <div className="overflow-hidden rounded-md max-h-48 border border-[#DCE4EE] bg-white">
                                 <img 
                                   src={msg.attachment.dataUrl} 
                                   alt={msg.attachment.name} 
-                                  className="w-full h-auto object-contain cursor-pointer hover:scale-[1.02] transition-transform max-w-full" 
+                                  className="w-full h-auto object-contain cursor-pointer max-w-full" 
                                   onClick={() => {
                                     setPreviewFile({
                                       name: msg.attachment!.name,
@@ -1366,13 +1366,13 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                 className="flex-1 flex items-center gap-3 min-w-0 text-left hover:opacity-85 transition-opacity cursor-pointer"
                                 title="Xem trước tài liệu"
                               >
-                                <div className={`p-2 rounded-lg shrink-0 ${isMe ? 'bg-slate-700 text-emerald-400' : 'bg-emerald-100 text-emerald-800'}`}>
+                                <div className={`p-2 rounded-md shrink-0 ${isMe ? 'bg-[#172B4D] text-[#34D399]' : 'bg-[#ECFDF5] text-[#059669]'}`}>
                                   {msg.attachment.type === 'pdf' ? (
                                     <FileText className="w-5 h-5" />
                                   ) : msg.attachment.type === 'excel' ? (
                                     <FileSpreadsheet className="w-5 h-5" />
                                   ) : msg.attachment.type === 'word' ? (
-                                    <FileText className="w-5 h-5 text-blue-500" />
+                                    <FileText className="w-5 h-5 text-[#1677FF]" />
                                   ) : msg.attachment.type === 'image' ? (
                                     <ImageIcon className="w-5 h-5" />
                                   ) : (
@@ -1380,11 +1380,11 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                   )}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className={`font-black text-[10.5px] truncate flex items-center gap-1.5 ${isMe ? 'text-white' : 'text-slate-800'}`}>
+                                  <p className={`font-black text-[10.5px] truncate flex items-center gap-1.5 ${isMe ? 'text-white' : 'text-[#0F172A]'}`}>
                                     <span className="truncate">{msg.attachment.name}</span>
-                                    <span className="text-[8px] bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-200/50 rounded-sm px-1 font-bold">Xem</span>
+                                    <span className="text-[8px] bg-[#F1F5F9] text-[#475569] border border-[#CBD5E1] rounded-sm px-1 font-bold">Xem</span>
                                   </p>
-                                  <p className={`text-[9.5px] font-mono ${isMe ? 'text-slate-400' : 'text-slate-400'}`}>
+                                  <p className={`text-[9.5px] font-mono ${isMe ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>
                                     {msg.attachment.size} • Đã quét mã độc an toàn
                                   </p>
                                 </div>
@@ -1403,7 +1403,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                     alert(`Mô phỏng: Đang tải tệp tin an toàn: ${msg.attachment?.name}`);
                                   }
                                 }}
-                                className="p-1 rounded bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 cursor-pointer shadow-3xs flex items-center justify-center shrink-0"
+                                className="p-1.5 rounded bg-white hover:bg-[#F1F5F9] border border-[#CBD5E1] text-[#334155] cursor-pointer flex items-center justify-center shrink-0"
                                 title="Tải tệp tin về máy"
                               >
                                 <Download className="w-3.5 h-3.5" />
@@ -1423,10 +1423,10 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                 key={emoji}
                                 type="button"
                                 onClick={() => addChatMessageReactionToFirestore(msg.id, currentUser.username, emoji)}
-                                className={`flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border transition-all cursor-pointer ${
+                                className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold border transition-colors cursor-pointer ${
                                   users.includes(currentUser.username)
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-3xs'
-                                    : 'bg-white text-slate-600 border-slate-200'
+                                    ? 'bg-[#ECFDF5] text-[#065F46] border-[#6EE7B7]'
+                                    : 'bg-white text-[#475569] border-[#DCE4EE]'
                                 }`}
                                 title={`Đã thả bởi: ${users.join(', ')}`}
                               >
@@ -1440,12 +1440,12 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
                       {/* Timestamp and Rapid Reactions Row */}
                       <div className={`flex items-center gap-1.5 mt-0.5 px-1 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
-                        <span className="text-[9px] text-slate-400">
+                        <span className="text-[9px] text-[#64748B] tabular-nums">
                           {new Date(msg.timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                         </span>
                         {(isMe || currentUser.role === 'ADMIN') && (
                           <>
-                            <span className="text-slate-200">•</span>
+                            <span className="text-[#CBD5E1]">•</span>
                             <button
                               type="button"
                               onClick={() => {
@@ -1459,15 +1459,15 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                   }
                                 });
                               }}
-                              className="text-slate-400 hover:text-rose-600 transition-colors p-0.5 rounded cursor-pointer flex items-center justify-center"
+                              className="text-[#94A3B8] hover:text-[#DC2626] transition-colors p-0.5 rounded cursor-pointer flex items-center justify-center"
                               title="Xóa tin nhắn"
                             >
                               <Trash2 className="w-2.5 h-2.5" />
                             </button>
                           </>
                         )}
-                        <span className="text-slate-250">•</span>
-                        <div className="flex items-center gap-1 bg-slate-50/80 px-1 py-0.5 rounded-md border border-slate-100 shadow-4xs">
+                        <span className="text-[#CBD5E1]">•</span>
+                        <div className="flex items-center gap-1 bg-white px-1 py-0.5 rounded border border-[#E2E8F0]">
                           {['👍', '❤️', '👏', '⚠️'].map(emoji => {
                             const users = msg.reactions?.[emoji] || [];
                             const hasMyReaction = users.includes(currentUser.username);
@@ -1476,8 +1476,8 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                                 key={emoji}
                                 type="button"
                                 onClick={() => addChatMessageReactionToFirestore(msg.id, currentUser.username, emoji)}
-                                className={`text-[10px] p-0.5 rounded-md hover:bg-slate-200 transition-colors cursor-pointer ${
-                                  hasMyReaction ? 'bg-emerald-100 scale-110' : 'opacity-40 hover:opacity-100'
+                                className={`text-[10px] p-0.5 rounded hover:bg-[#F1F5F9] transition-colors cursor-pointer ${
+                                  hasMyReaction ? 'bg-[#D1FAE5]' : 'opacity-60 hover:opacity-100'
                                 }`}
                                 title={emoji === '👍' ? 'Đồng ý' : emoji === '❤️' ? 'Yêu thích' : emoji === '👏' ? 'Hoan hô' : 'Lưu ý khẩn'}
                               >
@@ -1495,8 +1495,8 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             </div>
 
             {/* QUICK PRESET MESSAGES BAR FOR HIGH EFFICIENCY */}
-            <div className="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap scrollbar-none">
-              <span className="text-[9px] font-bold text-slate-400 shrink-0 uppercase tracking-wide">Mẫu trả lời nhanh:</span>
+            <div className="px-3 py-1.5 bg-[#F8FAFC] border-t border-[#DCE4EE] flex items-center gap-1.5 overflow-x-auto whitespace-nowrap scrollbar-none">
+              <span className="text-[9px] font-bold text-[#64748B] shrink-0 uppercase tracking-wide">Mẫu trả lời nhanh:</span>
               {CLINICAL_QUICK_TEMPLATES
                 .filter(t => !t.roles || t.roles.includes(currentUser.role))
                 .map((tmpl, idx) => (
@@ -1504,7 +1504,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                     key={idx}
                     type="button"
                     onClick={() => setTypedMessage(tmpl.text)}
-                    className="bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer transition-colors shadow-4xs shrink-0"
+                    className="bg-white hover:bg-[#EFF6FF] hover:text-[#1677FF] hover:border-[#BFDBFE] text-[#334155] border border-[#DCE4EE] px-2.5 py-1 rounded text-[10px] font-bold cursor-pointer transition-colors shrink-0"
                   >
                     {tmpl.text}
                   </button>
@@ -1514,13 +1514,13 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             {/* Chat Message Input Form with Attachments Support */}
             <form 
               onSubmit={(e) => handleSendChatMessage(e)}
-              className="p-3 bg-white border-t border-slate-200 flex flex-col gap-2 relative"
+              className="p-3 bg-white border-t border-[#DCE4EE] flex flex-col gap-2 relative"
             >
               {/* GORGEOUS DRAFT PENDING FILE PREVIEW */}
               {pendingAttachment && (
-                <div className="flex items-center justify-between gap-3 p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl animate-fadeIn max-w-md">
+                <div className="flex items-center justify-between gap-3 p-2.5 bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg max-w-md">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="relative w-10 h-10 rounded-lg bg-white border border-emerald-100 flex items-center justify-center shrink-0 overflow-hidden shadow-3xs">
+                    <div className="relative w-10 h-10 rounded-md bg-white border border-[#BBF7D0] flex items-center justify-center shrink-0 overflow-hidden">
                       {pendingAttachment.type === 'image' && pendingAttachment.dataUrl ? (
                         <img 
                           src={pendingAttachment.dataUrl} 
@@ -1529,20 +1529,20 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           referrerPolicy="no-referrer"
                         />
                       ) : pendingAttachment.type === 'pdf' ? (
-                        <FileText className="w-5 h-5 text-rose-500" />
+                        <FileText className="w-5 h-5 text-[#DC2626]" />
                       ) : pendingAttachment.type === 'excel' ? (
-                        <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+                        <FileSpreadsheet className="w-5 h-5 text-[#16A34A]" />
                       ) : pendingAttachment.type === 'word' ? (
-                        <FileText className="w-5 h-5 text-blue-500" />
+                        <FileText className="w-5 h-5 text-[#1677FF]" />
                       ) : (
-                        <File className="w-5 h-5 text-slate-500" />
+                        <File className="w-5 h-5 text-[#64748B]" />
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-black text-slate-800 truncate" title={pendingAttachment.name}>
+                      <p className="text-[11px] font-black text-[#0F172A] truncate" title={pendingAttachment.name}>
                         {pendingAttachment.name}
                       </p>
-                      <p className="text-[9px] font-mono text-emerald-700 font-semibold">
+                      <p className="text-[9px] font-mono text-[#047857] font-semibold">
                         {pendingAttachment.size} • Sẵn sàng gửi an toàn
                       </p>
                     </div>
@@ -1561,7 +1561,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           link.click();
                           document.body.removeChild(link);
                         }}
-                        className="p-1.5 rounded-lg hover:bg-emerald-100 text-emerald-700 transition-colors cursor-pointer"
+                        className="p-1.5 rounded hover:bg-[#D1FAE5] text-[#047857] transition-colors cursor-pointer"
                         title="Tải tệp đang soạn thảo về máy"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -1571,7 +1571,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                     <button
                       type="button"
                       onClick={() => setPendingAttachment(null)}
-                      className="p-1.5 rounded-lg hover:bg-rose-100 text-rose-500 transition-colors cursor-pointer"
+                      className="p-1.5 rounded hover:bg-[#FEE2E2] text-[#DC2626] transition-colors cursor-pointer"
                       title="Hủy đính kèm"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -1587,10 +1587,10 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   <button
                     type="button"
                     onClick={() => setShowAttachmentDropdown(!showAttachmentDropdown)}
-                    className={`p-2.5 rounded-xl transition-all border shrink-0 cursor-pointer ${
+                    className={`p-2.5 rounded-lg transition-colors border shrink-0 cursor-pointer ${
                       showAttachmentDropdown 
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300' 
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-500 border-slate-200'
+                        ? 'bg-[#ECFDF5] text-[#047857] border-[#6EE7B7]' 
+                        : 'bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#475569] border-[#CBD5E1]'
                     }`}
                     title="Đính kèm tài liệu nghiệp vụ"
                   >
@@ -1607,9 +1607,9 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
  
                   {/* Attachment dropdown menu */}
                   {showAttachmentDropdown && (
-                    <div className="absolute bottom-12 left-0 w-72 bg-white border border-slate-200 rounded-2xl shadow-lg p-3 z-30 flex flex-col gap-2 animate-fadeIn">
-                      <p className="font-extrabold text-[10.5px] text-slate-500 uppercase tracking-wider border-b border-slate-100 pb-1.5 flex items-center gap-1">
-                        <Plus className="w-3.5 h-3.5 text-emerald-600" />
+                    <div className="absolute bottom-12 left-0 w-72 bg-white border border-[#CBD5E1] rounded-xl shadow-lg p-3 z-30 flex flex-col gap-2">
+                      <p className="font-extrabold text-[10.5px] text-[#475569] uppercase tracking-wider border-b border-[#E2E8F0] pb-1.5 flex items-center gap-1">
+                        <Plus className="w-3.5 h-3.5 text-[#00A6A6]" />
                         Đính kèm văn bản nghiệp vụ
                       </p>
  
@@ -1617,20 +1617,20 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex items-center gap-2.5 p-2 rounded-xl text-left bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition-colors cursor-pointer border border-emerald-200/60"
+                        className="flex items-center gap-2.5 p-2 rounded-lg text-left bg-[#ECFDF5] text-[#065F46] hover:bg-[#D1FAE5] transition-colors cursor-pointer border border-[#A7F3D0]"
                       >
-                        <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0">
+                        <div className="p-1.5 rounded-md bg-[#00A6A6] text-white shrink-0">
                           <Upload className="w-4 h-4" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-extrabold text-[11px]">Tải lên tệp thực tế...</p>
-                          <span className="text-[9px] text-emerald-600/80">Chọn từ máy tính/điện thoại</span>
+                          <span className="text-[9px] text-[#047857]">Chọn từ máy tính/điện thoại</span>
                         </div>
                       </button>
  
-                      <div className="h-px bg-slate-100 my-0.5" />
+                      <div className="h-px bg-[#E2E8F0] my-0.5" />
  
-                      <p className="font-extrabold text-[9px] text-slate-400 uppercase tracking-wider px-1">
+                      <p className="font-extrabold text-[9px] text-[#64748B] uppercase tracking-wider px-1">
                         Hoặc chọn nhanh tệp mẫu:
                       </p>
  
@@ -1648,9 +1648,9 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                               });
                               setShowAttachmentDropdown(false);
                             }}
-                            className="flex items-center gap-2.5 p-2 rounded-xl text-left hover:bg-slate-50 transition-colors cursor-pointer border border-transparent hover:border-slate-100"
+                            className="flex items-center gap-2.5 p-2 rounded-lg text-left hover:bg-[#F8FAFC] transition-colors cursor-pointer border border-transparent hover:border-[#E2E8F0]"
                           >
-                            <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 shrink-0">
+                            <div className="p-1.5 rounded-md bg-[#ECFDF5] text-[#00A6A6] shrink-0">
                               {f.type === 'pdf' ? (
                                 <FileText className="w-4 h-4" />
                               ) : f.type === 'excel' ? (
@@ -1660,13 +1660,13 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                               )}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="font-bold text-[10.5px] text-slate-700 truncate">{f.name}</p>
-                              <span className="text-[9px] font-mono text-slate-400">{f.size}</span>
+                              <p className="font-bold text-[10.5px] text-[#334155] truncate">{f.name}</p>
+                              <span className="text-[9px] font-mono text-[#64748B]">{f.size}</span>
                             </div>
                           </button>
                         ))}
                       </div>
-                      <div className="text-[8.5px] text-slate-400 bg-slate-50 p-1.5 rounded-lg text-center font-medium">
+                      <div className="text-[8.5px] text-[#64748B] bg-[#F8FAFC] p-1.5 rounded-md text-center font-medium">
                         Chọn tệp thực tế hoặc tệp mẫu để chuẩn bị gửi kèm tin nhắn.
                       </div>
                     </div>
@@ -1683,17 +1683,17 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   }...`}
                   value={typedMessage}
                   onChange={(e) => setTypedMessage(e.target.value)}
-                  className="flex-1 px-3 py-2.5 border border-slate-200 rounded-xl text-xs bg-white text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-emerald-500 font-bold placeholder-slate-400 shadow-4xs"
+                  className="his-input flex-1 px-3 py-2 text-xs bg-white text-[#0F172A] focus:outline-none font-bold placeholder-[#94A3B8]"
                 />
  
                 {/* Submit button */}
                 <button
                   type="submit"
                   disabled={!typedMessage.trim() && !pendingAttachment}
-                  className={`p-2.5 rounded-xl transition-all shadow-xs shrink-0 cursor-pointer ${
+                  className={`p-2.5 rounded-lg transition-colors shrink-0 ${
                     typedMessage.trim() || pendingAttachment
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white hover:scale-105 active:scale-95' 
-                      : 'bg-slate-100 text-slate-300 border border-slate-200 cursor-not-allowed'
+                      ? 'his-btn-teal cursor-pointer' 
+                      : 'bg-[#F1F5F9] text-[#CBD5E1] border border-[#DCE4EE] cursor-not-allowed'
                   }`}
                   title="Gửi tin nhắn"
                 >
@@ -1709,23 +1709,23 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
       {/* GORGEOUS INLINE FILE PREVIEW LIGHTBOX MODAL */}
       {previewFile && (
-        <div className="fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4 md:p-6 animate-fadeIn">
-          <div className="relative bg-white border border-slate-200 w-full max-w-4xl h-full max-h-[85vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col animate-scaleIn">
+        <div className="his-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 md:p-6">
+          <div className="his-modal-panel relative w-full max-w-4xl h-full max-h-[85vh] overflow-hidden flex flex-col">
             
             {/* Modal Header */}
-            <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+            <div className="px-5 py-3.5 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between gap-4 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className={`p-2 rounded-xl shrink-0 ${
-                  previewFile.type === 'pdf' ? 'bg-red-50 text-red-700' :
-                  previewFile.type === 'excel' ? 'bg-emerald-50 text-emerald-700' :
-                  previewFile.type === 'word' ? 'bg-blue-50 text-blue-700' : 'bg-slate-50 text-slate-700'
+                <div className={`p-2 rounded-md shrink-0 ${
+                  previewFile.type === 'pdf' ? 'bg-[#FEE2E2] text-[#DC2626]' :
+                  previewFile.type === 'excel' ? 'bg-[#DCFCE7] text-[#16A34A]' :
+                  previewFile.type === 'word' ? 'bg-[#DBEAFE] text-[#1677FF]' : 'bg-[#253B5E] text-[#CBD5E1]'
                 }`}>
                   {previewFile.type === 'pdf' ? (
                     <FileText className="w-5 h-5" />
                   ) : previewFile.type === 'excel' ? (
                     <FileSpreadsheet className="w-5 h-5" />
                   ) : previewFile.type === 'word' ? (
-                    <FileText className="w-5 h-5 text-blue-500" />
+                    <FileText className="w-5 h-5" />
                   ) : previewFile.type === 'image' ? (
                     <ImageIcon className="w-5 h-5" />
                   ) : (
@@ -1733,17 +1733,17 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   )}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-black text-xs md:text-sm text-slate-950 truncate" title={previewFile.name}>
+                  <h3 className="font-extrabold text-xs md:text-sm text-white truncate" title={previewFile.name}>
                     {previewFile.name}
                   </h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
+                  <p className="text-[10px] text-[#CBD5E1] mt-0.5 flex items-center gap-2">
                     <span className="font-mono">{previewFile.size}</span>
                     <span>•</span>
                     <span>Tải lên bởi: <strong>{previewFile.senderName || 'Hệ thống'}</strong></span>
                     {previewFile.timestamp && (
                       <>
                         <span>•</span>
-                        <span>{new Date(previewFile.timestamp).toLocaleTimeString('vi-VN')} {new Date(previewFile.timestamp).toLocaleDateString('vi-VN')}</span>
+                        <span className="tabular-nums">{new Date(previewFile.timestamp).toLocaleTimeString('vi-VN')} {new Date(previewFile.timestamp).toLocaleDateString('vi-VN')}</span>
                       </>
                     )}
                   </p>
@@ -1762,7 +1762,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                       link.click();
                       document.body.removeChild(link);
                     }}
-                    className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/50 cursor-pointer transition-colors shadow-3xs flex items-center gap-1 text-[11px] font-bold"
+                    className="his-btn his-btn-teal text-[11px] px-3 py-1.5 cursor-pointer flex items-center gap-1"
                     title="Tải tệp tin về máy"
                   >
                     <Download className="w-4 h-4" />
@@ -1772,7 +1772,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                   <button
                     type="button"
                     onClick={() => alert(`Mô phỏng: Đang tải tệp tin an toàn: ${previewFile.name}`)}
-                    className="p-2 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/50 cursor-pointer transition-colors shadow-3xs flex items-center gap-1 text-[11px] font-bold"
+                    className="his-btn his-btn-teal text-[11px] px-3 py-1.5 cursor-pointer flex items-center gap-1"
                     title="Tải tệp tin về máy"
                   >
                     <Download className="w-4 h-4" />
@@ -1782,7 +1782,7 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                 <button
                   type="button"
                   onClick={() => setPreviewFile(null)}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer border border-slate-200/50 transition-colors shadow-3xs flex items-center justify-center shrink-0"
+                  className="p-1.5 rounded bg-[#253B5E] hover:bg-[#334155] text-[#CBD5E1] hover:text-white cursor-pointer border border-[#334155] transition-colors flex items-center justify-center shrink-0"
                   title="Đóng cửa sổ"
                 >
                   <X className="w-4 h-4" />
@@ -1791,28 +1791,28 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             </div>
 
             {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-slate-100/50 flex flex-col">
+            <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-[#F4F7FB] flex flex-col">
               {/* IMAGE PREVIEW */}
               {previewFile.type === 'image' && (
                 <div className="flex-1 flex flex-col items-center justify-center gap-3">
-                  <div className="bg-white p-3 rounded-2xl border border-slate-200/70 shadow-sm max-h-[50vh] flex items-center justify-center overflow-hidden">
+                  <div className="bg-white p-3 rounded-lg border border-[#DCE4EE] shadow-xs max-h-[50vh] flex items-center justify-center overflow-hidden">
                     {previewFile.dataUrl ? (
                       <img 
                         src={previewFile.dataUrl} 
                         alt={previewFile.name} 
-                        className="max-w-full max-h-[46vh] object-contain rounded-lg shadow-4xs"
+                        className="max-w-full max-h-[46vh] object-contain rounded"
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <div className="text-center p-12 text-slate-400">
-                        <ImageIcon className="w-16 h-16 mx-auto mb-2 opacity-30 animate-pulse" />
+                      <div className="text-center p-12 text-[#94A3B8]">
+                        <ImageIcon className="w-16 h-16 mx-auto mb-2 opacity-40" />
                         <p className="text-xs">Không có dữ liệu hình ảnh thực tế</p>
                       </div>
                     )}
                   </div>
                   <div className="text-center">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-[10px] font-mono shadow-3xs">
-                      <Shield className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-[#172B4D] text-white text-[10px] font-mono">
+                      <Shield className="w-3.5 h-3.5 text-[#34D399]" />
                       An toàn tuyệt đối • File ảnh PNG/JPG đã giải mã
                     </span>
                   </div>
@@ -1821,34 +1821,34 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               {/* PDF PREVIEW: Highly authentic clinical report rendering */}
               {previewFile.type === 'pdf' && (
-                <div className="flex-1 bg-white border border-slate-200 shadow-sm rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto w-full font-sans text-slate-800 leading-relaxed relative flex flex-col justify-between">
+                <div className="flex-1 bg-white border border-[#DCE4EE] shadow-xs rounded-lg p-6 sm:p-8 max-w-2xl mx-auto w-full font-sans text-[#1E293B] leading-relaxed relative flex flex-col justify-between">
                   {/* Digital Signature Emblem overlay */}
                   <div className="absolute top-12 right-12 opacity-10 pointer-events-none select-none">
-                    <Shield className="w-40 h-40 text-emerald-800" />
+                    <Shield className="w-40 h-40 text-[#065F46]" />
                   </div>
 
                   <div>
                     {/* Medical Header */}
-                    <div className="flex justify-between items-start border-b border-dashed border-slate-200 pb-4 mb-6">
+                    <div className="flex justify-between items-start border-b border-dashed border-[#CBD5E1] pb-4 mb-6">
                       <div className="text-left">
-                        <h4 className="text-[11px] font-black text-slate-900 uppercase tracking-wide">SỞ Y TẾ BẮC GIANG</h4>
-                        <h5 className="text-[10px] font-extrabold text-slate-700 uppercase mt-0.5">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG</h5>
-                        <p className="text-[8.5px] text-slate-400 mt-1">Đ/c: Số 250 Lê Lợi, TP Bắc Giang</p>
+                        <h4 className="text-[11px] font-black text-[#0F172A] uppercase tracking-wide">SỞ Y TẾ BẮC GIANG</h4>
+                        <h5 className="text-[10px] font-extrabold text-[#334155] uppercase mt-0.5">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG</h5>
+                        <p className="text-[8.5px] text-[#64748B] mt-1">Đ/c: Số 250 Lê Lợi, TP Bắc Giang</p>
                       </div>
                       <div className="text-right">
-                        <span className="inline-block px-2.5 py-1 rounded bg-slate-100 text-[9px] font-bold text-slate-700 border border-slate-200">
+                        <span className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] text-[9px] font-bold text-[#334155] border border-[#DCE4EE]">
                           MÃ LƯU TRỮ: {previewFile.name.toUpperCase().replace('.PDF', '')}
                         </span>
-                        <p className="text-[8.5px] font-mono text-slate-400 mt-1">Hệ thống: e-Hospital v3.8</p>
+                        <p className="text-[8.5px] font-mono text-[#64748B] mt-1">Hệ thống: e-Hospital</p>
                       </div>
                     </div>
 
                     {/* Report Title */}
                     <div className="text-center my-6">
-                      <h2 className="text-sm font-black text-slate-950 uppercase tracking-widest">
+                      <h2 className="text-sm font-black text-[#0F172A] uppercase tracking-widest">
                         {previewFile.name.includes('BC_Truc') ? 'BÁO CÁO GIAO BAN TRỰC HÀNH CHÍNH' : 'PHIẾU PHÊ DUYỆT TĂNG CƯỜNG NHÂN SỰ'}
                       </h2>
-                      <p className="text-[10px] text-slate-500 font-bold mt-1 uppercase">
+                      <p className="text-[10px] text-[#64748B] font-bold mt-1 uppercase">
                         Sổ theo dõi trực tuyến • Phòng Điều dưỡng trưởng
                       </p>
                     </div>
@@ -1856,60 +1856,60 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                     {/* Report Content Details depending on File Name */}
                     {previewFile.name.includes('BC_Truc') ? (
                       <div className="space-y-4 text-xs">
-                        <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-xl border border-slate-150">
+                        <div className="grid grid-cols-2 gap-4 bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EE]">
                           <div>
-                            <p className="text-slate-500 font-bold text-[9.5px]">Ca trực hành chính:</p>
-                            <p className="font-extrabold text-slate-800">Trực ngày nghỉ / Lễ chuyên môn</p>
+                            <p className="text-[#64748B] font-bold text-[9.5px]">Ca trực hành chính:</p>
+                            <p className="font-extrabold text-[#0F172A]">Trực ngày nghỉ / Lễ chuyên môn</p>
                           </div>
                           <div>
-                            <p className="text-slate-500 font-bold text-[9.5px]">Điều dưỡng trưởng ca trực:</p>
-                            <p className="font-extrabold text-slate-800">Phạm Thị Cánh</p>
+                            <p className="text-[#64748B] font-bold text-[9.5px]">Điều dưỡng trưởng ca trực:</p>
+                            <p className="font-extrabold text-[#0F172A]">Phạm Thị Cánh</p>
                           </div>
                         </div>
 
                         <div>
-                          <h4 className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-                            I. Tình hình nhân lực & Hoạt động lâm sàng
+                          <h4 className="font-extrabold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#172B4D]" />
+                            I. Tình hình nhân lực &amp; Hoạt động lâm sàng
                           </h4>
-                          <p className="text-slate-600 pl-2.5">
+                          <p className="text-[#475569] pl-2.5">
                             Quân số trực đầy đủ, đúng giờ quy định. Toàn ca trực thực hiện nghiêm chỉnh quy chế chuyên môn, quy trình kỹ thuật điều dưỡng và giao tiếp ứng xử văn minh.
                           </p>
                         </div>
 
                         <div>
-                          <h4 className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />
+                          <h4 className="font-extrabold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#172B4D]" />
                             II. Chỉ số bệnh nhân trong ca
                           </h4>
                           <div className="overflow-x-auto pl-2.5 mt-1">
-                            <table className="w-full text-[10.5px] text-slate-700 border-collapse border border-slate-200">
+                            <table className="w-full text-[10.5px] text-[#334155] border-collapse border border-[#CBD5E1]">
                               <thead>
-                                <tr className="bg-slate-50">
-                                  <th className="border border-slate-200 p-1 text-left font-extrabold">Khoa lâm sàng</th>
-                                  <th className="border border-slate-200 p-1 text-center font-extrabold">Số BN Hiện diện</th>
-                                  <th className="border border-slate-200 p-1 text-center font-extrabold">Bệnh nặng cấp C1</th>
-                                  <th className="border border-slate-200 p-1 text-center font-extrabold">Trực đặc biệt</th>
+                                <tr className="bg-[#F8FAFC]">
+                                  <th className="border border-[#CBD5E1] p-1 text-left font-extrabold">Khoa lâm sàng</th>
+                                  <th className="border border-[#CBD5E1] p-1 text-center font-extrabold">Số BN Hiện diện</th>
+                                  <th className="border border-[#CBD5E1] p-1 text-center font-extrabold">Bệnh nặng cấp C1</th>
+                                  <th className="border border-[#CBD5E1] p-1 text-center font-extrabold">Trực đặc biệt</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 <tr>
-                                  <td className="border border-slate-200 p-1">Khoa Nội - Nhi</td>
-                                  <td className="border border-slate-200 p-1 text-center">45</td>
-                                  <td className="border border-slate-200 p-1 text-center font-bold text-red-600">03</td>
-                                  <td className="border border-slate-200 p-1 text-center">02</td>
+                                  <td className="border border-[#CBD5E1] p-1">Khoa Nội - Nhi</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">45</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center font-bold text-[#DC2626] tabular-nums">03</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">02</td>
                                 </tr>
                                 <tr>
-                                  <td className="border border-slate-200 p-1">Khoa Ngoại</td>
-                                  <td className="border border-slate-200 p-1 text-center">32</td>
-                                  <td className="border border-slate-200 p-1 text-center font-bold text-red-600">02</td>
-                                  <td className="border border-slate-200 p-1 text-center">01</td>
+                                  <td className="border border-[#CBD5E1] p-1">Khoa Ngoại</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">32</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center font-bold text-[#DC2626] tabular-nums">02</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">01</td>
                                 </tr>
                                 <tr>
-                                  <td className="border border-slate-200 p-1">Y học cổ truyền</td>
-                                  <td className="border border-slate-200 p-1 text-center">28</td>
-                                  <td className="border border-slate-200 p-1 text-center">00</td>
-                                  <td className="border border-slate-200 p-1 text-center">00</td>
+                                  <td className="border border-[#CBD5E1] p-1">Y học cổ truyền</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">28</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">00</td>
+                                  <td className="border border-[#CBD5E1] p-1 text-center tabular-nums">00</td>
                                 </tr>
                               </tbody>
                             </table>
@@ -1917,79 +1917,79 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                         </div>
 
                         <div>
-                          <h4 className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-                            III. Sự cố phát sinh & Hướng giải quyết
+                          <h4 className="font-extrabold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#172B4D]" />
+                            III. Sự cố phát sinh &amp; Hướng giải quyết
                           </h4>
-                          <p className="text-slate-600 pl-2.5">
+                          <p className="text-[#475569] pl-2.5">
                             • Có 01 ca cấp cứu nặng chuyển khoa Nội từ Khoa Cấp cứu lúc 03h15. Đã bố trí tăng cường kíp trực chăm sóc tích cực, BN hiện ổn định.
                           </p>
-                          <p className="text-slate-600 pl-2.5 mt-1">
+                          <p className="text-[#475569] pl-2.5 mt-1">
                             • Vật tư y tế dự phòng đầy đủ, không ghi nhận trục trặc trang thiết bị y khoa.
                           </p>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-4 text-xs">
-                        <div className="grid grid-cols-2 gap-4 bg-slate-50 p-3 rounded-xl border border-slate-150">
+                        <div className="grid grid-cols-2 gap-4 bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EE]">
                           <div>
-                            <p className="text-slate-500 font-bold text-[9.5px]">Khoa đề xuất nhân lực:</p>
-                            <p className="font-extrabold text-slate-800">Khoa Ngoại Chấn Thương</p>
+                            <p className="text-[#64748B] font-bold text-[9.5px]">Khoa đề xuất nhân lực:</p>
+                            <p className="font-extrabold text-[#0F172A]">Khoa Ngoại Chấn Thương</p>
                           </div>
                           <div>
-                            <p className="text-slate-500 font-bold text-[9.5px]">Thời gian tăng cường dự kiến:</p>
-                            <p className="font-extrabold text-slate-800">Trực đêm 05/07/2026 - 12/07/2026</p>
+                            <p className="text-[#64748B] font-bold text-[9.5px]">Thời gian tăng cường dự kiến:</p>
+                            <p className="font-extrabold text-[#0F172A]">Trực đêm 05/07/2026 - 12/07/2026</p>
                           </div>
                         </div>
 
                         <div>
-                          <h4 className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />
+                          <h4 className="font-extrabold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#172B4D]" />
                             1. Lý do xin tăng cường quân số trực
                           </h4>
-                          <p className="text-slate-600 pl-2.5">
+                          <p className="text-[#475569] pl-2.5">
                             Số lượng bệnh nhân phẫu thuật chương trình tăng đột biến trong tuần (tăng 45% so với tuần trước). Đồng thời, khoa tiếp nhận nhiều ca cấp cứu chấn thương từ tuyến dưới chuyển lên vào đêm khuya, gây quá tải cục bộ cho kíp trực chính quy.
                           </p>
                         </div>
 
                         <div>
-                          <h4 className="font-extrabold text-slate-900 mb-1 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-900" />
+                          <h4 className="font-extrabold text-[#0F172A] mb-1 flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#172B4D]" />
                             2. Kế hoạch điều động lâm sàng chi tiết
                           </h4>
-                          <p className="text-slate-600 pl-2.5">
+                          <p className="text-[#475569] pl-2.5">
                             • Điều động tăng cường thêm 01 Điều dưỡng trung cấp lâm sàng từ khoa Liên chuyên khoa sang Khoa Ngoại mỗi đêm.
                           </p>
-                          <p className="text-slate-600 pl-2.5 mt-1">
+                          <p className="text-[#475569] pl-2.5 mt-1">
                             • Bố trí trực dự phòng tại nhà 01 Điều dưỡng đại học để sẵn sàng điều động khi có báo cáo khẩn cấp từ Trưởng kíp trực ngoại.
                           </p>
                         </div>
 
-                        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-[11px] font-semibold">
-                          📣 Ý kiến Trưởng phòng Điều dưỡng: Đề xuất hoàn toàn phù hợp chuyên môn. Đã phê duyệt ký số điện tử điều động từ kíp trực luân phiên. Đề nghị khoa Ngoại tiếp nhận và bàn giao chỉ tiêu cụ thể đầu ca trực.
+                        <div className="p-3 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg text-[#92400E] text-[11px] font-semibold">
+                          <strong>Ý kiến Trưởng phòng Điều dưỡng:</strong> Đề xuất hoàn toàn phù hợp chuyên môn. Đã phê duyệt ký số điện tử điều động từ kíp trực luân phiên. Đề nghị khoa Ngoại tiếp nhận và bàn giao chỉ tiêu cụ thể đầu ca trực.
                         </div>
                       </div>
                     )}
                   </div>
 
                   {/* Signatures */}
-                  <div className="flex justify-between items-end border-t border-dashed border-slate-200 pt-6 mt-8">
+                  <div className="flex justify-between items-end border-t border-dashed border-[#CBD5E1] pt-6 mt-8">
                     <div className="text-center w-1/3">
-                      <p className="text-[10px] text-slate-500">Người lập báo cáo</p>
-                      <p className="text-[10.5px] font-black text-slate-800 mt-8">ĐD Trưởng Khoa</p>
-                      <span className="text-[8px] bg-emerald-50 text-emerald-800 px-1 border border-emerald-300 rounded font-bold mt-1 inline-block">ĐÃ KÝ SỐ</span>
+                      <p className="text-[10px] text-[#64748B]">Người lập báo cáo</p>
+                      <p className="text-[10.5px] font-black text-[#0F172A] mt-8">ĐD Trưởng Khoa</p>
+                      <span className="his-badge-success text-[8px] px-1.5 py-0.5 rounded font-bold mt-1 inline-block">ĐÃ KÝ SỐ</span>
                     </div>
                     <div className="text-center w-1/3">
-                      <p className="text-[9px] text-slate-400 font-mono italic">Bảo mật nội bộ</p>
-                      <p className="text-[10px] font-extrabold text-emerald-700 mt-8 flex items-center justify-center gap-1">
+                      <p className="text-[9px] text-[#64748B] font-mono italic">Bảo mật nội bộ</p>
+                      <p className="text-[10px] font-extrabold text-[#16A34A] mt-8 flex items-center justify-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         ĐÃ KIỂM DUYỆT
                       </p>
                     </div>
                     <div className="text-center w-1/3">
-                      <p className="text-[10px] text-slate-500">Phê duyệt kiểm soát</p>
-                      <p className="text-[10.5px] font-black text-slate-800 mt-8">Trưởng Phòng Điều dưỡng</p>
-                      <span className="text-[8px] bg-emerald-50 text-emerald-800 px-1 border border-emerald-300 rounded font-bold mt-1 inline-block">ĐÃ PHÊ DUYỆT</span>
+                      <p className="text-[10px] text-[#64748B]">Phê duyệt kiểm soát</p>
+                      <p className="text-[10.5px] font-black text-[#0F172A] mt-8">Trưởng Phòng Điều dưỡng</p>
+                      <span className="his-badge-success text-[8px] px-1.5 py-0.5 rounded font-bold mt-1 inline-block">ĐÃ PHÊ DUYỆT</span>
                     </div>
                   </div>
                 </div>
@@ -1997,30 +1997,30 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               {/* EXCEL PREVIEW: Live clinical spreadsheet rendering with search and totals */}
               {previewFile.type === 'excel' && (
-                <div className="flex-1 bg-white border border-slate-200 shadow-sm rounded-2xl p-4 md:p-6 max-w-4xl w-full mx-auto flex flex-col overflow-hidden">
+                <div className="flex-1 bg-white border border-[#DCE4EE] shadow-xs rounded-lg p-4 md:p-6 max-w-4xl w-full mx-auto flex flex-col overflow-hidden">
                   
                   {/* Excel Tools Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-2.5 rounded-xl border border-slate-200 mb-4 text-xs font-semibold text-slate-600">
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F8FAFC] p-2.5 rounded-lg border border-[#DCE4EE] mb-4 text-xs font-semibold text-[#475569]">
                     <div className="flex items-center gap-2">
-                      <span className="bg-emerald-600 text-white font-black px-2 py-1 rounded text-[10px] font-mono">XLSX READER</span>
-                      <span className="text-slate-700 font-extrabold">BẢNG TỔNG HỢP KIỂM TRA ĐIỀU DƯỠNG QUÝ II</span>
+                      <span className="bg-[#16A34A] text-white font-black px-2 py-1 rounded text-[10px] font-mono">XLSX READER</span>
+                      <span className="text-[#0F172A] font-extrabold">BẢNG TỔNG HỢP KIỂM TRA ĐIỀU DƯỠNG QUÝ II</span>
                     </div>
-                    <div className="text-[10px] font-mono text-slate-400 bg-white border border-slate-150 px-2.5 py-1 rounded-lg">
+                    <div className="text-[10px] font-mono text-[#64748B] bg-white border border-[#DCE4EE] px-2.5 py-1 rounded">
                       Số lượng hàng: 6 hàng • Đã tự động tính tổng
                     </div>
                   </div>
 
                   {/* Spreadsheet table */}
-                  <div className="flex-1 overflow-auto border border-slate-200 rounded-xl">
-                    <table className="w-full text-xs text-left text-slate-700 border-collapse">
+                  <div className="flex-1 overflow-auto border border-[#CBD5E1] rounded-lg">
+                    <table className="w-full text-xs text-left text-[#334155] border-collapse">
                       <thead>
-                        <tr className="bg-slate-100 text-slate-600 font-bold border-b border-slate-200 text-[10.5px] uppercase font-mono">
-                          <th className="p-2.5 border-r border-slate-200 text-center w-10 bg-slate-150"></th>
-                          <th className="p-2.5 border-r border-slate-200 min-w-[240px]">A - Chỉ số kiểm tra chất lượng</th>
-                          <th className="p-2.5 border-r border-slate-200 text-center">B - Chỉ tiêu</th>
-                          <th className="p-2.5 border-r border-slate-200 text-center">C - Khoa Nội</th>
-                          <th className="p-2.5 border-r border-slate-200 text-center">D - Khoa Ngoại</th>
-                          <th className="p-2.5 border-r border-slate-200 text-center">E - Khoa Sản</th>
+                        <tr className="bg-[#F1F5F9] text-[#475569] font-bold border-b border-[#CBD5E1] text-[10.5px] uppercase font-mono">
+                          <th className="p-2.5 border-r border-[#CBD5E1] text-center w-10 bg-[#E2E8F0]"></th>
+                          <th className="p-2.5 border-r border-[#CBD5E1] min-w-[240px]">A - Chỉ số kiểm tra chất lượng</th>
+                          <th className="p-2.5 border-r border-[#CBD5E1] text-center">B - Chỉ tiêu</th>
+                          <th className="p-2.5 border-r border-[#CBD5E1] text-center">C - Khoa Nội</th>
+                          <th className="p-2.5 border-r border-[#CBD5E1] text-center">D - Khoa Ngoại</th>
+                          <th className="p-2.5 border-r border-[#CBD5E1] text-center">E - Khoa Sản</th>
                           <th className="p-2.5 text-center">F - Tỷ lệ đạt (%)</th>
                         </tr>
                       </thead>
@@ -2033,36 +2033,36 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           { id: 5, name: 'Thực hiện đúng quy tắc vô khuẩn buồng bệnh', target: '100%', n: '100%', ng: '98%', s: '100%', rate: '99.3%' },
                           { id: 6, name: 'Chữ ký số hồ sơ bệnh án hoàn thành đúng giờ', target: '95%', n: '96%', ng: '90%', s: '94%', rate: '93.3%' }
                         ].map((row, index) => (
-                          <tr key={row.id} className="border-b border-slate-150 hover:bg-slate-50/50 transition-colors">
-                            <td className="p-2.5 border-r border-slate-200 text-center font-mono font-bold text-slate-400 bg-slate-50/60">{index + 1}</td>
-                            <td className="p-2.5 border-r border-slate-200 font-bold text-slate-800">{row.name}</td>
-                            <td className="p-2.5 border-r border-slate-200 text-center font-semibold font-mono text-slate-600">{row.target}</td>
-                            <td className="p-2.5 border-r border-slate-200 text-center font-bold font-mono text-blue-600">{row.n}</td>
-                            <td className="p-2.5 border-r border-slate-200 text-center font-bold font-mono text-purple-600">{row.ng}</td>
-                            <td className="p-2.5 border-r border-slate-200 text-center font-bold font-mono text-indigo-600">{row.s}</td>
-                            <td className="p-2.5 text-center font-black font-mono text-emerald-700 bg-emerald-50/30">{row.rate}</td>
+                          <tr key={row.id} className="border-b border-[#DCE4EE] hover:bg-[#F8FAFC] transition-colors">
+                            <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono font-bold text-[#64748B] bg-[#F8FAFC] tabular-nums">{index + 1}</td>
+                            <td className="p-2.5 border-r border-[#DCE4EE] font-bold text-[#0F172A]">{row.name}</td>
+                            <td className="p-2.5 border-r border-[#DCE4EE] text-center font-semibold font-mono text-[#475569] tabular-nums">{row.target}</td>
+                            <td className="p-2.5 border-r border-[#DCE4EE] text-center font-bold font-mono text-[#1677FF] tabular-nums">{row.n}</td>
+                            <td className="p-2.5 border-r border-[#DCE4EE] text-center font-bold font-mono text-[#7C3AED] tabular-nums">{row.ng}</td>
+                            <td className="p-2.5 border-r border-[#DCE4EE] text-center font-bold font-mono text-[#4F46E5] tabular-nums">{row.s}</td>
+                            <td className="p-2.5 text-center font-black font-mono text-[#15803D] bg-[#ECFDF5] tabular-nums">{row.rate}</td>
                           </tr>
                         ))}
                         {/* Summary / Total row */}
-                        <tr className="bg-slate-50 font-black border-t-2 border-slate-300">
-                          <td className="p-2.5 border-r border-slate-200 text-center font-mono text-slate-400 bg-slate-100">∑</td>
-                          <td className="p-2.5 border-r border-slate-200 text-slate-900 font-extrabold text-[11px] uppercase">CHỈ SỐ TRUNG BÌNH TOÀN VIỆN</td>
-                          <td className="p-2.5 border-r border-slate-200 text-center font-mono text-slate-700">96.6%</td>
-                          <td className="p-2.5 border-r border-slate-200 text-center font-mono text-emerald-700 bg-emerald-50/30">98.0%</td>
-                          <td className="p-2.5 border-r border-slate-200 text-center font-mono text-emerald-700 bg-emerald-50/30">95.1%</td>
-                          <td className="p-2.5 border-r border-slate-200 text-center font-mono text-emerald-700 bg-emerald-50/30">96.0%</td>
-                          <td className="p-2.5 text-center font-extrabold text-[12px] text-emerald-800 bg-emerald-100/40">96.5%</td>
+                        <tr className="bg-[#F8FAFC] font-black border-t-2 border-[#CBD5E1]">
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono text-[#64748B] bg-[#F1F5F9]">∑</td>
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-[#0F172A] font-extrabold text-[11px] uppercase">CHỈ SỐ TRUNG BÌNH TOÀN VIỆN</td>
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono text-[#334155] tabular-nums">96.6%</td>
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono text-[#15803D] bg-[#ECFDF5] tabular-nums">98.0%</td>
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono text-[#15803D] bg-[#ECFDF5] tabular-nums">95.1%</td>
+                          <td className="p-2.5 border-r border-[#DCE4EE] text-center font-mono text-[#15803D] bg-[#ECFDF5] tabular-nums">96.0%</td>
+                          <td className="p-2.5 text-center font-extrabold text-[12px] text-[#065F46] bg-[#D1FAE5] tabular-nums">96.5%</td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
 
                   {/* Summary eval */}
-                  <div className="mt-4 p-3.5 bg-emerald-50/55 border border-emerald-200 rounded-xl flex items-start gap-2.5">
-                    <Shield className="w-4 h-4 text-emerald-700 mt-0.5 shrink-0" />
+                  <div className="mt-4 p-3.5 bg-[#ECFDF5] border border-[#BBF7D0] rounded-lg flex items-start gap-2.5">
+                    <Shield className="w-4 h-4 text-[#16A34A] mt-0.5 shrink-0" />
                     <div>
-                      <p className="font-extrabold text-xs text-emerald-900">ĐÁNH GIÁ CHẤT LƯỢNG KỲ BÁO CÁO</p>
-                      <p className="text-[11px] text-emerald-700 mt-0.5 font-medium">
+                      <p className="font-extrabold text-xs text-[#065F46]">ĐÁNH GIÁ CHẤT LƯỢNG KỲ BÁO CÁO</p>
+                      <p className="text-[11px] text-[#047857] mt-0.5 font-medium">
                         Điểm trung bình toàn viện đạt <strong>96.5%</strong>, đạt mức chỉ tiêu xuất sắc loại A. Điểm số cao nhất thuộc về chỉ số quản lý vật tư y tế và bàn giao ca hành chính lâm sàng. Đề xuất Trưởng phòng Điều dưỡng ký duyệt áp dụng biểu mẫu kiểm tra số hóa này cho Quý III/2026.
                       </p>
                     </div>
@@ -2072,23 +2072,23 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
               {/* WORD / OTHER DOCUMENT PREVIEW */}
               {previewFile.type !== 'image' && previewFile.type !== 'pdf' && previewFile.type !== 'excel' && (
-                <div className="flex-1 bg-white border border-slate-200 shadow-sm rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto w-full flex flex-col justify-between">
+                <div className="flex-1 bg-white border border-[#DCE4EE] shadow-xs rounded-lg p-6 sm:p-8 max-w-2xl mx-auto w-full flex flex-col justify-between">
                   <div>
-                    <div className="border-b border-slate-100 pb-3 mb-4">
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 font-mono">Dữ liệu tài liệu</span>
-                      <h3 className="font-black text-slate-900 text-sm mt-0.5">{previewFile.name}</h3>
+                    <div className="border-b border-[#E2E8F0] pb-3 mb-4">
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-[#64748B] font-mono">Dữ liệu tài liệu</span>
+                      <h3 className="font-black text-[#0F172A] text-sm mt-0.5">{previewFile.name}</h3>
                     </div>
                     
-                    <div className="py-6 text-center text-slate-400">
-                      <File className="w-16 h-16 mx-auto text-slate-300 mb-2" />
-                      <p className="text-xs font-bold text-slate-600">Định dạng văn bản thông dụng</p>
-                      <p className="text-[10px] text-slate-400 mt-1 max-w-md mx-auto">
+                    <div className="py-6 text-center text-[#64748B]">
+                      <File className="w-16 h-16 mx-auto text-[#CBD5E1] mb-2" />
+                      <p className="text-xs font-bold text-[#334155]">Định dạng văn bản thông dụng</p>
+                      <p className="text-[10px] text-[#64748B] mt-1 max-w-md mx-auto">
                         Tệp tài liệu an toàn đã mã hóa trên hệ thống Bệnh viện Sông Thương. Vui lòng bấm nút "Tải về máy" bên dưới để đọc toàn bộ nội dung chi tiết.
                       </p>
                     </div>
                   </div>
 
-                  <div className="border-t border-slate-100 pt-4 mt-6 text-center">
+                  <div className="border-t border-[#E2E8F0] pt-4 mt-6 text-center">
                     {previewFile.dataUrl ? (
                       <button
                         type="button"
@@ -2100,13 +2100,13 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
                           link.click();
                           document.body.removeChild(link);
                         }}
-                        className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                        className="his-btn his-btn-primary text-xs px-5 py-2.5 cursor-pointer inline-flex items-center gap-1.5"
                       >
                         <Download className="w-4 h-4" />
                         <span>Tải tệp tin tức thì ({previewFile.size})</span>
                       </button>
                     ) : (
-                      <span className="text-[10px] text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 font-semibold">
+                      <span className="his-badge-warning text-[10px] px-3 py-1 rounded font-semibold">
                         Đây là tệp tin mô phỏng của hệ thống
                       </span>
                     )}
@@ -2116,15 +2116,15 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
             </div>
 
             {/* Modal Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-              <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
-                <Shield className="w-4 h-4 text-emerald-600" />
+            <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#DCE4EE] flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <span className="text-[10px] text-[#64748B] font-medium flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-[#16A34A]" />
                 <span>Mã hóa AES-256 an toàn • Chỉ lưu trữ nội bộ bệnh viện</span>
               </span>
               <button
                 type="button"
                 onClick={() => setPreviewFile(null)}
-                className="bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs px-4 py-2 rounded-xl cursor-pointer transition-all shadow-3xs"
+                className="his-btn his-btn-primary text-xs px-4 py-2 cursor-pointer"
               >
                 Đóng xem trước
               </button>
@@ -2136,37 +2136,35 @@ export default function CommunicationCenter({ currentUser, staffList }: Communic
 
       {/* BEAUTIFUL CUSTOM STATE-BASED CONFIRMATION MODAL */}
       {confirmModal?.isOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white border border-slate-200 w-full max-w-md rounded-3xl overflow-hidden shadow-2xl p-6 animate-scaleIn">
-            <div className="flex items-start gap-3">
-              <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl shrink-0">
-                <ShieldAlert className="w-5 h-5 animate-pulse" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-extrabold text-slate-950 text-sm">
-                  {confirmModal.title}
-                </h3>
-                <p className="text-[11px] text-slate-500 mt-2 leading-relaxed font-medium">
-                  {confirmModal.message}
-                </p>
-              </div>
+        <div className="his-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="his-modal-panel w-full max-w-md overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#F87171] shrink-0" />
+              <h3 className="font-extrabold text-xs uppercase tracking-wider">
+                {confirmModal.title}
+              </h3>
             </div>
-            
-            <div className="flex items-center justify-end gap-2.5 mt-5">
-              <button
-                type="button"
-                onClick={() => setConfirmModal(null)}
-                className="px-4 py-2 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition-all cursor-pointer"
-              >
-                Hủy bỏ
-              </button>
-              <button
-                type="button"
-                onClick={confirmModal.onConfirm}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-black rounded-xl transition-all cursor-pointer shadow-3xs"
-              >
-                Xác nhận xóa
-              </button>
+            <div className="p-5">
+              <p className="text-xs text-[#475569] leading-relaxed font-medium">
+                {confirmModal.message}
+              </p>
+              
+              <div className="flex items-center justify-end gap-2.5 mt-5 pt-3 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setConfirmModal(null)}
+                  className="his-btn his-btn-secondary px-4 py-2 text-xs cursor-pointer"
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmModal.onConfirm}
+                  className="his-btn his-btn-danger px-4 py-2 text-xs cursor-pointer"
+                >
+                  Xác nhận xóa
+                </button>
+              </div>
             </div>
           </div>
         </div>

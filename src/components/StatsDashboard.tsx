@@ -1064,21 +1064,21 @@ export default function StatsDashboard({
       `}</style>
 
       {/* Top Filter and Month selection Bar */}
-      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-wrap items-center justify-between gap-4 no-print">
+      <div className="his-card p-4 flex flex-wrap items-center justify-between gap-4 no-print">
         <div className="flex items-center gap-3">
-          <Calendar className="w-5 h-5 text-blue-600 shrink-0" />
-          <h2 className="text-xs font-bold text-gray-700 uppercase tracking-wider hidden sm:inline">Lọc theo tháng thống kê:</h2>
+          <Calendar className="w-5 h-5 text-[#1677FF] shrink-0" />
+          <h2 className="text-xs font-bold text-[#172B4D] uppercase tracking-wider hidden sm:inline">Lọc theo tháng thống kê:</h2>
           <MonthSelector selectedMonth={selectedMonth} onChangeMonth={onChangeMonth} />
         </div>
         
         {/* Unified Department filter */}
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-gray-550 uppercase tracking-wider">Khoa phòng:</span>
+            <span className="text-xs font-bold text-[#475569] uppercase tracking-wider">Khoa phòng:</span>
             <select
               value={selectedDeptFilter}
               onChange={(e) => setSelectedDeptFilter(e.target.value as any)}
-              className="border border-slate-200 bg-slate-50 text-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer outline-none focus:border-blue-500"
+              className="his-select px-3 py-1.5 text-xs font-semibold cursor-pointer"
             >
               <option value="All">Tất cả khoa phòng</option>
               {Object.keys(staffList).map((dept) => (
@@ -1090,14 +1090,14 @@ export default function StatsDashboard({
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex justify-between items-center border-b border-gray-200 pb-1 no-print">
-        <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1">
+      <div className="flex flex-wrap justify-between items-center gap-3 border-b border-[#DCE4EE] pb-2 no-print">
+        <div className="bg-white border border-[#DCE4EE] p-1 rounded-lg flex flex-wrap items-center gap-1">
           <button
             onClick={() => setDashboardTab('VISUAL')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               dashboardTab === 'VISUAL'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-[#172B4D] text-white'
+                : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F4F7FB]'
             }`}
           >
             <TrendingUp className="w-4 h-4" />
@@ -1105,10 +1105,10 @@ export default function StatsDashboard({
           </button>
           <button
             onClick={() => setDashboardTab('ANALYTICS')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               dashboardTab === 'ANALYTICS'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-[#172B4D] text-white'
+                : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F4F7FB]'
             }`}
           >
             <Activity className="w-4 h-4" />
@@ -1116,10 +1116,10 @@ export default function StatsDashboard({
           </button>
           <button
             onClick={() => setDashboardTab('REPORT')}
-            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-md transition-colors cursor-pointer ${
               dashboardTab === 'REPORT'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-gray-500 hover:text-gray-900'
+                ? 'bg-[#172B4D] text-white'
+                : 'text-[#475569] hover:text-[#172B4D] hover:bg-[#F4F7FB]'
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -1128,19 +1128,19 @@ export default function StatsDashboard({
         </div>
 
         {dashboardTab === 'REPORT' && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handlePrintReport}
-              className="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
+              className="his-btn his-btn-secondary text-xs px-3 py-1.5"
             >
-              <Printer className="w-3.5 h-3.5" />
+              <Printer className="w-3.5 h-3.5 text-[#1677FF]" />
               <span>In Báo Cáo</span>
             </button>
             {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' || currentRole === 'CHIEF_NURSE') && (
               <>
                 <button
                   onClick={() => exportToExcel(departmentSchedules, staffList, selectedMonth)}
-                  className="flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+                  className="his-btn his-btn-success text-xs px-3 py-1.5"
                   title="Tải về file Excel"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -1148,7 +1148,7 @@ export default function StatsDashboard({
                 </button>
                 <button
                   onClick={() => setShowWordReportModal(true)}
-                  className="flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs px-3 py-1.5 rounded-lg border border-blue-200 transition-colors cursor-pointer"
+                  className="his-btn his-btn-primary text-xs px-3 py-1.5"
                   title="Tùy chỉnh nội dung và tạo báo cáo Word (.docx)"
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -1163,53 +1163,53 @@ export default function StatsDashboard({
       {dashboardTab === 'VISUAL' ? (
         <>
           {/* Primary KPI Indicator Bento Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print tabular-nums">
             
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs flex items-center gap-4">
-              <div className="bg-blue-50 text-blue-600 p-3 rounded-lg">
+            <div className="his-card p-5 flex items-center gap-4">
+              <div className="bg-[#EFF6FF] text-[#1677FF] border border-[#BFDBFE] p-3 rounded-lg shrink-0">
                 <Users className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Tổng điều dưỡng viên</span>
-                <h4 className="text-2xl font-black text-gray-900 leading-tight">{totalStaffCount} <span className="text-xs text-gray-400 font-medium">Nhân sự</span></h4>
-                <p className="text-xs text-blue-750 font-bold flex items-center gap-1.5 mt-0.5">
+                <span className="text-[11px] uppercase font-bold text-[#64748B] tracking-wider">Tổng điều dưỡng viên</span>
+                <h4 className="text-2xl font-bold text-[#172B4D] leading-tight">{totalStaffCount} <span className="text-xs text-[#64748B] font-medium">Nhân sự</span></h4>
+                <p className="text-xs text-[#1D4ED8] font-semibold flex items-center gap-1.5 mt-0.5">
                   <span>Có {chiefNursesCount} điều dưỡng trưởng</span>
                 </p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs flex items-center gap-4">
-              <div className="bg-emerald-50 text-emerald-600 p-3 rounded-lg">
+            <div className="his-card p-5 flex items-center gap-4">
+              <div className="bg-[#ECFDF5] text-[#16A34A] border border-[#BBF7D0] p-3 rounded-lg shrink-0">
                 <TrendingUp className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Tỷ lệ Nhân lực đi làm</span>
-                <h4 className="text-2xl font-black text-gray-900 leading-tight">
+                <span className="text-[11px] uppercase font-bold text-[#64748B] tracking-wider">Tỷ lệ Nhân lực đi làm</span>
+                <h4 className="text-2xl font-bold text-[#172B4D] leading-tight">
                   {activeRatio.toFixed(1)}%
                 </h4>
-                <p className="text-xs text-gray-500 font-medium mt-0.5">~{avgAttendance.toFixed(1)} nhân sự hoạt động hàng ngày</p>
+                <p className="text-xs text-[#64748B] font-medium mt-0.5">~{avgAttendance.toFixed(1)} nhân sự hoạt động hàng ngày</p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs flex items-center gap-4">
-              <div className="bg-pink-50 text-pink-600 p-3 rounded-lg">
+            <div className="his-card p-5 flex items-center gap-4">
+              <div className="bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] p-3 rounded-lg shrink-0">
                 <Clock className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Quỹ Nghỉ phép Lũy Kế</span>
-                <h4 className="text-2xl font-black text-gray-900 leading-tight">{totalPApplied} <span className="text-xs text-gray-400 font-medium">Ngày P</span></h4>
-                <p className="text-xs text-rose-600 font-bold mt-0.5">Và {totalKLApplied} ngày KL (Không lương)</p>
+                <span className="text-[11px] uppercase font-bold text-[#64748B] tracking-wider">Quỹ Nghỉ phép Lũy Kế</span>
+                <h4 className="text-2xl font-bold text-[#172B4D] leading-tight">{totalPApplied} <span className="text-xs text-[#64748B] font-medium">Ngày P</span></h4>
+                <p className="text-xs text-[#B91C1C] font-semibold mt-0.5">Và {totalKLApplied} ngày KL (Không lương)</p>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs flex items-center gap-4">
-              <div className="bg-purple-50 text-purple-600 p-3 rounded-lg">
+            <div className="his-card p-5 flex items-center gap-4">
+              <div className="bg-[#F0FDFA] text-[#00A6A6] border border-[#99F6E4] p-3 rounded-lg shrink-0">
                 <Award className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Chế độ đào tạo & thai sản</span>
-                <h4 className="text-2xl font-black text-gray-900 leading-tight">{totalHApplied + totalTSApplied} <span className="text-xs text-gray-400 font-medium">Lượt nghỉ</span></h4>
-                <p className="text-xs text-purple-750 font-bold mt-0.5">Học tập: {totalHApplied} | Thai sản: {totalTSApplied}</p>
+                <span className="text-[11px] uppercase font-bold text-[#64748B] tracking-wider">Chế độ đào tạo &amp; thai sản</span>
+                <h4 className="text-2xl font-bold text-[#172B4D] leading-tight">{totalHApplied + totalTSApplied} <span className="text-xs text-[#64748B] font-medium">Lượt nghỉ</span></h4>
+                <p className="text-xs text-[#0F766E] font-semibold mt-0.5">Học tập: {totalHApplied} | Thai sản: {totalTSApplied}</p>
               </div>
             </div>
 
@@ -1219,20 +1219,20 @@ export default function StatsDashboard({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
             
             {/* Line Chart: Daily Presence */}
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm lg:col-span-2 flex flex-col justify-between">
+            <div className="his-card p-5 lg:col-span-2 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between border-b border-gray-50 pb-3">
-                  <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide flex items-center gap-2">
-                    <Calendar className="text-blue-500 w-4 h-4" />
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE4EE] pb-3">
+                  <h3 className="text-sm font-bold text-[#172B4D] uppercase tracking-wide flex items-center gap-2">
+                    <Calendar className="text-[#1677FF] w-4 h-4" />
                     Biểu đồ Phủ kín Nhân lực Làm việc ({days.length} Ngày)
                   </h3>
                   
                   {/* Department filtering switcher for stats */}
-                  <div className="flex items-center gap-1.5 bg-gray-100 p-0.5 rounded-lg border border-gray-200">
+                  <div className="flex flex-wrap items-center gap-1 bg-[#F1F5F9] p-1 rounded-lg border border-[#DCE4EE]">
                     <button
                       id="stats-filter-all"
                       onClick={() => setSelectedDeptFilter('All')}
-                      className={`px-2 py-1 text-[10px] font-bold rounded-md ${selectedDeptFilter === 'All' ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-950'}`}
+                      className={`px-2.5 py-1 text-[11px] font-bold rounded cursor-pointer ${selectedDeptFilter === 'All' ? 'bg-white text-[#172B4D] shadow-xs' : 'text-[#64748B] hover:text-[#172B4D]'}`}
                     >
                       Tất cả
                     </button>
@@ -1241,22 +1241,22 @@ export default function StatsDashboard({
                         key={dept}
                         id={`stats-filter-${dept.replace(/\s+/g, '')}`}
                         onClick={() => setSelectedDeptFilter(dept)}
-                        className={`px-2 py-1 text-[10px] font-bold rounded-md ${selectedDeptFilter === dept ? 'bg-white text-gray-900 shadow-xs' : 'text-gray-500 hover:text-gray-950'}`}
+                        className={`px-2.5 py-1 text-[11px] font-bold rounded cursor-pointer ${selectedDeptFilter === dept ? 'bg-white text-[#172B4D] shadow-xs' : 'text-[#64748B] hover:text-[#172B4D]'}`}
                       >
                         {dept.split(' ')[0]}
                       </button>
                     ))}
                   </div>
                 </div>
-                <p className="text-xs text-gray-400 mt-2">Đường biểu diễn dao động quân số hoạt động thực tế (X, X/2, S, C) trong tháng đối chiếu mức tối đa.</p>
+                <p className="text-xs text-[#64748B] mt-2">Đường biểu diễn dao động quân số hoạt động thực tế (X, X/2, S, C) trong tháng đối chiếu mức tối đa.</p>
               </div>
 
-              <div className="w-full mt-4 bg-slate-50/50 p-2 rounded-lg border border-gray-100">
+              <div className="w-full mt-4 bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EE]">
                 <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto overflow-visible">
                   <defs>
                     <linearGradient id="gradient-area" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+                      <stop offset="0%" stopColor="#1677FF" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="#1677FF" stopOpacity="0.0" />
                     </linearGradient>
                   </defs>
 
@@ -1266,8 +1266,8 @@ export default function StatsDashboard({
                     const gridLabel = (i / 4) * totalStaffCount;
                     return (
                       <g key={i}>
-                        <line x1={paddingX} y1={yVal} x2={width - paddingX} y2={yVal} stroke="#e5e7eb" strokeDasharray="3 3" />
-                        <text x={paddingX - 10} y={yVal + 3} className="text-[8px] font-mono fill-gray-400 text-right" textAnchor="end">
+                        <line x1={paddingX} y1={yVal} x2={width - paddingX} y2={yVal} stroke="#CBD5E1" strokeDasharray="3 3" />
+                        <text x={paddingX - 10} y={yVal + 3} className="text-[9px] font-mono fill-[#64748B] text-right" textAnchor="end">
                           {gridLabel.toFixed(0)}
                         </text>
                       </g>
@@ -1278,7 +1278,7 @@ export default function StatsDashboard({
                   <path d={areaD} fill="url(#gradient-area)" />
 
                   {/* Line path */}
-                  <path d={pathD} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" />
+                  <path d={pathD} fill="none" stroke="#1677FF" strokeWidth="2.5" strokeLinecap="round" />
 
                   {/* Circle Data Points */}
                   {linePoints.map((p, i) => {
@@ -1288,8 +1288,8 @@ export default function StatsDashboard({
                         <circle 
                           cx={p.x} 
                           cy={p.y} 
-                          r={sund ? 3.5 : 2} 
-                          fill={sund ? '#ef4444' : '#3b82f6'} 
+                          r={sund ? 3.5 : 2.5} 
+                          fill={sund ? '#DC2626' : '#1677FF'} 
                           stroke="#ffffff" 
                           strokeWidth="1" 
                         />
@@ -1297,7 +1297,7 @@ export default function StatsDashboard({
                         <text 
                           x={p.x} 
                           y={p.y - 8} 
-                          className="text-[8px] font-bold fill-blue-900 opacity-0 group-hover/dot:opacity-100 transition-opacity bg-white"
+                          className="text-[9px] font-bold fill-[#172B4D] opacity-0 group-hover/dot:opacity-100 transition-opacity"
                           textAnchor="middle"
                         >
                           {p.val}
@@ -1308,7 +1308,7 @@ export default function StatsDashboard({
 
                   {/* X Axis Labels */}
                   {linePoints.filter((_, idx) => idx % 3 === 0 || idx === linePoints.length - 1).map((p, idx) => (
-                    <text key={idx} x={p.x} y={height - 2} className="text-[8px] font-mono fill-gray-400" textAnchor="middle">
+                    <text key={idx} x={p.x} y={height - 2} className="text-[9px] font-mono fill-[#64748B]" textAnchor="middle">
                       N{p.date}
                     </text>
                   ))}
@@ -1317,19 +1317,19 @@ export default function StatsDashboard({
             </div>
 
             {/* Donut Chart: Qualification Demographics */}
-            <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm flex flex-col justify-between">
+            <div className="his-card p-5 flex flex-col justify-between">
               <div>
-                <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide flex items-center gap-2 border-b border-gray-50 pb-3">
-                  <Award className="text-purple-500 w-4 h-4" />
-                  Chất lượng & Trình độ Điều dưỡng
+                <h3 className="text-sm font-bold text-[#172B4D] uppercase tracking-wide flex items-center gap-2 border-b border-[#DCE4EE] pb-3">
+                  <Award className="text-[#00A6A6] w-4 h-4" />
+                  Chất lượng &amp; Trình độ Điều dưỡng
                 </h3>
-                <p className="text-xs text-gray-400 mt-2">Bản đồ phân loại nhân lực điều dưỡng toàn viện dựa trên trình độ chuyên môn kỹ thuật.</p>
+                <p className="text-xs text-[#64748B] mt-2">Phân loại nhân lực điều dưỡng toàn viện dựa trên trình độ chuyên môn kỹ thuật.</p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-4 mt-4">
                 <div className="relative w-36 h-36 flex-none">
                   <svg viewBox="0 0 200 200" className="w-full h-full transform -rotate-90">
-                    <circle cx={100} cy={100} r={70} fill="none" stroke="#f3f4f6" strokeWidth="20" />
+                    <circle cx={100} cy={100} r={70} fill="none" stroke="#E2E8F0" strokeWidth="20" />
                     {donutsParts.map((pt, i) => (
                       <path
                         key={i}
@@ -1343,21 +1343,21 @@ export default function StatsDashboard({
                       />
                     ))}
                   </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xl font-black text-gray-800 leading-none">{qualTotal}</span>
-                    <span className="text-[8px] text-gray-400 font-bold uppercase tracking-wider block mt-1">Đội ngũ</span>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center tabular-nums">
+                    <span className="text-xl font-bold text-[#172B4D] leading-none">{qualTotal}</span>
+                    <span className="text-[10px] text-[#64748B] font-bold uppercase tracking-wider block mt-1">Đội ngũ</span>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5 w-full text-[10px]">
+                <div className="flex flex-col gap-2 w-full text-xs tabular-nums">
                   {donutsParts.map((pt, idx) => (
                     <div key={idx} className="flex items-center justify-between font-medium">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full inline-block shrink-0" style={{ backgroundColor: pt.color }} />
-                        <span className="text-gray-600 font-bold">{pt.name}</span>
+                        <span className="text-[#334155] font-bold">{pt.name}</span>
                       </div>
-                      <span className="text-gray-500 font-bold font-mono">
-                        {pt.val} người ({ (pt.pct * 100).toFixed(0) }%)
+                      <span className="text-[#475569] font-semibold font-mono text-[11px]">
+                        {pt.val} người ({(pt.pct * 100).toFixed(0)}%)
                       </span>
                     </div>
                   ))}
@@ -1368,31 +1368,32 @@ export default function StatsDashboard({
           </div>
 
           {/* Critical Alert Warnings Section */}
-          <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-sm no-print">
-            <h3 className="text-sm font-bold text-rose-800 uppercase tracking-wide flex items-center gap-2 border-b border-rose-50 pb-3">
-              <AlertTriangle className="text-rose-500 w-5 h-5 animate-bounce" />
+          <div className="his-card p-5 no-print">
+            <h3 className="text-sm font-bold text-[#991B1B] uppercase tracking-wide flex items-center gap-2 border-b border-[#FECACA] pb-3">
+              <AlertTriangle className="text-[#DC2626] w-5 h-5" />
               Cảnh báo Đảm bảo Nhân lực Làm việc Tối thiểu (Ngưỡng Vận hành An Toàn)
             </h3>
             
             {warnings.length === 0 ? (
-              <div className="p-4 mt-3 bg-emerald-50 text-emerald-800 border border-emerald-100 rounded-lg text-xs font-semibold">
-                ✔ Tất cả các ngày trong tháng đều đảm bảo mức nhân lực tối thiểu làm việc tại khoa phòng! Không có hiện tượng bỏ trống không ai đi làm.
+              <div className="p-4 mt-3 bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] rounded-lg text-xs font-semibold flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />
+                <span>Tất cả các ngày trong tháng đều đảm bảo mức nhân lực tối thiểu làm việc tại khoa phòng! Không có hiện tượng bỏ trống không ai đi làm.</span>
               </div>
             ) : (
               <div className="mt-3 flex flex-col gap-2 max-h-48 overflow-y-auto">
                 {warnings.map((warn, index) => (
                   <div 
                     key={index} 
-                    className="flex items-center justify-between p-2.5 bg-rose-50 border border-rose-100 text-rose-950 font-semibold rounded-lg text-xs hover:bg-rose-100/50 transition-colors"
+                    className="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-[#FEF2F2] border border-[#FECACA] text-[#7F1D1D] font-semibold rounded-lg text-xs"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full bg-rose-200 text-rose-800 text-[10px] font-extrabold font-mono">Cảnh báo</span>
+                      <span className="px-2 py-0.5 rounded bg-[#FECACA] text-[#991B1B] text-[10.5px] font-bold font-mono">Cảnh báo</span>
                       <span>
                         Ngày <strong>{warn.date} ({warn.dayName})</strong>: Khoa <strong>{warn.department}</strong> chỉ có{' '}
-                        <strong className="text-rose-700 underline">{warn.count} điều dưỡng</strong> làm việc.
+                        <strong className="text-[#B91C1C] underline">{warn.count} điều dưỡng</strong> làm việc.
                       </span>
                     </div>
-                    <div className="text-[10px] text-gray-500 italic">
+                    <div className="text-[11px] text-[#64748B] italic">
                       Định mức an toàn cần &gt;= {warn.limit} người đi làm
                     </div>
                   </div>
@@ -1404,18 +1405,18 @@ export default function StatsDashboard({
       ) : dashboardTab === 'ANALYTICS' ? (
         <div className="space-y-6">
           {/* Advanced HR Analytics Panel */}
-          <div className="bg-gradient-to-br from-[#0f172a] to-[#1e293b] p-6 rounded-2xl border border-slate-800 text-white shadow-lg relative overflow-hidden">
+          <div className="bg-[#172B4D] p-6 rounded-lg border border-[#0F213E] text-white relative overflow-hidden">
             <div className="absolute right-0 top-0 opacity-10">
-              <Activity className="w-64 h-64 text-blue-400" />
+              <Activity className="w-64 h-64 text-[#60A5FA]" />
             </div>
             <div className="relative space-y-2 max-w-2xl">
-              <span className="px-2.5 py-1 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-full text-[10px] font-black uppercase tracking-wider">
+              <span className="inline-block px-2.5 py-1 bg-[#0F213E] border border-[#334155] text-[#93C5FD] rounded text-[11px] font-bold uppercase tracking-wider">
                 Advanced HR Analytics
               </span>
-              <h2 className="text-xl font-black tracking-tight font-sans uppercase">
+              <h2 className="text-xl font-bold tracking-tight uppercase">
                 Phân tích chuyên sâu Hiệu suất &amp; Công lao động
               </h2>
-              <p className="text-xs text-slate-300 leading-relaxed font-medium">
+              <p className="text-xs text-[#CBD5E1] leading-relaxed font-medium">
                 Biểu đồ phân tích trực quan nâng cao giúp Phòng Điều dưỡng có cái nhìn tổng quan về tỷ lệ phân ca, tần suất ngày công, tổng phép đã nghỉ và cơ cấu nhân sự để điều phối hiệu quả giữa các khoa phòng khi có tình trạng quá tải cục bộ.
               </p>
             </div>
@@ -1425,71 +1426,71 @@ export default function StatsDashboard({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             {/* 1. Qualification Shift Distribution & Workload Balance */}
-            <div className="lg:col-span-5 bg-white p-5 rounded-2xl border border-gray-150 shadow-xs flex flex-col gap-4">
-              <div className="flex items-center gap-2 border-b border-gray-100 pb-3">
-                <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
+            <div className="lg:col-span-5 his-card p-5 flex flex-col gap-4">
+              <div className="flex items-center gap-2.5 border-b border-[#DCE4EE] pb-3">
+                <div className="p-2 bg-[#EFF6FF] text-[#1677FF] border border-[#BFDBFE] rounded-lg">
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
+                  <h3 className="text-sm font-bold text-[#172B4D] uppercase tracking-wide">
                     Phân phối ca theo Trình độ
                   </h3>
-                  <p className="text-[10px] text-gray-400 font-medium">Phân phối ca làm việc (CNĐD/KTV, CĐĐĐ/KTV, ĐDTC...)</p>
+                  <p className="text-[11px] text-[#64748B] font-medium">Phân phối ca làm việc (CNĐD/KTV, CĐĐĐ/KTV, ĐDTC...)</p>
                 </div>
               </div>
 
-              <p className="text-xs text-gray-500 font-semibold leading-relaxed">
+              <p className="text-xs text-[#475569] font-medium leading-relaxed">
                 So sánh định mức lao động trung bình của từng chức danh trình độ đào tạo trong tháng {selectedMonth}. Giúp cân bằng khối lượng công việc chuyên môn.
               </p>
 
-              <div className="space-y-4 flex-1">
+              <div className="space-y-3 flex-1 tabular-nums">
                 {hrAnalyticsData.qualificationStats.map((stat, idx) => {
                   const avgWorkdays = stat.staffCount > 0 ? (stat.totalWorkdays / stat.staffCount).toFixed(1) : '0';
-                  const maxExpectedWorkdays = 22; // Standard monthly workdays
+                  const maxExpectedWorkdays = 22;
                   const progressPercent = Math.min(100, (parseFloat(avgWorkdays) / maxExpectedWorkdays) * 100);
 
                   return (
-                    <div key={idx} className="p-3.5 bg-slate-50 rounded-xl border border-gray-150/80 space-y-2.5">
+                    <div key={idx} className="p-3.5 bg-[#F8FAFC] rounded-lg border border-[#DCE4EE] space-y-2.5">
                       <div className="flex justify-between items-center">
-                        <span className="text-xs font-black text-slate-800 bg-purple-50 text-purple-700 px-2.5 py-0.5 rounded-md border border-purple-150/60 font-sans">
+                        <span className="text-xs font-bold bg-[#EFF6FF] text-[#1D4ED8] px-2.5 py-0.5 rounded border border-[#BFDBFE]">
                           {stat.major}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-bold">
+                        <span className="text-[11px] text-[#475569] font-bold">
                           {stat.staffCount} nhân sự
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <div className="flex justify-between text-[10.5px]">
-                          <span className="text-slate-500 font-bold">Số công TB / người:</span>
-                          <span className="font-extrabold text-slate-800">{avgWorkdays} / 22 công</span>
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-[#475569] font-bold">Số công TB / người:</span>
+                          <span className="font-bold text-[#172B4D]">{avgWorkdays} / 22 công</span>
                         </div>
-                        <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+                        <div className="w-full bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
                           <div 
                             className={`h-full rounded-full transition-all duration-500 ${
                               parseFloat(avgWorkdays) > 24 
-                                ? 'bg-rose-500' 
+                                ? 'bg-[#DC2626]' 
                                 : parseFloat(avgWorkdays) >= 18 
-                                ? 'bg-emerald-500' 
-                                : 'bg-blue-500'
+                                ? 'bg-[#16A34A]' 
+                                : 'bg-[#1677FF]'
                             }`}
                             style={{ width: `${progressPercent}%` }}
                           />
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-dashed border-gray-200">
+                      <div className="grid grid-cols-3 gap-2 text-center pt-1.5 border-t border-dashed border-[#CBD5E1]">
                         <div className="leading-tight">
-                          <span className="text-[9px] text-gray-400 block font-bold">Tổng Công</span>
-                          <span className="text-xs font-black text-slate-800 font-mono">{stat.totalWorkdays}</span>
+                          <span className="text-[10px] text-[#64748B] block font-bold">Tổng Công</span>
+                          <span className="text-xs font-bold text-[#172B4D] font-mono">{stat.totalWorkdays}</span>
                         </div>
                         <div className="leading-tight">
-                          <span className="text-[9px] text-gray-400 block font-bold">Trực Đêm</span>
-                          <span className="text-xs font-black text-indigo-700 font-mono">{stat.totalNightShifts}</span>
+                          <span className="text-[10px] text-[#64748B] block font-bold">Trực Đêm</span>
+                          <span className="text-xs font-bold text-[#1677FF] font-mono">{stat.totalNightShifts}</span>
                         </div>
                         <div className="leading-tight">
-                          <span className="text-[9px] text-gray-400 block font-bold">Nghỉ Phép</span>
-                          <span className="text-xs font-black text-emerald-700 font-mono">{stat.totalLeaves}</span>
+                          <span className="text-[10px] text-[#64748B] block font-bold">Nghỉ Phép</span>
+                          <span className="text-xs font-bold text-[#16A34A] font-mono">{stat.totalLeaves}</span>
                         </div>
                       </div>
                     </div>
@@ -1499,17 +1500,17 @@ export default function StatsDashboard({
             </div>
 
             {/* 2. Interactive Staff Ranks (Night Shifts & Yearly Leaves) */}
-            <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-gray-150 shadow-xs flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+            <div className="lg:col-span-7 his-card p-5 flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DCE4EE] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-[#F0FDFA] text-[#00A6A6] border border-[#99F6E4] rounded-lg">
                     <Moon className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-black text-slate-800 uppercase tracking-wide">
+                    <h3 className="text-sm font-bold text-[#172B4D] uppercase tracking-wide">
                       Tần suất Trực &amp; Phép chi tiết
                     </h3>
-                    <p className="text-[10px] text-gray-400 font-medium">Bảng xếp hạng khối lượng lao động từng người</p>
+                    <p className="text-[11px] text-[#64748B] font-medium">Bảng xếp hạng khối lượng lao động từng người</p>
                   </div>
                 </div>
 
@@ -1518,7 +1519,7 @@ export default function StatsDashboard({
                   <select
                     value={analyticsSortBy}
                     onChange={(e) => setAnalyticsSortBy(e.target.value as any)}
-                    className="p-1.5 border border-gray-250 bg-white rounded-lg text-[10.5px] font-black text-slate-700 focus:outline-hidden"
+                    className="his-select px-2.5 py-1.5 text-[11px] font-bold"
                   >
                     <option value="night">Trực đêm nhiều nhất</option>
                     <option value="work">Tổng công cao nhất</option>
@@ -1531,20 +1532,20 @@ export default function StatsDashboard({
               {/* Search & Dept Filter Bar */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-gray-400" />
+                  <Search className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-[#64748B]" />
                   <input
                     type="text"
                     value={analyticsSearchQuery}
                     onChange={(e) => setAnalyticsSearchQuery(e.target.value)}
                     placeholder="Tìm tên nhân viên..."
-                    className="w-full pl-8 pr-3 py-1.5 border border-gray-200 bg-slate-50/50 rounded-xl text-xs font-bold placeholder-gray-400 focus:outline-hidden focus:border-blue-500 focus:bg-white transition-all"
+                    className="his-input pl-8 pr-3 py-1.5 text-xs font-medium"
                   />
                 </div>
                 <div>
                   <select
                     value={analyticsDeptFilter}
                     onChange={(e) => setAnalyticsDeptFilter(e.target.value as any)}
-                    className="w-full p-1.5 border border-gray-200 bg-slate-50/50 rounded-xl text-xs font-bold text-slate-700 focus:outline-hidden"
+                    className="his-select w-full px-3 py-1.5 text-xs font-semibold"
                   >
                     <option value="All">Tất cả khoa phòng</option>
                     {Object.keys(staffList).map((dept) => (
@@ -1555,19 +1556,19 @@ export default function StatsDashboard({
               </div>
 
               {/* Staff Table / List */}
-              <div className="flex-1 max-h-[380px] overflow-y-auto border border-gray-100 rounded-xl shadow-3xs">
+              <div className="flex-1 max-h-[380px] overflow-y-auto border border-[#DCE4EE] rounded-lg">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-gray-150 text-[10px] text-slate-400 uppercase font-black tracking-wider sticky top-0 z-10">
+                    <tr className="bg-[#172B4D] text-[10.5px] text-white uppercase font-bold tracking-wider sticky top-0 z-10">
                       <th className="p-2.5 pl-3.5">Họ tên / Khoa</th>
                       <th className="p-2.5 text-center">Trình độ</th>
                       <th className="p-2.5 text-center">Ca Đêm (Đ)</th>
                       <th className="p-2.5 text-center">Trực 24h (T)</th>
                       <th className="p-2.5 text-center">Công Tháng</th>
-                      <th className="p-2.5 pr-3.5 text-right font-black text-slate-500">Phép năm lũy kế</th>
+                      <th className="p-2.5 pr-3.5 text-right">Phép năm lũy kế</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100 text-xs">
+                  <tbody className="divide-y divide-[#DCE4EE] text-xs tabular-nums">
                     {(() => {
                       const filtered = hrAnalyticsData.staffMetrics
                         .filter(sm => {
@@ -1586,7 +1587,7 @@ export default function StatsDashboard({
                       if (filtered.length === 0) {
                         return (
                           <tr>
-                            <td colSpan={6} className="p-8 text-center text-xs font-semibold italic text-gray-400">
+                            <td colSpan={6} className="p-8 text-center text-xs font-medium italic text-[#64748B]">
                               Không tìm thấy nhân viên phù hợp bộ lọc.
                             </td>
                           </tr>
@@ -1594,29 +1595,29 @@ export default function StatsDashboard({
                       }
 
                       return filtered.map((staff, i) => (
-                        <tr key={i} className="hover:bg-slate-50/70 transition-colors">
+                        <tr key={i} className="hover:bg-[#F8FAFC] transition-colors">
                           <td className="p-2.5 pl-3.5">
-                            <span className="font-bold text-slate-800 block leading-tight">{staff.name}</span>
-                            <span className="text-[9.5px] text-slate-400 font-bold block mt-0.5">{staff.department}</span>
+                            <span className="font-bold text-[#172B4D] block leading-tight">{staff.name}</span>
+                            <span className="text-[10.5px] text-[#64748B] font-medium block mt-0.5">{staff.department}</span>
                           </td>
                           <td className="p-2.5 text-center">
-                            <span className="text-[9.5px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-black border border-slate-200">
+                            <span className="text-[10.5px] bg-[#F1F5F9] text-[#334155] px-2 py-0.5 rounded font-bold border border-[#CBD5E1]">
                               {staff.major}
                             </span>
                           </td>
                           <td className="p-2.5 text-center">
-                            <span className={`text-xs font-black ${staff.curNightShifts > 4 ? 'text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-100' : 'text-indigo-600'}`}>
+                            <span className={`text-xs font-bold ${staff.curNightShifts > 4 ? 'text-[#B91C1C] bg-[#FEF2F2] px-2 py-0.5 rounded border border-[#FECACA]' : 'text-[#1677FF]'}`}>
                               {staff.curNightShifts}
                             </span>
                           </td>
-                          <td className="p-2.5 text-center font-bold text-purple-600">
+                          <td className="p-2.5 text-center font-bold text-[#6D28D9]">
                             {staff.cur24hShifts}
                           </td>
-                          <td className="p-2.5 text-center font-black text-slate-800 font-mono">
+                          <td className="p-2.5 text-center font-bold text-[#172B4D] font-mono">
                             {staff.curWorkdays}
                           </td>
-                          <td className="p-2.5 pr-3.5 text-right font-black text-emerald-700 font-mono">
-                            {staff.yearlyLeavesUsed} <span className="text-[9px] text-slate-400 font-bold font-sans">ngày</span>
+                          <td className="p-2.5 pr-3.5 text-right font-bold text-[#15803D] font-mono">
+                            {staff.yearlyLeavesUsed} <span className="text-[10px] text-[#64748B] font-medium font-sans">ngày</span>
                           </td>
                         </tr>
                       ));
@@ -1629,22 +1630,22 @@ export default function StatsDashboard({
           </div>
 
           {/* 3. Operational Highlights & Alert Dashboard */}
-          <div className="bg-amber-50/40 border border-amber-200/50 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="bg-[#FFFBEB] border border-[#FDE68A] p-5 rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="p-2.5 bg-amber-500/10 border border-amber-500/20 text-amber-600 rounded-xl mt-0.5">
-                <AlertTriangle className="w-5 h-5 animate-pulse" />
+              <div className="p-2.5 bg-[#FEF3C7] border border-[#FDE68A] text-[#D97706] rounded-lg mt-0.5 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-xs font-black text-amber-900 uppercase tracking-wide">
+                <h4 className="text-xs font-bold text-[#92400E] uppercase tracking-wide">
                   Đề xuất điều phối lịch làm việc &amp; Chống quá tải (Anti-Overload Insight)
                 </h4>
-                <p className="text-[11px] text-amber-800 leading-relaxed font-semibold">
+                <p className="text-xs text-[#92400E] leading-relaxed font-medium">
                   {(() => {
                     const overloads = hrAnalyticsData.staffMetrics.filter(sm => sm.curNightShifts > 4 || sm.curWorkdays > 24);
                     if (overloads.length > 0) {
                       return `Hệ thống phân tích phát hiện có ${overloads.length} nhân viên (như ${overloads.slice(0, 2).map(o => o.name).join(', ')}${overloads.length > 2 ? '...' : ''}) đang có số ngày đi làm vượt định mức tối đa (>24 công) trong tháng. Khuyến nghị điều phối nhân sự giữa các bộ phận để hỗ trợ chéo, tránh quá tải sức lao động hành chính.`;
                     }
-                    return 'Tuyệt vời! Hiện tại phân bổ ca làm việc hành chính của các nhân viên đang nằm trong ngưỡng an toàn lao động, không phát hiện rủi ro quá tải dồn công.';
+                    return 'Hiện tại phân bổ ca làm việc hành chính của các nhân viên đang nằm trong ngưỡng an toàn lao động, không phát hiện rủi ro quá tải dồn công.';
                   })()}
                 </p>
               </div>
@@ -1653,68 +1654,68 @@ export default function StatsDashboard({
         </div>
       ) : (
         /* Detailed Medical/Operational Report & AI Audit Tab */
-        <div id="printable-report-area" className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-200 shadow-md flex flex-col gap-8">
+        <div id="printable-report-area" className="his-card p-6 sm:p-8 flex flex-col gap-8">
           
           {/* 1. Official Letterhead */}
-          <div className="flex justify-between items-start border-b border-gray-300 pb-4">
+          <div className="flex justify-between items-start border-b border-[#CBD5E1] pb-4">
             <div className="text-center font-serif">
-              <p className="text-[10px] sm:text-xs font-bold text-gray-800 uppercase tracking-tight">SỞ Y TẾ TỈNH BẮC GIANG</p>
-              <div className="inline-block border-b-1.5 border-gray-900 pb-0.5 mb-1">
-                <p className="text-[11px] sm:text-sm font-black text-gray-950 uppercase tracking-tight">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG</p>
+              <p className="text-[10px] sm:text-xs font-bold text-[#1E293B] uppercase tracking-tight">SỞ Y TẾ TỈNH BẮC GIANG</p>
+              <div className="inline-block border-b-2 border-[#0F172A] pb-0.5 mb-1">
+                <p className="text-[11px] sm:text-sm font-black text-[#0F172A] uppercase tracking-tight">BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG</p>
               </div>
-              <p className="text-[9px] sm:text-[10px] text-gray-600 font-normal mt-0.5">Số: 142/BC-BVĐKST</p>
+              <p className="text-[9px] sm:text-[10px] text-[#475569] font-normal mt-0.5">Số: 142/BC-BVĐKST</p>
             </div>
             <div className="text-center font-serif">
-              <p className="text-[10px] sm:text-xs font-black text-gray-950 uppercase tracking-tight">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
-              <div className="inline-block border-b-1.5 border-gray-900 pb-0.5 mb-1">
-                <p className="text-[11px] sm:text-xs font-bold text-gray-900 tracking-normal">Độc lập - Tự do - Hạnh phúc</p>
+              <p className="text-[10px] sm:text-xs font-black text-[#0F172A] uppercase tracking-tight">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+              <div className="inline-block border-b-2 border-[#0F172A] pb-0.5 mb-1">
+                <p className="text-[11px] sm:text-xs font-bold text-[#0F172A] tracking-normal">Độc lập - Tự do - Hạnh phúc</p>
               </div>
-              <p className="text-[9px] sm:text-[10px] text-gray-500 italic mt-0.5">Bắc Giang, ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}</p>
+              <p className="text-[9px] sm:text-[10px] text-[#64748B] italic mt-0.5">Bắc Giang, ngày {new Date().getDate()} tháng {new Date().getMonth() + 1} năm {new Date().getFullYear()}</p>
             </div>
           </div>
 
           {/* 2. Main Title */}
           <div className="text-center my-2 flex flex-col gap-1.5">
-            <h1 className="text-base sm:text-xl font-black text-slate-900 uppercase tracking-wide">
+            <h1 className="text-base sm:text-xl font-black text-[#0F172A] uppercase tracking-wide">
               BÁO CÁO TOÀN DIỆN VỀ QUẢN LÝ LỊCH LÀM VIỆC HÀNH CHÍNH &amp; CHUYÊN CẦN
             </h1>
-            <p className="text-xs sm:text-sm font-bold text-gray-700">Tháng {monthStr} năm {yearStr}</p>
-            <p className="text-[10px] text-gray-400 uppercase tracking-widest font-mono">Đối tượng rà soát: Toàn bộ Điều dưỡng, Hộ sinh, Kỹ thuật viên</p>
+            <p className="text-xs sm:text-sm font-bold text-[#334155]">Tháng {monthStr} năm {yearStr}</p>
+            <p className="text-[10px] text-[#64748B] uppercase tracking-widest font-mono">Đối tượng rà soát: Toàn bộ Điều dưỡng, Hộ sinh, Kỹ thuật viên</p>
           </div>
 
           {/* 3. Executive Metrics Highlights */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
-            <div className="text-center border-r border-slate-200/60 last:border-0">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Nhân sự</span>
-              <span className="text-lg sm:text-xl font-black text-blue-900">{totalStaffCount}</span>
-              <span className="text-[9px] text-gray-500 block">Biên chế điều dưỡng &amp; KTV</span>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 bg-[#F8FAFC] p-4 rounded-lg border border-[#DCE4EE]">
+            <div className="text-center border-r border-[#DCE4EE] last:border-0">
+              <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Nhân sự</span>
+              <span className="text-lg sm:text-xl font-black text-[#172B4D] tabular-nums">{totalStaffCount}</span>
+              <span className="text-[9px] text-[#64748B] block">Biên chế điều dưỡng &amp; KTV</span>
             </div>
-            <div className="text-center border-r border-slate-200/60 last:border-0">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Hiện diện TB</span>
-              <span className="text-lg sm:text-xl font-black text-emerald-700">~{avgAttendance.toFixed(1)}</span>
-              <span className="text-[9px] text-gray-500 block">Nhân sự làm việc/ngày</span>
+            <div className="text-center border-r border-[#DCE4EE] last:border-0">
+              <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Hiện diện TB</span>
+              <span className="text-lg sm:text-xl font-black text-[#16A34A] tabular-nums">~{avgAttendance.toFixed(1)}</span>
+              <span className="text-[9px] text-[#64748B] block">Nhân sự làm việc/ngày</span>
             </div>
-            <div className="text-center border-r border-slate-200/60 last:border-0">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Tỷ lệ Phủ kín</span>
-              <span className="text-lg sm:text-xl font-black text-purple-700">{activeRatio.toFixed(1)}%</span>
-              <span className="text-[9px] text-gray-500 block">Hiệu suất sử dụng phép</span>
+            <div className="text-center border-r border-[#DCE4EE] last:border-0">
+              <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Tỷ lệ Phủ kín</span>
+              <span className="text-lg sm:text-xl font-black text-[#7C3AED] tabular-nums">{activeRatio.toFixed(1)}%</span>
+              <span className="text-[9px] text-[#64748B] block">Hiệu suất sử dụng phép</span>
             </div>
             <div className="text-center last:border-0">
-              <span className="text-[10px] uppercase font-bold text-gray-400 block tracking-wider">Phép lũy kế</span>
-              <span className="text-lg sm:text-xl font-black text-pink-600">{totalPApplied} Ngày</span>
-              <span className="text-[9px] text-gray-500 block">Tổng quỹ phép đã duyệt</span>
+              <span className="text-[10px] uppercase font-bold text-[#64748B] block tracking-wider">Phép lũy kế</span>
+              <span className="text-lg sm:text-xl font-black text-[#DB2777] tabular-nums">{totalPApplied} Ngày</span>
+              <span className="text-[9px] text-[#64748B] block">Tổng quỹ phép đã duyệt</span>
             </div>
           </div>
 
           {/* 4. Table breakdown */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wide border-b border-gray-100 pb-2 flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-blue-600 shrink-0" />
+            <h3 className="text-xs sm:text-sm font-black text-[#172B4D] uppercase tracking-wide border-b border-[#E2E8F0] pb-2 flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-[#1677FF] shrink-0" />
               <span>1. Chi tiết phân bổ nhân lực hoạt động từng khoa phòng</span>
             </h3>
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
-              <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
-                <thead className="bg-slate-100 text-[10px] font-black uppercase text-slate-700 tracking-wider">
+            <div className="overflow-x-auto border border-[#CBD5E1] rounded-lg">
+              <table className="min-w-full divide-y divide-[#DCE4EE] text-left text-xs">
+                <thead className="bg-[#172B4D] text-[10px] font-black uppercase text-white tracking-wider">
                   <tr>
                     <th className="px-3 py-2.5">Khoa phòng</th>
                     <th className="px-3 py-2.5 text-center">Tổng nhân sự</th>
@@ -1727,22 +1728,22 @@ export default function StatsDashboard({
                     <th className="px-3 py-2.5 text-center">Trạng thái lịch</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200 font-medium">
+                <tbody className="divide-y divide-[#DCE4EE] font-medium bg-white">
                   {departmentBreakdowns.map((dept, i) => (
-                    <tr key={i} className="hover:bg-gray-50">
-                      <td className="px-3 py-2.5 font-bold text-gray-900">{dept.department}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-gray-600">{dept.staffCount}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-emerald-700 font-bold">{dept.avgAttendance.toFixed(1)}</td>
-                      <td className="px-3 py-2.5 text-center font-mono font-bold text-blue-700">{dept.activeRatio.toFixed(1)}%</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-rose-600 font-semibold">{dept.leaves}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-gray-500">{dept.unpaidLeaves}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-purple-600">{dept.maternityLeaves}</td>
-                      <td className="px-3 py-2.5 text-center font-mono text-amber-600">{dept.studyLeaves}</td>
+                    <tr key={i} className="hover:bg-[#F8FAFC]">
+                      <td className="px-3 py-2.5 font-bold text-[#0F172A]">{dept.department}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#475569] tabular-nums">{dept.staffCount}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#16A34A] font-bold tabular-nums">{dept.avgAttendance.toFixed(1)}</td>
+                      <td className="px-3 py-2.5 text-center font-mono font-bold text-[#1677FF] tabular-nums">{dept.activeRatio.toFixed(1)}%</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#DC2626] font-semibold tabular-nums">{dept.leaves}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#64748B] tabular-nums">{dept.unpaidLeaves}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#7C3AED] tabular-nums">{dept.maternityLeaves}</td>
+                      <td className="px-3 py-2.5 text-center font-mono text-[#D97706] tabular-nums">{dept.studyLeaves}</td>
                       <td className="px-3 py-2.5 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold ${
-                          dept.status === 'APPROVED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
-                          dept.status === 'SUBMITTED' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
-                          'bg-amber-50 text-amber-700 border border-amber-200'
+                        <span className={`px-2 py-0.5 rounded text-[9px] font-extrabold ${
+                          dept.status === 'APPROVED' ? 'his-badge-success' :
+                          dept.status === 'SUBMITTED' ? 'his-badge-info' :
+                          'his-badge-warning'
                         }`}>
                           {dept.status === 'APPROVED' ? 'Đã duyệt' :
                            dept.status === 'SUBMITTED' ? 'Chờ duyệt' : 'Bản nháp'}
@@ -1751,16 +1752,16 @@ export default function StatsDashboard({
                     </tr>
                   ))}
                   {/* Totals Row */}
-                  <tr className="bg-slate-50 font-bold border-t-2 border-gray-200">
-                    <td className="px-3 py-2.5 text-gray-900">TỔNG TOÀN VIỆN</td>
-                    <td className="px-3 py-2.5 text-center font-mono">{departmentBreakdowns.reduce((sum, d) => sum + d.staffCount, 0)}</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-emerald-800">{avgAttendance.toFixed(1)}</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-blue-800">{activeRatio.toFixed(1)}%</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-rose-800">{totalPApplied}</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-gray-700">{totalKLApplied}</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-purple-800">{totalTSApplied}</td>
-                    <td className="px-3 py-2.5 text-center font-mono text-amber-800">{totalHApplied}</td>
-                    <td className="px-3 py-2.5 text-center text-[10px] text-gray-400 font-mono">HỆ THỐNG</td>
+                  <tr className="bg-[#F8FAFC] font-bold border-t-2 border-[#CBD5E1]">
+                    <td className="px-3 py-2.5 text-[#0F172A]">TỔNG TOÀN VIỆN</td>
+                    <td className="px-3 py-2.5 text-center font-mono tabular-nums">{departmentBreakdowns.reduce((sum, d) => sum + d.staffCount, 0)}</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#15803D] tabular-nums">{avgAttendance.toFixed(1)}</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#1D4ED8] tabular-nums">{activeRatio.toFixed(1)}%</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#B91C1C] tabular-nums">{totalPApplied}</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#334155] tabular-nums">{totalKLApplied}</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#6D28D9] tabular-nums">{totalTSApplied}</td>
+                    <td className="px-3 py-2.5 text-center font-mono text-[#B45309] tabular-nums">{totalHApplied}</td>
+                    <td className="px-3 py-2.5 text-center text-[10px] text-[#64748B] font-mono">HỆ THỐNG</td>
                   </tr>
                 </tbody>
               </table>
@@ -1769,119 +1770,119 @@ export default function StatsDashboard({
 
           {/* Clinical Compliance Scorecard Component - Phase 2 Scorecard */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wide border-b border-gray-100 pb-2 flex items-center justify-between gap-1.5">
+            <h3 className="text-xs sm:text-sm font-black text-[#172B4D] uppercase tracking-wide border-b border-[#E2E8F0] pb-2 flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5">
-                <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
+                <Shield className="w-4 h-4 text-[#16A34A] shrink-0" />
                 <span>2. Bộ Chỉ Số Đánh Giá &amp; Thẩm Định Vận Hành (Scorecard)</span>
               </div>
-              <span className="text-[10px] bg-blue-50 text-blue-700 font-extrabold px-2 py-0.5 rounded-full border border-blue-200">
-                Giai đoạn 2: HR Analytics &amp; AI Rules
+              <span className="his-badge-info text-[10px] font-extrabold px-2 py-0.5 rounded">
+                HR Analytics &amp; AI Rules
               </span>
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               
               {/* Criterion 1: Định mức đón tiếp & cận lâm sàng */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition-colors shadow-3xs flex flex-col justify-between gap-2">
+              <div className="p-3.5 rounded-lg border border-[#DCE4EE] bg-white hover:border-[#93C5FD] transition-colors flex flex-col justify-between gap-2">
                 <div className="flex items-start justify-between gap-1">
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">1. Đón tiếp &amp; Cận lâm sàng</span>
+                  <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider">1. Đón tiếp &amp; Cận lâm sàng</span>
                   <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
                     complianceScorecard.isStaffingPassed 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                      : 'bg-rose-50 text-rose-700 border border-rose-200 animate-pulse'
+                      ? 'his-badge-success' 
+                      : 'his-badge-danger'
                   }`}>
                     {complianceScorecard.isStaffingPassed ? 'ĐẠT ĐỊNH MỨC' : 'THIẾU CÔNG'}
                   </span>
                 </div>
                 <div className="leading-tight">
-                  <span className="text-sm font-black text-slate-800 font-mono">
+                  <span className="text-sm font-black text-[#0F172A] font-mono tabular-nums">
                     {complianceScorecard.isStaffingPassed ? 'Bảo đảm 100% điểm đón tiếp' : `${complianceScorecard.warningsCount} ngày thiếu hụt`}
                   </span>
-                  <span className="text-[9.5px] text-slate-500 block mt-0.5">Đảm bảo định mức nhân sự tối thiểu tại các điểm đón tiếp &amp; cận lâm sàng giờ hành chính.</span>
+                  <span className="text-[9.5px] text-[#64748B] block mt-0.5">Đảm bảo định mức nhân sự tối thiểu tại các điểm đón tiếp &amp; cận lâm sàng giờ hành chính.</span>
                 </div>
               </div>
 
               {/* Criterion 2: Kiểm soát nghỉ phép trùng ngày cao điểm (T2, T6) */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition-colors shadow-3xs flex flex-col justify-between gap-2">
+              <div className="p-3.5 rounded-lg border border-[#DCE4EE] bg-white hover:border-[#93C5FD] transition-colors flex flex-col justify-between gap-2">
                 <div className="flex items-start justify-between gap-1">
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">2. Phép [P] Cao điểm (T2, T6)</span>
+                  <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider">2. Phép [P] Cao điểm (T2, T6)</span>
                   <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
                     complianceScorecard.isPeakLeavePassed 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      ? 'his-badge-success' 
+                      : 'his-badge-warning'
                   }`}>
                     {complianceScorecard.isPeakLeavePassed ? 'AN TOÀN' : 'CÓ TRÙNG LẬP'}
                   </span>
                 </div>
                 <div className="leading-tight">
-                  <span className="text-sm font-black text-slate-800 font-mono">
+                  <span className="text-sm font-black text-[#0F172A] font-mono tabular-nums">
                     {complianceScorecard.isPeakLeavePassed ? 'Không trùng phép T2/T6' : `${complianceScorecard.peakLeaveViolationsCount} đợt dồn phép`}
                   </span>
-                  <span className="text-[9.5px] text-slate-500 block mt-0.5">Kiểm soát ngày nghỉ Phép (P) trùng lặp vào các ngày cao điểm (Thứ 2 và Thứ 6 hàng tuần).</span>
+                  <span className="text-[9.5px] text-[#64748B] block mt-0.5">Kiểm soát ngày nghỉ Phép (P) trùng lặp vào các ngày cao điểm (Thứ 2 và Thứ 6 hàng tuần).</span>
                 </div>
               </div>
 
               {/* Criterion 3: Định mức Bộ Luật Lao động (22 - 26 ngày công) */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition-colors shadow-3xs flex flex-col justify-between gap-2">
+              <div className="p-3.5 rounded-lg border border-[#DCE4EE] bg-white hover:border-[#93C5FD] transition-colors flex flex-col justify-between gap-2">
                 <div className="flex items-start justify-between gap-1">
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">3. Định mức BLLĐ (22-26 công)</span>
+                  <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider">3. Định mức BLLĐ (22-26 công)</span>
                   <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
                     complianceScorecard.isLaborStandardPassed 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      ? 'his-badge-success' 
+                      : 'his-badge-warning'
                   }`}>
                     {complianceScorecard.isLaborStandardPassed ? 'ĐÚNG ĐỊNH MỨC' : 'CẢNH BÁO CÔNG'}
                   </span>
                 </div>
                 <div className="leading-tight">
-                  <span className="text-sm font-black text-slate-800 font-mono">
+                  <span className="text-sm font-black text-[#0F172A] font-mono tabular-nums">
                     {complianceScorecard.isLaborStandardPassed ? 'Tuân thủ 22-26 ngày công' : `${complianceScorecard.laborStandardViolationsCount} nhân sự lệch công`}
                   </span>
-                  <span className="text-[9.5px] text-slate-500 block mt-0.5">Kiểm soát định mức giờ làm việc chuẩn theo Bộ Luật Lao động (tránh vượt quá 26 ngày công/tháng).</span>
+                  <span className="text-[9.5px] text-[#64748B] block mt-0.5">Kiểm soát định mức giờ làm việc chuẩn theo Bộ Luật Lao động (tránh vượt quá 26 ngày công/tháng).</span>
                 </div>
               </div>
 
               {/* Criterion 4: Chỉ đạo & Cơ cấu Cử nhân */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition-colors shadow-3xs flex flex-col justify-between gap-2">
+              <div className="p-3.5 rounded-lg border border-[#DCE4EE] bg-white hover:border-[#93C5FD] transition-colors flex flex-col justify-between gap-2">
                 <div className="flex items-start justify-between gap-1">
-                  <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">4. Cơ cấu &amp; Giám sát</span>
+                  <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider">4. Cơ cấu &amp; Giám sát</span>
                   <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase ${
                     complianceScorecard.isSupervisionPassed 
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
-                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      ? 'his-badge-success' 
+                      : 'his-badge-danger'
                   }`}>
                     {complianceScorecard.isSupervisionPassed ? 'ĐẠT CƠ CẤU' : 'CẦN TỐI ƯU'}
                   </span>
                 </div>
                 <div className="leading-tight">
-                  <span className="text-sm font-black text-slate-800 font-mono">
+                  <span className="text-sm font-black text-[#0F172A] font-mono tabular-nums">
                     {(complianceScorecard.pctCN * 100).toFixed(1)}% Cử nhân (CNĐĐ/KTV)
                   </span>
-                  <span className="text-[9.5px] text-slate-500 block mt-0.5">Tỷ lệ Cử nhân &gt;= 25% và ĐD/KTV Trưởng hiện diện chỉ đạo chuyên môn liên tục.</span>
+                  <span className="text-[9.5px] text-[#64748B] block mt-0.5">Tỷ lệ Cử nhân &gt;= 25% và ĐD/KTV Trưởng hiện diện chỉ đạo chuyên môn liên tục.</span>
                 </div>
               </div>
 
             </div>
 
             {/* Score progress bar */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-3xs">
+            <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Điểm quy chuẩn vận hành hành chính:</span>
-                <span className={`text-sm font-black ${
-                  complianceScorecard.score >= 75 ? 'text-emerald-700' : 'text-amber-700'
+                <span className="text-[10px] font-extrabold text-[#64748B] uppercase tracking-wider">Điểm quy chuẩn vận hành hành chính:</span>
+                <span className={`text-sm font-black tabular-nums ${
+                  complianceScorecard.score >= 75 ? 'text-[#16A34A]' : 'text-[#D97706]'
                 }`}>{complianceScorecard.score}/100</span>
               </div>
-              <div className="flex-1 max-w-sm bg-slate-200 h-2 rounded-full overflow-hidden">
+              <div className="flex-1 max-w-sm bg-[#E2E8F0] h-2 rounded-full overflow-hidden">
                 <div 
                   className={`h-full rounded-full transition-all duration-500 ${
-                    complianceScorecard.score >= 75 ? 'bg-emerald-500' : 'bg-amber-500'
+                    complianceScorecard.score >= 75 ? 'bg-[#16A34A]' : 'bg-[#D97706]'
                   }`} 
                   style={{ width: `${complianceScorecard.score}%` }} 
                 />
               </div>
-              <span className="text-[10px] text-slate-400 font-bold italic">
+              <span className="text-[10px] text-[#64748B] font-bold italic">
                 {complianceScorecard.score === 100 
                   ? '✔ Đạt quy chuẩn vận hành hành chính tối ưu' 
-                  : '⚠ Cần điều chỉnh một số ca làm việc đề xuất'}
+                  : 'Cần điều chỉnh một số ca làm việc đề xuất'}
               </span>
             </div>
           </div>
@@ -1889,21 +1890,21 @@ export default function StatsDashboard({
           {/* 5. Competency Structure and Demographics */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col gap-3">
-              <h3 className="text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wide border-b border-gray-100 pb-2 flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-purple-600 shrink-0" />
+              <h3 className="text-xs sm:text-sm font-black text-[#172B4D] uppercase tracking-wide border-b border-[#E2E8F0] pb-2 flex items-center gap-1.5">
+                <Award className="w-4 h-4 text-[#7C3AED] shrink-0" />
                 <span>3. Đánh giá trình độ &amp; cơ cấu chuyên ngành</span>
               </h3>
-              <div className="p-4 bg-purple-50/40 rounded-xl border border-purple-100/60 flex flex-col gap-3">
-                <p className="text-xs text-gray-600 leading-relaxed font-semibold">
+              <div className="p-4 bg-[#F5F3FF] rounded-lg border border-[#DDD6FE] flex flex-col gap-3">
+                <p className="text-xs text-[#475569] leading-relaxed font-semibold">
                   Cơ cấu trình độ dựa trên bằng cấp đào tạo chuyên ngành của đội ngũ. Tỷ lệ điều dưỡng, hộ sinh, KTV trình độ Cử nhân (CNĐD/KTV) và Cao đẳng bảo đảm năng lực thực hiện nhiệm vụ hành chính và quản lý chuyên môn.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   {donutsParts.map((pt, idx) => (
-                    <div key={idx} className="bg-white p-2.5 rounded-lg border border-purple-50 shadow-xs flex items-center gap-2">
+                    <div key={idx} className="bg-white p-2.5 rounded-lg border border-[#EDE9FE] flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: pt.color }} />
                       <div className="leading-tight">
-                        <span className="text-[10px] text-gray-400 font-bold block">{pt.name}</span>
-                        <span className="text-xs font-black text-gray-800">{pt.val} người ({ (pt.pct * 100).toFixed(0) }%)</span>
+                        <span className="text-[10px] text-[#64748B] font-bold block">{pt.name}</span>
+                        <span className="text-xs font-black text-[#0F172A] tabular-nums">{pt.val} người ({ (pt.pct * 100).toFixed(0) }%)</span>
                       </div>
                     </div>
                   ))}
@@ -1913,20 +1914,20 @@ export default function StatsDashboard({
 
             {/* 6. Administrative Handover & Risk Review */}
             <div className="flex flex-col gap-3">
-              <h3 className="text-xs sm:text-sm font-black text-gray-800 uppercase tracking-wide border-b border-gray-100 pb-2 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+              <h3 className="text-xs sm:text-sm font-black text-[#172B4D] uppercase tracking-wide border-b border-[#E2E8F0] pb-2 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0" />
                 <span>4. Danh sách cảnh báo rủi ro vận hành hành chính</span>
               </h3>
-              <div className="flex-1 p-4 bg-rose-50/45 rounded-xl border border-rose-100/60 flex flex-col gap-2.5 max-h-[170px] overflow-y-auto">
+              <div className="flex-1 p-4 bg-[#FEF2F2] rounded-lg border border-[#FECACA] flex flex-col gap-2.5 max-h-[170px] overflow-y-auto">
                 {warnings.length === 0 ? (
-                  <p className="text-xs text-emerald-800 font-semibold italic flex items-center gap-1">
-                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <p className="text-xs text-[#15803D] font-semibold italic flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 text-[#16A34A]" />
                     <span>Hệ thống rà soát tự động không phát hiện rủi ro thiếu hụt nhân sự cục bộ trong tháng.</span>
                   </p>
                 ) : (
                   warnings.slice(0, 10).map((warn, i) => (
-                    <div key={i} className="text-xs font-semibold text-rose-950 flex items-start gap-1.5 leading-tight">
-                      <span className="text-rose-600 text-[10px] uppercase font-black bg-rose-100 px-1.5 py-0.5 rounded shrink-0">Ngày {warn.date}</span>
+                    <div key={i} className="text-xs font-semibold text-[#7F1D1D] flex items-start gap-1.5 leading-tight">
+                      <span className="text-[#DC2626] text-[10px] uppercase font-black bg-[#FEE2E2] px-1.5 py-0.5 rounded shrink-0">Ngày {warn.date}</span>
                       <span>
                         Khoa <strong>{warn.department}</strong> có <strong>{warn.count} nhân sự</strong> đi làm (Ngưỡng hiện diện &gt;={warn.limit})
                       </span>
@@ -1934,7 +1935,7 @@ export default function StatsDashboard({
                   ))
                 )}
                 {warnings.length > 10 && (
-                  <span className="text-[10px] text-rose-700 font-bold italic mt-1">
+                  <span className="text-[10px] text-[#B91C1C] font-bold italic mt-1">
                     ...và {warnings.length - 10} cảnh báo an toàn khác. Xem chi tiết trong biểu đồ hoặc tệp excel.
                   </span>
                 )}
@@ -1944,61 +1945,61 @@ export default function StatsDashboard({
 
           {/* 7. AI Administrative Review & Guidance */}
           <div className="flex flex-col gap-3">
-            <h3 className="text-xs sm:text-sm font-black text-amber-800 uppercase tracking-wide border-b border-amber-100 pb-2 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+            <h3 className="text-xs sm:text-sm font-black text-[#92400E] uppercase tracking-wide border-b border-[#FDE68A] pb-2 flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#D97706] shrink-0" />
               <span>5. Kết quả rà soát chi tiết bằng trí tuệ nhân tạo (AI Audit Report)</span>
             </h3>
 
             {aiLoading ? (
-              <div className="p-8 bg-amber-50/30 border border-amber-200/50 rounded-2xl flex flex-col items-center justify-center gap-3">
+              <div className="p-8 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg flex flex-col items-center justify-center gap-3">
                 <div className="relative">
-                  <div className="w-10 h-10 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin" />
-                  <Sparkles className="absolute inset-0 m-auto text-amber-500 w-4 h-4 animate-ping" />
+                  <div className="w-10 h-10 rounded-full border-4 border-[#FDE68A] border-t-[#D97706] animate-spin" />
+                  <Sparkles className="absolute inset-0 m-auto text-[#D97706] w-4 h-4" />
                 </div>
                 <div className="text-center">
-                  <h4 className="text-xs font-bold text-amber-900">Trợ lý AI đang rà soát chuyên sâu lịch làm việc...</h4>
-                  <p className="text-[10px] text-amber-600 mt-1 max-w-sm leading-relaxed font-medium">
+                  <h4 className="text-xs font-bold text-[#92400E]">Trợ lý AI đang rà soát chuyên sâu lịch làm việc...</h4>
+                  <p className="text-[10px] text-[#B45309] mt-1 max-w-sm leading-relaxed font-medium">
                     Hệ thống đang tiến hành đối chiếu quy định lao động, rà soát trùng lịch làm việc, phát hiện quá công định mức, cảnh báo tỷ lệ Cử nhân và tính toán phương án điều phối chéo...
                   </p>
                 </div>
               </div>
             ) : aiReport ? (
-              <div className="p-5 sm:p-6 bg-amber-50/35 border border-amber-200/40 rounded-2xl shadow-xs relative">
-                <div className="absolute top-4 right-4 bg-amber-500 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded shadow-xs">
+              <div className="p-5 sm:p-6 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg relative">
+                <div className="absolute top-4 right-4 bg-[#D97706] text-white text-[9px] font-black uppercase px-2 py-0.5 rounded">
                   AI Verified
                 </div>
                 
                 {/* AI Markdown render */}
                 <div 
-                  className="prose prose-sm leading-relaxed text-gray-800"
+                  className="prose prose-sm leading-relaxed text-[#1E293B]"
                   dangerouslySetInnerHTML={{ __html: parseMarkdownToHtml(aiReport) }}
                 />
 
                 {onTriggerAI && (
                   <button
                     onClick={onTriggerAI}
-                    className="mt-4 flex items-center gap-1 text-xs text-amber-700 font-bold hover:text-amber-900 transition-colors cursor-pointer"
+                    className="mt-4 flex items-center gap-1.5 text-xs text-[#B45309] font-bold hover:text-[#92400E] transition-colors cursor-pointer"
                   >
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin-hover" />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     <span>Tải lại rà soát bằng AI</span>
                   </button>
                 )}
               </div>
             ) : (
-              <div className="p-8 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-4 text-center">
-                <div className="bg-amber-50 text-amber-600 p-3 rounded-full border border-amber-100 shadow-xs">
-                  <Sparkles className="w-6 h-6 text-amber-500" />
+              <div className="p-8 bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg flex flex-col items-center justify-center gap-4 text-center">
+                <div className="bg-[#FFFBEB] text-[#D97706] p-3 rounded-full border border-[#FDE68A]">
+                  <Sparkles className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-tight">Chưa tiến hành rà soát bằng AI</h4>
-                  <p className="text-[10px] text-gray-400 font-semibold max-w-sm mt-1 leading-relaxed">
+                  <h4 className="text-xs font-extrabold text-[#0F172A] uppercase tracking-tight">Chưa tiến hành rà soát bằng AI</h4>
+                  <p className="text-[10px] text-[#64748B] font-semibold max-w-sm mt-1 leading-relaxed">
                     Hãy bấm nút bên dưới để Trợ lý AI quét và đưa ra rà soát, đề xuất chuyên môn tối ưu hóa lịch làm việc hành chính cho Phòng Điều dưỡng.
                   </p>
                 </div>
                 {onTriggerAI && (
                   <button
                     onClick={onTriggerAI}
-                    className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs px-4 py-2.5 rounded-lg shadow-xs cursor-pointer transition-transform flex items-center gap-1.5"
+                    className="his-btn his-btn-warning text-xs px-4 py-2.5 cursor-pointer flex items-center gap-1.5"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Bắt đầu rà soát bằng AI</span>
@@ -2012,27 +2013,27 @@ export default function StatsDashboard({
           <div className="grid grid-cols-3 gap-6 text-center text-xs mt-12 font-serif">
             <div className="flex flex-col justify-between h-32">
               <div>
-                <span className="font-black text-gray-900 uppercase tracking-wide block">NGƯỜI LẬP BÁO CÁO</span>
-                <span className="text-[10px] text-gray-500 italic block mt-0.5">(Ký, ghi rõ họ tên)</span>
+                <span className="font-black text-[#0F172A] uppercase tracking-wide block">NGƯỜI LẬP BÁO CÁO</span>
+                <span className="text-[10px] text-[#64748B] italic block mt-0.5">(Ký, ghi rõ họ tên)</span>
               </div>
               <div className="h-14"></div>
-              <span className="font-extrabold text-gray-950 text-sm block">Phòng Điều dưỡng</span>
+              <span className="font-extrabold text-[#0F172A] text-sm block">Phòng Điều dưỡng</span>
             </div>
             <div className="flex flex-col justify-between h-32">
               <div>
-                <span className="font-black text-gray-900 uppercase tracking-wide block">TRƯỞNG PHÒNG ĐIỀU DƯỠNG</span>
-                <span className="text-[10px] text-gray-500 italic block mt-0.5">(Ký, ghi rõ họ tên)</span>
+                <span className="font-black text-[#0F172A] uppercase tracking-wide block">TRƯỞNG PHÒNG ĐIỀU DƯỠNG</span>
+                <span className="text-[10px] text-[#64748B] italic block mt-0.5">(Ký, ghi rõ họ tên)</span>
               </div>
               <div className="h-14"></div>
-              <span className="font-extrabold text-gray-950 text-sm block">{headOfNursingName}</span>
+              <span className="font-extrabold text-[#0F172A] text-sm block">{headOfNursingName}</span>
             </div>
             <div className="flex flex-col justify-between h-32">
               <div>
-                <span className="font-black text-gray-900 uppercase tracking-wide block">GIÁM ĐỐC BỆNH VIỆN</span>
-                <span className="text-[10px] text-gray-500 italic block mt-0.5">(Ký tên, đóng dấu)</span>
+                <span className="font-black text-[#0F172A] uppercase tracking-wide block">GIÁM ĐỐC BỆNH VIỆN</span>
+                <span className="text-[10px] text-[#64748B] italic block mt-0.5">(Ký tên, đóng dấu)</span>
               </div>
               <div className="h-14"></div>
-              <span className="font-extrabold text-gray-950 text-sm block">Ban Giám Đốc</span>
+              <span className="font-extrabold text-[#0F172A] text-sm block">Ban Giám Đốc</span>
             </div>
           </div>
 
@@ -2041,20 +2042,20 @@ export default function StatsDashboard({
 
       {/* PRINT AND EXPORT REPORT MODAL */}
       {showPrintModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn no-print">
-          <div className="bg-white border border-slate-200 w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl p-6 sm:p-7 animate-scaleIn flex flex-col gap-5">
+        <div className="his-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 no-print">
+          <div className="his-modal-panel w-full max-w-xl overflow-hidden flex flex-col">
             
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div className="px-6 py-4 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
-                  <Printer className="w-6 h-6" />
+                <div className="p-2 bg-[#253B5E] text-[#38BDF8] rounded-md">
+                  <Printer className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-black text-slate-950 text-base sm:text-lg">
-                    Cửa Sổ In & Xuất Báo Cáo Lâm Sàng
+                  <h3 className="font-extrabold text-sm sm:text-base uppercase tracking-wide">
+                    Cửa Sổ In &amp; Xuất Báo Cáo Lâm Sàng
                   </h3>
-                  <p className="text-[11px] text-slate-500 font-semibold mt-0.5">
+                  <p className="text-[11px] text-[#CBD5E1] font-semibold mt-0.5">
                     Tháng {monthStr}/{yearStr} • Bệnh viện Đa khoa Sông Thương
                   </p>
                 </div>
@@ -2062,171 +2063,171 @@ export default function StatsDashboard({
               <button
                 type="button"
                 onClick={() => setShowPrintModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors cursor-pointer"
+                className="text-[#CBD5E1] hover:text-white hover:bg-[#253B5E] p-1.5 rounded transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Note about iframe browser limitations */}
-            <div className="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-3.5 flex items-start gap-3">
-              <HelpCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-[11.5px] text-amber-950 leading-relaxed font-medium">
-                <strong>Lưu ý về trình duyệt:</strong> Trong môi trường xem trước trực tuyến (iframe), lệnh in trực tiếp của trình duyệt có thể bị hạn chế. Vui lòng chọn các phương thức tải về hoặc xuất file chuyên nghiệp dưới đây để bảo đảm 100% bố cục chuẩn xác:
-              </div>
-            </div>
-
-            {/* Print Status Message if any */}
-            {printStatusMsg && (
-              <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 animate-fadeIn ${
-                printStatusMsg.startsWith('❌') || printStatusMsg.startsWith('⚠') 
-                  ? 'bg-rose-50 text-rose-800 border border-rose-200'
-                  : printStatusMsg.startsWith('⏳')
-                  ? 'bg-blue-50 text-blue-800 border border-blue-200'
-                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              }`}>
-                <span className="flex-1">{printStatusMsg}</span>
-              </div>
-            )}
-
-            {/* Options List */}
-            <div className="grid grid-cols-1 gap-3.5 my-1">
-              
-              {/* Option 1: Open Direct Print Window (Recommended for iframe preview) */}
-              <div 
-                onClick={handleOpenPrintWindow}
-                className="group border-2 border-blue-500 hover:border-blue-600 bg-blue-50/60 hover:bg-blue-50 rounded-2xl p-4 transition-all cursor-pointer flex items-center justify-between gap-4 shadow-sm"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="p-2.5 bg-blue-600 text-white rounded-xl shadow-xs shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
-                    <Printer className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-black text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
-                        1. In Báo Cáo Ngay (Mở Trang In Mới)
-                      </h4>
-                      <span className="bg-blue-600 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider shadow-3xs">
-                        Nhanh Nhất
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-600 mt-1 leading-relaxed font-medium">
-                      Mở ngay báo cáo trong cửa sổ mới và tự động bật Hộp thoại In (Ctrl + P) của máy tính. Không bị ảnh hưởng bởi giới hạn của khung xem trước iframe.
-                    </p>
-                  </div>
+            <div className="p-6 flex flex-col gap-4">
+              {/* Note about iframe browser limitations */}
+              <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-lg p-3.5 flex items-start gap-3">
+                <HelpCircle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
+                <div className="text-[11.5px] text-[#92400E] leading-relaxed font-medium">
+                  <strong>Lưu ý về trình duyệt:</strong> Trong môi trường xem trước trực tuyến (iframe), lệnh in trực tiếp của trình duyệt có thể bị hạn chế. Vui lòng chọn các phương thức tải về hoặc xuất file chuyên nghiệp dưới đây để bảo đảm 100% bố cục chuẩn xác:
                 </div>
-                <ChevronRight className="w-5 h-5 text-blue-500 group-hover:text-blue-700 group-hover:translate-x-1 transition-all shrink-0" />
               </div>
 
-              {/* Option 2: HTML Download */}
-              <div 
-                onClick={handleExportHtmlPrint}
-                className="group border border-slate-200 hover:border-blue-400 bg-white hover:bg-slate-50/80 rounded-2xl p-4 transition-all cursor-pointer flex items-center justify-between gap-4 shadow-3xs"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="p-2.5 bg-slate-100 text-slate-700 group-hover:bg-blue-100 group-hover:text-blue-700 rounded-xl transition-colors shrink-0 mt-0.5">
-                    <Printer className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-extrabold text-slate-900 text-sm group-hover:text-blue-700 transition-colors">
-                        2. Tải File HTML In Ấn Chuyên Nghiệp
-                      </h4>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed font-medium">
-                      Tải file .html đã đóng gói hoàn chỉnh định dạng trang A4. Khi nhấp đúp mở file, trình duyệt tự động gọi lệnh in báo cáo.
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-blue-600 group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-              {/* Option 3: Word Doc export */}
-              <div 
-                onClick={handleExportWordDoc}
-                className="group border border-slate-200 hover:border-indigo-500 bg-white hover:bg-indigo-50/30 rounded-2xl p-4 transition-all cursor-pointer flex items-center justify-between gap-4 shadow-3xs"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className="p-2.5 bg-indigo-50 text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white rounded-xl transition-colors shrink-0 mt-0.5">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-extrabold text-slate-900 text-sm group-hover:text-indigo-700 transition-colors">
-                        3. Xuất Báo cáo sang file Word (.doc)
-                      </h4>
-                      <span className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                        Chuẩn Nghị Định 30
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-500 mt-1 leading-relaxed font-medium">
-                      Xuất văn bản hành chính với Quốc hiệu Tiêu ngữ, lề chuẩn (3-2-2-1.5cm), thụt đầu dòng 1.27cm và sơ đồ chữ ký chuẩn Nghị định 30/2020/NĐ-CP.
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all shrink-0" />
-              </div>
-
-              {/* Option 4: Excel export */}
-              {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
-                <div 
-                  onClick={() => {
-                    exportToExcel(departmentSchedules, staffList, selectedMonth);
-                    setPrintStatusMsg("✔ Đã xuất bảng dữ liệu chi tiết ra file Excel (.xlsx)!");
-                  }}
-                  className="group border border-slate-200 hover:border-emerald-500 bg-white hover:bg-emerald-50/30 rounded-2xl p-4 transition-all cursor-pointer flex items-center justify-between gap-4 shadow-3xs"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <div className="p-2.5 bg-emerald-50 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white rounded-xl transition-colors shrink-0 mt-0.5">
-                      <FileSpreadsheet className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-extrabold text-slate-900 text-sm group-hover:text-emerald-700 transition-colors">
-                        4. Xuất Bảng dữ liệu Excel (.xlsx)
-                      </h4>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-relaxed font-medium">
-                        Tải trọn bộ dữ liệu lịch công trực, phân bổ điều dưỡng viên và tỷ lệ đi làm của từng khoa phòng.
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all shrink-0" />
+              {/* Print Status Message if any */}
+              {printStatusMsg && (
+                <div className={`p-3 rounded-lg text-xs font-bold flex items-center gap-2 ${
+                  printStatusMsg.startsWith('❌') || printStatusMsg.startsWith('⚠') 
+                    ? 'bg-[#FEF2F2] text-[#991B1B] border border-[#FECACA]'
+                    : printStatusMsg.startsWith('⏳')
+                    ? 'bg-[#EFF6FF] text-[#1E3A8A] border border-[#BFDBFE]'
+                    : 'bg-[#ECFDF5] text-[#065F46] border border-[#BBF7D0]'
+                }`}>
+                  <span className="flex-1">{printStatusMsg}</span>
                 </div>
               )}
 
-              {/* Option 4: Try Direct Print */}
-              <div 
-                onClick={handleDirectBrowserPrint}
-                className="group border border-slate-200 hover:border-slate-400 bg-slate-50/50 hover:bg-slate-100/70 rounded-2xl p-3.5 transition-all cursor-pointer flex items-center justify-between gap-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-slate-200 text-slate-700 rounded-lg shrink-0">
-                    <Printer className="w-4 h-4" />
+              {/* Options List */}
+              <div className="grid grid-cols-1 gap-3 my-1">
+                
+                {/* Option 1: Open Direct Print Window */}
+                <div 
+                  onClick={handleOpenPrintWindow}
+                  className="group border-2 border-[#1677FF] hover:border-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] rounded-lg p-3.5 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-[#1677FF] text-white rounded-md shrink-0 mt-0.5">
+                      <Printer className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-black text-[#0F172A] text-sm group-hover:text-[#1D4ED8] transition-colors">
+                          1. In Báo Cáo Ngay (Mở Trang In Mới)
+                        </h4>
+                        <span className="bg-[#1677FF] text-white text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-wider">
+                          Nhanh Nhất
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#475569] mt-1 leading-relaxed font-medium">
+                        Mở ngay báo cáo trong cửa sổ mới và tự động bật Hộp thoại In (Ctrl + P) của máy tính. Không bị ảnh hưởng bởi giới hạn của khung xem trước iframe.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-slate-800 text-xs">
-                      Thử lệnh In trực tiếp từ Trình duyệt (window.print)
-                    </h4>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      Dành cho khi ứng dụng được mở trong thẻ riêng biệt (New Tab) ngoài AI Studio.
-                    </p>
-                  </div>
+                  <ChevronRight className="w-5 h-5 text-[#1677FF] shrink-0" />
                 </div>
-                <span className="text-[10px] font-bold text-slate-500 group-hover:text-slate-800 transition-colors">
-                  Thử Ngay →
-                </span>
+
+                {/* Option 2: HTML Download */}
+                <div 
+                  onClick={handleExportHtmlPrint}
+                  className="group border border-[#DCE4EE] hover:border-[#1677FF] bg-white hover:bg-[#F8FAFC] rounded-lg p-3.5 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-[#F1F5F9] text-[#334155] group-hover:bg-[#DBEAFE] group-hover:text-[#1D4ED8] rounded-md transition-colors shrink-0 mt-0.5">
+                      <Printer className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-extrabold text-[#0F172A] text-sm group-hover:text-[#1D4ED8] transition-colors">
+                        2. Tải File HTML In Ấn Chuyên Nghiệp
+                      </h4>
+                      <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed font-medium">
+                        Tải file .html đã đóng gói hoàn chỉnh định dạng trang A4. Khi nhấp đúp mở file, trình duyệt tự động gọi lệnh in báo cáo.
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-[#94A3B8] group-hover:text-[#1677FF] shrink-0" />
+                </div>
+
+                {/* Option 3: Word Doc export */}
+                <div 
+                  onClick={handleExportWordDoc}
+                  className="group border border-[#DCE4EE] hover:border-[#4F46E5] bg-white hover:bg-[#EEF2FF] rounded-lg p-3.5 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-[#EEF2FF] text-[#4F46E5] group-hover:bg-[#4F46E5] group-hover:text-white rounded-md transition-colors shrink-0 mt-0.5">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-extrabold text-[#0F172A] text-sm group-hover:text-[#4338CA] transition-colors">
+                          3. Xuất Báo cáo sang file Word (.doc)
+                        </h4>
+                        <span className="bg-[#EEF2FF] text-[#4338CA] border border-[#C7D2FE] text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">
+                          Chuẩn Nghị Định 30
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed font-medium">
+                        Xuất văn bản hành chính với Quốc hiệu Tiêu ngữ, lề chuẩn (3-2-2-1.5cm), thụt đầu dòng 1.27cm và sơ đồ chữ ký chuẩn Nghị định 30/2020/NĐ-CP.
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-[#94A3B8] group-hover:text-[#4F46E5] shrink-0" />
+                </div>
+
+                {/* Option 4: Excel export */}
+                {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
+                  <div 
+                    onClick={() => {
+                      exportToExcel(departmentSchedules, staffList, selectedMonth);
+                      setPrintStatusMsg("✔ Đã xuất bảng dữ liệu chi tiết ra file Excel (.xlsx)!");
+                    }}
+                    className="group border border-[#DCE4EE] hover:border-[#16A34A] bg-white hover:bg-[#ECFDF5] rounded-lg p-3.5 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 bg-[#ECFDF5] text-[#16A34A] group-hover:bg-[#16A34A] group-hover:text-white rounded-md transition-colors shrink-0 mt-0.5">
+                        <FileSpreadsheet className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="font-extrabold text-[#0F172A] text-sm group-hover:text-[#15803D] transition-colors">
+                          4. Xuất Bảng dữ liệu Excel (.xlsx)
+                        </h4>
+                        <p className="text-[11px] text-[#64748B] mt-1 leading-relaxed font-medium">
+                          Tải trọn bộ dữ liệu lịch công trực, phân bổ điều dưỡng viên và tỷ lệ đi làm của từng khoa phòng.
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-[#94A3B8] group-hover:text-[#16A34A] shrink-0" />
+                  </div>
+                )}
+
+                {/* Option 5: Try Direct Print */}
+                <div 
+                  onClick={handleDirectBrowserPrint}
+                  className="group border border-[#DCE4EE] hover:border-[#94A3B8] bg-[#F8FAFC] hover:bg-[#F1F5F9] rounded-lg p-3 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#E2E8F0] text-[#334155] rounded-md shrink-0">
+                      <Printer className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-[#1E293B] text-xs">
+                        Thử lệnh In trực tiếp từ Trình duyệt (window.print)
+                      </h4>
+                      <p className="text-[10px] text-[#64748B] mt-0.5">
+                        Dành cho khi ứng dụng được mở trong thẻ riêng biệt (New Tab) ngoài khung xem trước.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-[10px] font-bold text-[#475569] group-hover:text-[#0F172A] transition-colors shrink-0">
+                    Thử Ngay →
+                  </span>
+                </div>
+
               </div>
 
-            </div>
-
-            {/* Footer */}
-            <div className="flex justify-end pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowPrintModal(false)}
-                className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
-              >
-                Đóng cửa sổ
-              </button>
+              {/* Footer */}
+              <div className="flex justify-end pt-3 border-t border-[#E2E8F0]">
+                <button
+                  type="button"
+                  onClick={() => setShowPrintModal(false)}
+                  className="his-btn his-btn-secondary px-5 py-2 text-xs cursor-pointer"
+                >
+                  Đóng cửa sổ
+                </button>
+              </div>
             </div>
 
           </div>

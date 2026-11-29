@@ -966,23 +966,22 @@ export default function WordReportModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-6xl w-full h-[92vh] flex flex-col overflow-hidden transform transition-all animate-scale-up">
-        
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 his-modal-backdrop animate-fade-in">
+      <div className="his-modal-panel max-w-6xl w-full h-[92vh] flex flex-col overflow-hidden animate-scale-up">
         {/* MODAL HEADER */}
-        <div className="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 text-white px-5 py-3.5 flex items-center justify-between shadow-xs shrink-0">
+        <div className="bg-[#172B4D] text-white px-5 py-3.5 flex items-center justify-between border-b border-[#0F213E] shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-white/10 rounded-xl backdrop-blur-xs border border-white/20">
-              <FileText className="w-5 h-5 text-blue-100" />
+            <div className="p-2 bg-[#1677FF] rounded-lg text-white">
+              <FileText className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold tracking-tight">Tạo & Tùy Chỉnh Báo Cáo Word (.docx)</h2>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/40 text-blue-100 border border-blue-400/30">
+                <h2 className="text-base font-bold tracking-tight">Tạo &amp; Tùy Chỉnh Báo Cáo Word (.docx)</h2>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-[#0F213E] text-[#93C5FD] border border-[#334155]">
                   {selectedWeek === 'ALL' ? `Tháng ${monthStr}/${yearStr}` : `Tuần ${selectedWeek}`}
                 </span>
               </div>
-              <p className="text-xs text-blue-100/80 font-normal">
+              <p className="text-xs text-[#CBD5E1] font-normal">
                 Chỉnh sửa các mục nội dung có sẵn, lưu mẫu và xuất văn bản chuẩn thể thức Word
               </p>
             </div>
@@ -990,14 +989,14 @@ export default function WordReportModal({
 
           <div className="flex items-center gap-2">
             {/* Tab switch for mobile / smaller screens */}
-            <div className="flex items-center bg-blue-900/40 p-0.5 rounded-lg border border-white/15">
+            <div className="flex items-center bg-[#0F213E] p-0.5 rounded-lg border border-[#334155]">
               <button
                 type="button"
                 onClick={() => setActiveTab('EDIT')}
-                className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   activeTab === 'EDIT'
-                    ? 'bg-white text-blue-900 shadow-xs'
-                    : 'text-blue-100 hover:text-white'
+                    ? 'bg-white text-[#172B4D]'
+                    : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -1006,10 +1005,10 @@ export default function WordReportModal({
               <button
                 type="button"
                 onClick={() => setActiveTab('PREVIEW')}
-                className={`flex items-center gap-1 px-3 py-1 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
                   activeTab === 'PREVIEW'
-                    ? 'bg-white text-blue-900 shadow-xs'
-                    : 'text-blue-100 hover:text-white'
+                    ? 'bg-white text-[#172B4D]'
+                    : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -1020,7 +1019,7 @@ export default function WordReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 rounded-lg text-blue-100 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
+              className="p-1.5 rounded-lg text-[#CBD5E1] hover:text-white hover:bg-[#0F213E] transition-colors cursor-pointer"
               title="Đóng cửa sổ"
             >
               <X className="w-5 h-5" />
@@ -1030,9 +1029,9 @@ export default function WordReportModal({
 
         {/* FEEDBACK BANNER */}
         {saveSuccessMsg && (
-          <div className="bg-emerald-50 border-b border-emerald-200 px-5 py-2 text-xs font-bold text-emerald-800 flex items-center justify-between animate-fade-in shrink-0">
+          <div className="bg-[#ECFDF5] border-b border-[#BBF7D0] px-5 py-2 text-xs font-bold text-[#15803D] flex items-center justify-between animate-fade-in shrink-0">
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-600" />
+              <Check className="w-4 h-4 text-[#16A34A]" />
               <span>{saveSuccessMsg}</span>
             </div>
           </div>
@@ -1040,22 +1039,20 @@ export default function WordReportModal({
 
         {/* MODAL MAIN CONTENT (2 COLUMNS ON DESKTOP) */}
         <div className="flex-1 flex overflow-hidden">
-          
           {/* LEFT: EDITING FORM */}
-          <div className={`w-full lg:w-1/2 flex flex-col border-r border-slate-200 bg-slate-50/70 overflow-y-auto ${activeTab === 'PREVIEW' ? 'hidden lg:flex' : 'flex'}`}>
-            <div className="p-4 sm:p-5 space-y-5">
-              
+          <div className={`w-full lg:w-1/2 flex flex-col border-r border-[#DCE4EE] bg-[#F4F7FB] overflow-y-auto ${activeTab === 'PREVIEW' ? 'hidden lg:flex' : 'flex'}`}>
+            <div className="p-4 sm:p-5 space-y-4">
               {/* Quick actions top bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-white rounded-xl border border-slate-200/80 shadow-3xs">
-                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-semibold">
-                  <Settings2 className="w-4 h-4 text-indigo-600" />
+              <div className="his-card flex flex-wrap items-center justify-between gap-2 p-3">
+                <div className="flex items-center gap-1.5 text-xs text-[#172B4D] font-bold">
+                  <Settings2 className="w-4 h-4 text-[#1677FF]" />
                   <span>Tùy chỉnh nội dung báo cáo:</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={handleResetToDefault}
-                    className="flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-md transition-all cursor-pointer border border-transparent hover:border-rose-200"
+                    className="flex items-center gap-1 text-[11px] font-semibold text-[#475569] hover:text-[#DC2626] hover:bg-[#FEF2F2] px-2.5 py-1 rounded-md transition-colors cursor-pointer border border-transparent hover:border-[#FECACA]"
                     title="Khôi phục lại toàn bộ nội dung mẫu ban đầu"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -1064,7 +1061,7 @@ export default function WordReportModal({
                   <button
                     type="button"
                     onClick={handleSaveConfig}
-                    className="flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] px-3 py-1 rounded-md transition-all shadow-3xs cursor-pointer"
+                    className="his-btn his-btn-success text-[11px] px-3 py-1"
                     title="Lưu lại toàn bộ nội dung đã sửa để sử dụng cho các lần sau"
                   >
                     <Save className="w-3.5 h-3.5" />
@@ -1074,136 +1071,136 @@ export default function WordReportModal({
               </div>
 
               {/* SECTION: THÔNG TIN HÀNH CHÍNH & TIÊU ĐỀ */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-3">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-2">
-                  <Building2 className="w-4 h-4 text-blue-600" />
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">1. Thông tin Hành chính & Tiêu đề</h3>
+              <div className="his-card p-4 space-y-3">
+                <div className="flex items-center gap-2 border-b border-[#DCE4EE] pb-2">
+                  <Building2 className="w-4 h-4 text-[#1677FF]" />
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">1. Thông tin Hành chính &amp; Tiêu đề</h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tên Bệnh viện / Cơ sở:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Tên Bệnh viện / Cơ sở:</label>
                     <input
                       type="text"
                       value={config.hospitalName}
                       onChange={e => setConfig({ ...config, hospitalName: e.target.value })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                      className="his-input w-full px-2.5 py-1.5 text-xs font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Đơn vị / Phòng ban:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Đơn vị / Phòng ban:</label>
                     <input
                       type="text"
                       value={config.departmentName}
                       onChange={e => setConfig({ ...config, departmentName: e.target.value })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                      className="his-input w-full px-2.5 py-1.5 text-xs font-medium"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Số hiệu văn bản:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Số hiệu văn bản:</label>
                     <input
                       type="text"
                       value={config.reportCode}
                       onChange={e => setConfig({ ...config, reportCode: e.target.value })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="his-input w-full px-2.5 py-1.5 text-xs"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Địa danh & Ngày tháng:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Địa danh &amp; Ngày tháng:</label>
                     <input
                       type="text"
                       value={config.reportLocationDate}
                       onChange={e => setConfig({ ...config, reportLocationDate: e.target.value })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="his-input w-full px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Tiêu đề báo cáo (chữ hoa):</label>
+                  <label className="block text-[11px] font-semibold text-[#475569] mb-1">Tiêu đề báo cáo (chữ hoa):</label>
                   <textarea
                     rows={2}
                     value={config.reportTitle}
                     onChange={e => setConfig({ ...config, reportTitle: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-bold text-slate-800"
+                    className="his-input w-full px-2.5 py-1.5 text-xs font-bold text-[#172B4D]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Phụ đề thời gian:</label>
+                  <label className="block text-[11px] font-semibold text-[#475569] mb-1">Phụ đề thời gian:</label>
                   <input
                     type="text"
                     value={config.reportSubtitle}
                     onChange={e => setConfig({ ...config, reportSubtitle: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 italic text-slate-700"
+                    className="his-input w-full px-2.5 py-1.5 text-xs italic text-[#475569]"
                   />
                 </div>
               </div>
 
               {/* SECTION: PHẦN MỞ ĐẦU & CĂN CỨ */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-2">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">2. Phần Mở Đầu / Căn Cứ</h3>
+              <div className="his-card p-4 space-y-2">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">2. Phần Mở Đầu / Căn Cứ</h3>
                 </div>
-                <p className="text-[10.5px] text-slate-500">Nội dung dẫn dắt hoặc lý do, căn cứ lập báo cáo gửi Ban Giám đốc:</p>
+                <p className="text-[11px] text-[#64748B]">Nội dung dẫn dắt hoặc lý do, căn cứ lập báo cáo gửi Ban Giám đốc:</p>
                 <textarea
                   rows={3}
                   value={config.introContent}
                   onChange={e => setConfig({ ...config, introContent: e.target.value })}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 leading-relaxed font-sans"
+                  className="his-input w-full px-2.5 py-2 text-xs leading-relaxed"
                   placeholder="Nhập nội dung mở đầu..."
                 />
               </div>
 
               {/* SECTION: TÌNH HÌNH NHÂN LỰC & CƠ CẤU CHUYÊN MÔN */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-2">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">3. Tình Hình Nhân Lực & Thống Kê</h3>
+              <div className="his-card p-4 space-y-2">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">3. Tình Hình Nhân Lực &amp; Thống Kê</h3>
                   <button
                     type="button"
                     onClick={handleRegenerateStats}
-                    className="flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 font-semibold cursor-pointer"
+                    className="flex items-center gap-1 text-[11px] text-[#1677FF] hover:text-[#0958D9] font-semibold cursor-pointer"
                     title="Tự động tính lại số liệu theo danh sách nhân sự hiện tại"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Cập nhật số liệu</span>
                   </button>
                 </div>
-                <p className="text-[10.5px] text-slate-500">Bạn có thể chỉnh sửa tự do câu từ hoặc bổ sung ghi chú chuyên môn:</p>
+                <p className="text-[11px] text-[#64748B]">Bạn có thể chỉnh sửa tự do câu từ hoặc bổ sung ghi chú chuyên môn:</p>
                 <textarea
                   rows={5}
                   value={config.staffStatsContent}
                   onChange={e => setConfig({ ...config, staffStatsContent: e.target.value })}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 leading-relaxed font-sans"
+                  className="his-input w-full px-2.5 py-2 text-xs leading-relaxed"
                   placeholder="Thống kê nhân lực..."
                 />
               </div>
 
               {/* SECTION: TÙY CHỌN BẢNG DỮ LIỆU */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">4. Cấu hình Bảng Số Liệu</h3>
+              <div className="his-card p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">4. Cấu hình Bảng Số Liệu</h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Chế độ hiển thị bảng:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Chế độ hiển thị bảng:</label>
                     <select
                       value={config.tableMode}
                       onChange={e => setConfig({ ...config, tableMode: e.target.value as any })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                      className="his-select w-full px-2.5 py-1.5 text-xs"
                     >
-                      <option value="SUMMARY">Bảng tổng hợp công & nghỉ phép (Gọn gàng, chuẩn A4)</option>
+                      <option value="SUMMARY">Bảng tổng hợp công &amp; nghỉ phép (Gọn gàng, chuẩn A4)</option>
                       <option value="DETAIL">Bảng chi tiết ca kíp từng ngày (Đầy đủ ký hiệu X, P, Đ...)</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Phạm vi khoa / phòng:</label>
+                    <label className="block text-[11px] font-semibold text-[#475569] mb-1">Phạm vi khoa / phòng:</label>
                     <select
                       value={config.scopeDept}
                       onChange={e => setConfig({ ...config, scopeDept: e.target.value })}
-                      className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
+                      className="his-select w-full px-2.5 py-1.5 text-xs"
                     >
                       <option value="ALL">Toàn viện (Tất cả các khoa/phòng)</option>
                       {Object.keys(staffList).map(dept => (
@@ -1215,136 +1212,134 @@ export default function WordReportModal({
               </div>
 
               {/* SECTION: ĐÁNH GIÁ & NHẬN XÉT */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-2">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">5. Nhận Xét & Đánh Giá Tình Hình Trực</h3>
+              <div className="his-card p-4 space-y-2">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">5. Nhận Xét &amp; Đánh Giá Tình Hình Trực</h3>
                 </div>
-                <p className="text-[10.5px] text-slate-500">Chỉnh sửa nhận xét về việc chấp hành quy chế, ca kíp và trực cấp cứu:</p>
+                <p className="text-[11px] text-[#64748B]">Chỉnh sửa nhận xét về việc chấp hành quy chế, ca kíp và trực cấp cứu:</p>
                 <textarea
                   rows={4}
                   value={config.evaluationContent}
                   onChange={e => setConfig({ ...config, evaluationContent: e.target.value })}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 leading-relaxed font-sans"
+                  className="his-input w-full px-2.5 py-2 text-xs leading-relaxed"
                   placeholder="Nhập nhận xét..."
                 />
               </div>
 
               {/* SECTION: KẾT LUẬN & ĐỀ XUẤT */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-2">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">6. Kết Luận & Đề Xuất, Kiến Nghị</h3>
+              <div className="his-card p-4 space-y-2">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">6. Kết Luận &amp; Đề Xuất, Kiến Nghị</h3>
                 </div>
                 <textarea
                   rows={3}
                   value={config.conclusionContent}
                   onChange={e => setConfig({ ...config, conclusionContent: e.target.value })}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 leading-relaxed font-sans"
+                  className="his-input w-full px-2.5 py-2 text-xs leading-relaxed"
                   placeholder="Nhập kết luận và đề xuất..."
                 />
               </div>
 
               {/* SECTION: CHỮ KÝ VÀ NGƯỜI XÁC NHẬN */}
-              <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-3xs space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">7. Chức Danh & Họ Tên Ký Duyệt</h3>
+              <div className="his-card p-4 space-y-3">
+                <div className="flex items-center justify-between border-b border-[#DCE4EE] pb-2">
+                  <h3 className="text-xs font-bold text-[#172B4D] uppercase tracking-wide">7. Chức Danh &amp; Họ Tên Ký Duyệt</h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* Cột 1 */}
-                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2">
-                    <span className="text-[11px] font-bold text-slate-700 block">Cột 1: Người lập</span>
+                  <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#DCE4EE] space-y-2">
+                    <span className="text-[11px] font-bold text-[#172B4D] block">Cột 1: Người lập</span>
                     <input
                       type="text"
                       placeholder="Chức danh"
                       value={config.creatorTitle}
                       onChange={e => setConfig({ ...config, creatorTitle: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-medium"
+                      className="his-input w-full px-2 py-1 text-xs font-medium"
                     />
                     <input
                       type="text"
                       placeholder="Họ tên"
                       value={config.creatorName}
                       onChange={e => setConfig({ ...config, creatorName: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-semibold"
+                      className="his-input w-full px-2 py-1 text-xs font-semibold"
                     />
                   </div>
 
                   {/* Cột 2 */}
-                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2">
-                    <span className="text-[11px] font-bold text-slate-700 block">Cột 2: Trưởng phòng ĐD</span>
+                  <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#DCE4EE] space-y-2">
+                    <span className="text-[11px] font-bold text-[#172B4D] block">Cột 2: Trưởng phòng ĐD</span>
                     <input
                       type="text"
                       placeholder="Chức danh"
                       value={config.reviewerTitle}
                       onChange={e => setConfig({ ...config, reviewerTitle: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-medium"
+                      className="his-input w-full px-2 py-1 text-xs font-medium"
                     />
                     <input
                       type="text"
                       placeholder="Họ tên"
                       value={config.reviewerName}
                       onChange={e => setConfig({ ...config, reviewerName: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-semibold text-blue-900"
+                      className="his-input w-full px-2 py-1 text-xs font-semibold text-[#1D4ED8]"
                     />
                   </div>
 
                   {/* Cột 3 */}
-                  <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200/80 space-y-2">
-                    <span className="text-[11px] font-bold text-slate-700 block">Cột 3: Ban Giám Đốc</span>
+                  <div className="p-2.5 bg-[#F8FAFC] rounded-lg border border-[#DCE4EE] space-y-2">
+                    <span className="text-[11px] font-bold text-[#172B4D] block">Cột 3: Ban Giám Đốc</span>
                     <input
                       type="text"
                       placeholder="Chức danh"
                       value={config.approverTitle}
                       onChange={e => setConfig({ ...config, approverTitle: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-medium"
+                      className="his-input w-full px-2 py-1 text-xs font-medium"
                     />
                     <input
                       type="text"
                       placeholder="Họ tên / Đơn vị"
                       value={config.approverName}
                       onChange={e => setConfig({ ...config, approverName: e.target.value })}
-                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded bg-white font-semibold"
+                      className="his-input w-full px-2 py-1 text-xs font-semibold"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 mb-1">Nơi nhận:</label>
+                  <label className="block text-[11px] font-semibold text-[#475569] mb-1">Nơi nhận:</label>
                   <textarea
                     rows={2}
                     value={config.recipients}
                     onChange={e => setConfig({ ...config, recipients: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono text-[11px]"
+                    className="his-input w-full px-2.5 py-1.5 text-[11px] font-mono"
                   />
                 </div>
               </div>
-
             </div>
           </div>
 
           {/* RIGHT: LIVE A4 WORD PREVIEW */}
-          <div className={`w-full lg:w-1/2 flex flex-col bg-slate-200/90 overflow-hidden ${activeTab === 'EDIT' ? 'hidden lg:flex' : 'flex'}`}>
-            
+          <div className={`w-full lg:w-1/2 flex flex-col bg-[#E2E8F0] overflow-hidden ${activeTab === 'EDIT' ? 'hidden lg:flex' : 'flex'}`}>
             {/* Preview Toolbar */}
-            <div className="px-4 py-2 bg-slate-100 border-b border-slate-300 flex items-center justify-between text-xs text-slate-600 shrink-0">
-              <span className="font-semibold flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-slate-500" />
+            <div className="px-4 py-2 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between text-xs text-[#475569] shrink-0">
+              <span className="font-semibold flex items-center gap-1.5 text-[#172B4D]">
+                <Eye className="w-4 h-4 text-[#1677FF]" />
                 <span>Xem trước văn bản Word (Trang chuẩn A4)</span>
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleCopyText}
-                  className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-50 border border-slate-300 rounded shadow-3xs cursor-pointer text-slate-700"
+                  className="his-btn his-btn-secondary px-2.5 py-1 text-[11px]"
                   title="Sao chép toàn bộ văn bản để dán vào Word"
                 >
-                  {copiedSuccess ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedSuccess ? <Check className="w-3.5 h-3.5 text-[#16A34A]" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedSuccess ? 'Đã sao chép!' : 'Sao chép'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handlePrint}
-                  className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium bg-white hover:bg-slate-50 border border-slate-300 rounded shadow-3xs cursor-pointer text-slate-700"
+                  className="his-btn his-btn-secondary px-2.5 py-1 text-[11px]"
                   title="In trực tiếp trang tài liệu"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -1355,11 +1350,10 @@ export default function WordReportModal({
 
             {/* Scrollable document canvas */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center">
-              
               {/* Paper simulation */}
-              <div 
+              <div
                 ref={previewRef}
-                className="bg-white text-black shadow-2xl rounded-sm p-8 sm:p-12 w-full max-w-[210mm] min-h-[297mm] text-[13px] leading-relaxed font-serif select-text border border-slate-300/80"
+                className="bg-white text-black shadow-xl rounded-sm p-8 sm:p-12 w-full max-w-[210mm] min-h-[297mm] text-[13px] leading-relaxed font-serif select-text border border-[#CBD5E1]"
                 style={{ fontFamily: '"Times New Roman", Times, serif' }}
               >
                 {/* Header Table */}
@@ -1402,7 +1396,7 @@ export default function WordReportModal({
                 {/* Section I */}
                 <div className="mt-5 mb-3">
                   <h2 className="text-[13.5px] font-bold uppercase text-slate-900 mb-2">
-                    I. Tình hình nhân lực & cơ cấu chuyên môn
+                    I. Tình hình nhân lực &amp; cơ cấu chuyên môn
                   </h2>
                   <div className="space-y-1 text-[12px] text-slate-800 pl-2 leading-relaxed">
                     {config.staffStatsContent.split('\n').map((line, idx) => (
@@ -1418,7 +1412,6 @@ export default function WordReportModal({
                   </h2>
 
                   {config.tableMode === 'SUMMARY' || selectedWeek === 'ALL' ? (
-                    /* SUMMARY TABLE */
                     <table className="w-full border-collapse border border-black text-[11px] my-2" style={{ border: '1px solid black' }}>
                       <thead>
                         <tr className="bg-slate-100 font-bold text-center">
@@ -1456,7 +1449,6 @@ export default function WordReportModal({
                       </tbody>
                     </table>
                   ) : (
-                    /* WEEKLY DETAIL TABLE */
                     <div className="overflow-x-auto">
                       <table className="w-full border-collapse border border-black text-[10px] my-2" style={{ border: '1px solid black' }}>
                         <thead>
@@ -1562,29 +1554,26 @@ export default function WordReportModal({
                     <div key={idx}>{r}</div>
                   ))}
                 </div>
-
               </div>
             </div>
-
           </div>
-
         </div>
 
         {/* MODAL FOOTER WITH EXPORT BUTTONS */}
-        <div className="bg-slate-50 border-t border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#F8FAFC] border-t border-[#DCE4EE] px-5 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleSaveConfig}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg shadow-3xs transition-all cursor-pointer"
+              className="his-btn his-btn-secondary px-3 py-1.5 text-xs"
             >
-              <Save className="w-3.5 h-3.5 text-slate-500" />
+              <Save className="w-3.5 h-3.5 text-[#64748B]" />
               <span>Lưu tùy chỉnh</span>
             </button>
             <button
               type="button"
               onClick={handleResetToDefault}
-              className="text-xs text-slate-500 hover:text-rose-600 px-2 py-1.5 transition-all cursor-pointer"
+              className="text-xs text-[#64748B] hover:text-[#DC2626] px-2 py-1.5 transition-colors cursor-pointer font-medium"
             >
               Khôi phục mặc định
             </button>
@@ -1594,7 +1583,7 @@ export default function WordReportModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition-all cursor-pointer"
+              className="his-btn his-btn-secondary px-4 py-1.5 text-xs"
             >
               Đóng
             </button>
@@ -1603,10 +1592,10 @@ export default function WordReportModal({
             <button
               type="button"
               onClick={handleExportDoc}
-              className="flex items-center gap-1.5 border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-xs px-3.5 py-1.5 rounded-lg transition-all shadow-3xs cursor-pointer"
+              className="his-btn his-btn-teal text-xs px-3.5 py-1.5"
               title="Tải về file Word định dạng .doc tương thích cao"
             >
-              <Download className="w-3.5 h-3.5 text-sky-600" />
+              <Download className="w-3.5 h-3.5" />
               <span>Tải file Word (.doc)</span>
             </button>
 
@@ -1615,7 +1604,7 @@ export default function WordReportModal({
               type="button"
               onClick={handleExportDocx}
               disabled={isExporting}
-              className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-4 py-1.5 rounded-lg transition-all shadow-md cursor-pointer disabled:opacity-50"
+              className="his-btn his-btn-primary text-xs px-4 py-1.5 disabled:opacity-50"
               title="Tải về file Word (.docx) chuẩn Microsoft Word OpenXML"
             >
               <FileText className="w-4 h-4 text-white" />
@@ -1623,7 +1612,6 @@ export default function WordReportModal({
             </button>
           </div>
         </div>
-
       </div>
     </div>
   );

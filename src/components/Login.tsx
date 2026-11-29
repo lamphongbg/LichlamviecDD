@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Lock, Building, ShieldCheck, AlertCircle, Eye, EyeOff, Activity, ChevronDown, User } from 'lucide-react';
-import { Role, Department, AuthUser, Staff } from '../types';
+import { Lock, Building, ShieldCheck, AlertCircle, Eye, EyeOff, Activity, ChevronDown, User, CheckCircle2 } from 'lucide-react';
+import { Role, Department, AuthUser, Staff, GlobalUISettings } from '../types';
 import { INITIAL_STAFF } from '../initialData';
 
 interface LoginProps {
   onLoginSuccess: (user: AuthUser) => void;
+  uiSettings?: GlobalUISettings;
 }
 
 type LoginOption = 'noinhi' | 'ngoai' | 'yhct' | 'lck' | 'admin' | 'phongdieuduong' | 'staff';
 
-export default function Login({ onLoginSuccess }: LoginProps) {
+export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
   const [selectedOption, setSelectedOption] = useState<LoginOption>('noinhi');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -165,10 +166,10 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         } else {
           const config = loginOptions.find(o => o.value === selectedOption);
           const dept = config?.dept || 'Nội - Nhi';
-          
+
           // Get representative name: first try customNames, then chief nurse in staff list, then fallback
           let fullName = customNames[selectedOption] || '';
-          
+
           if (!fullName) {
             try {
               const cached = localStorage.getItem('song_thuong_staff_list_v1');
@@ -184,7 +185,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
               console.error(e);
             }
           }
-          
+
           if (!fullName) {
             const fallbacks: Record<string, string> = {
               'Nội - Nhi': 'Phạm Thị Cánh',
@@ -194,7 +195,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
             };
             fullName = fallbacks[dept] || 'Điều dưỡng Trưởng';
           }
-          
+
           onLoginSuccess({
             username: selectedOption, // Use selectedOption as username to track who changed pass
             role: 'CHIEF_NURSE',
@@ -220,236 +221,262 @@ export default function Login({ onLoginSuccess }: LoginProps) {
   const isCurrentPasswordless = selectedOption === 'staff' || (storedPasswords[selectedOption] ?? '') === '';
 
   return (
-    <div id="login-container" className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      
-      {/* Visual background atmospheric elements (radial-gradient works reliably on Win 7 Chrome 109+) */}
-      <div
-        className="absolute top-[-15%] left-[-15%] w-[65%] h-[65%] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0) 70%)' }}
-      />
-      <div
-        className="absolute bottom-[-15%] right-[-15%] w-[70%] h-[70%] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, rgba(99, 102, 241, 0) 70%)' }}
-      />
-      <div
-        className="absolute top-[35%] left-[30%] w-[40%] h-[40%] rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0) 70%)' }}
-      />
-
-      {/* Main card */}
-      <motion.div
-        id="login-card"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-md bg-slate-900/85 border border-white/[0.12] rounded-2xl p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl relative z-10"
-      >
-        {/* Portal Header */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white shadow-[0_4px_20px_rgba(59,130,246,0.3)] mb-4">
-            <Activity className="w-7 h-7" />
+    <div id="login-container" className="min-h-screen bg-[#F4F7FB] flex flex-col justify-between">
+      {/* Top Clinical HIS Institutional Strip */}
+      <div className="w-full bg-[#172B4D] border-b border-[#0F213E] px-4 py-2.5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between text-xs text-white">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#00A6A6] inline-block" />
+            <span className="font-bold tracking-wide uppercase">
+              {uiSettings?.hospitalName || 'BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG'}
+            </span>
           </div>
-          <span className="text-[10px] font-black uppercase tracking-widest bg-blue-500/15 text-blue-300 px-3 py-1 rounded-full border border-blue-500/30 mb-2">
-            BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG
+          <span className="text-[#CBD5E1] font-medium hidden sm:inline">
+            {uiSettings?.appTitle || 'Hệ thống Quản lý Điều dưỡng HIS'}
           </span>
-          <h2 className="text-2xl font-black text-white tracking-wider">CỔNG ỦY QUYỀN SỐ HÓA</h2>
-          <p className="text-[11px] text-slate-300 mt-1 font-medium">Hệ Thống Phân Công Lịch Trực & Thẩm Định Nhân Lực Điều Dưỡng</p>
         </div>
-
-        {/* Action Form */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-          
-          {/* Department / Division Select Dropdown */}
-          <div className="space-y-1.5">
-            <label htmlFor="dept-select-option" className="block text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1.5">
-              <Building className="w-3.5 h-3.5 text-blue-400" />
-              Chọn Bộ phận đăng nhập
-            </label>
-            <div className="relative">
-              <select
-                id="dept-select-option"
-                value={selectedOption}
-                onChange={(e) => {
-                  setSelectedOption(e.target.value as LoginOption);
-                  setError(null);
-                  setPassword(''); // Clear fields on change
-                }}
-                className="w-full pl-3 pr-10 py-3 bg-slate-950/80 border border-white/[0.08] hover:border-slate-600 rounded-xl text-sm font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all cursor-pointer appearance-none"
-              >
-                {loginOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-slate-900 text-white py-2">
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <ChevronDown className="w-4 h-4" />
-              </div>
-            </div>
-          </div>
-
-          {selectedOption === 'staff' && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="space-y-4 pt-1"
-            >
-              {/* Staff Department Selection */}
-              <div className="space-y-1.5">
-                <label htmlFor="staff-dept-select" className="block text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-blue-400" />
-                  Chọn Khoa / Phòng làm việc
-                </label>
-                <div className="relative">
-                  <select
-                    id="staff-dept-select"
-                    value={staffDept}
-                    onChange={(e) => {
-                      setStaffDept(e.target.value);
-                      setError(null);
-                    }}
-                    className="w-full pl-3 pr-10 py-3 bg-slate-950/80 border border-white/[0.08] hover:border-slate-600 rounded-xl text-sm font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all cursor-pointer appearance-none"
-                  >
-                    {Object.keys(staffList).map((dept) => (
-                      <option key={dept} value={dept} className="bg-slate-900 text-white py-2">
-                        {dept}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Staff Name Selection */}
-              <div className="space-y-1.5">
-                <label htmlFor="staff-name-select" className="block text-xs font-bold text-slate-300 uppercase tracking-wide flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-indigo-400" />
-                  Họ và tên của bạn
-                </label>
-                <div className="relative">
-                  <select
-                    id="staff-name-select"
-                    value={selectedStaffId}
-                    onChange={(e) => {
-                      setSelectedStaffId(e.target.value);
-                      setError(null);
-                    }}
-                    className="w-full pl-3 pr-10 py-3 bg-slate-950/80 border border-white/[0.08] hover:border-slate-600 rounded-xl text-sm font-bold text-white focus:outline-hidden focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)] transition-all cursor-pointer appearance-none"
-                  >
-                    {(staffList[staffDept] || []).map((staff) => (
-                      <option key={staff.id} value={staff.id} className="bg-slate-900 text-white py-2">
-                        {staff.name} ({staff.major})
-                      </option>
-                    ))}
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                    <ChevronDown className="w-4 h-4" />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Password Input (Hidden or styled as optional when passwordless) */}
-          {selectedOption !== 'staff' && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="password-input" className="block text-xs font-bold text-slate-300 uppercase tracking-wide">
-                  Mật khẩu xác minh
-                </label>
-                <span className={`text-[10px] font-bold font-mono px-2 py-0.5 rounded ${isCurrentPasswordless ? 'bg-emerald-950/40 text-emerald-300 border border-emerald-800/30' : 'bg-amber-950/40 text-amber-300 border border-amber-800/20'}`}>
-                  {getPasswordStatusText(selectedOption)}
-                </span>
-              </div>
-              
-              <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
-                  <Lock className="w-4 h-4" />
-                </span>
-                <input
-                  id="password-input"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isCurrentPasswordless ? "Không cần mật khẩu — nhấn Đăng nhập" : "Nhập mật khẩu riêng đã tạo để đăng nhập"}
-                  disabled={isCurrentPasswordless}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-slate-950/80 border rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 transition-all ${
-                    isCurrentPasswordless
-                      ? 'border-emerald-500/35 text-slate-300 focus:ring-emerald-500/50 bg-slate-950/60 cursor-not-allowed'
-                      : 'border-white/[0.12] focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)]'
-                  }`}
-                />
-                {!isCurrentPasswordless && (
-                  <button
-                    id="toggle-pass-visibility-btn"
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300 cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                )}
-              </div>
-              
-              {isCurrentPasswordless ? (
-                <p className="text-[10px] text-emerald-400 font-medium">
-                  ✨ Tài khoản này hiện tại chưa đặt mật khẩu khóa học. Mọi thành viên có quyền truy cập trực tiếp và có thể thiết lập mật khẩu bảo mật riêng từ menu sau khi đăng nhập.
-                </p>
-              ) : (
-                <p className="text-[10px] text-slate-400 italic">
-                  * tài khoản này đã được đặt mật khẩu khóa riêng. Nhập mật khẩu để tiếp tục.
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Feedback alerts */}
-          {error && (
-            <motion.div
-              id="login-error-alert"
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="p-3 bg-red-950/40 border border-red-500/30 rounded-xl flex items-start gap-2.5 text-xs text-red-200"
-            >
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </motion.div>
-          )}
-
-          {/* Submit Action Button */}
-          <button
-            id="login-submit-btn"
-            type="submit"
-            disabled={isLoading}
-            className="w-full py-3 px-4 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-500 hover:via-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center justify-center gap-2.5 shadow-[0_4px_20px_rgba(59,130,246,0.25)] hover:shadow-[0_4px_25px_rgba(59,130,246,0.4)] active:scale-[0.98] cursor-pointer"
-          >
-            {isLoading ? (
-              <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-                <span>Xác nhận danh tính khoa trực...</span>
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                <span>Bắt đầu Đăng nhập</span>
-              </>
-            )}
-          </button>
-        </form>
-
-      </motion.div>
-
-      {/* Hospital Footer signature */}
-      <div className="mt-8 text-center text-[10px] text-slate-400 font-medium tracking-wide relative z-10">
-        <p>© 2026 BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG BẮC GIANG</p>
-        <p className="text-slate-500 mt-0.5">Đường Lê Lợi, Phường Hoàng Văn Thụ, Thành phố Bắc Giang</p>
       </div>
 
+      {/* Centered Login Card Container */}
+      <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+        <motion.div
+          id="login-card"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className="w-full max-w-md bg-white border border-[#DCE4EE] rounded-xl overflow-hidden shadow-lg"
+        >
+          {/* Top Accent Bar */}
+          <div className="h-1.5 w-full bg-[#1677FF]" />
+
+          <div className="p-6 sm:p-8">
+            {/* Portal Header */}
+            <div className="flex flex-col items-center text-center mb-6">
+              {uiSettings?.logoType === 'custom' && uiSettings.customLogoUrl ? (
+                <div className="w-14 h-14 bg-white border border-[#DCE4EE] rounded-xl flex items-center justify-center p-1.5 shadow-sm mb-3.5">
+                  <img
+                    src={uiSettings.customLogoUrl}
+                    alt="Logo Bệnh viện"
+                    className="w-full h-full object-contain rounded-lg"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              ) : (
+                <div className="w-12 h-12 bg-[#1677FF] rounded-xl flex items-center justify-center text-white shadow-sm mb-3.5">
+                  <Activity className="w-6 h-6" />
+                </div>
+              )}
+              <span className="text-[11px] font-bold uppercase tracking-wider bg-[#EFF6FF] text-[#1D4ED8] px-3 py-1 rounded-md border border-[#BFDBFE] mb-2">
+                {uiSettings?.hospitalName || 'BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG'}
+              </span>
+              <h2 className="text-xl font-bold text-[#172B4D] tracking-tight">CỔNG ỦY QUYỀN SỐ HÓA</h2>
+              <p className="text-xs text-[#64748B] mt-1 font-medium">
+                Hệ Thống Phân Công Lịch Trực &amp; Thẩm Định Nhân Lực Điều Dưỡng
+              </p>
+            </div>
+
+            {/* Action Form */}
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Department / Division Select Dropdown */}
+              <div className="space-y-1.5">
+                <label htmlFor="dept-select-option" className="flex items-center gap-1.5 text-xs font-bold text-[#172B4D] uppercase tracking-wide">
+                  <Building className="w-3.5 h-3.5 text-[#1677FF]" />
+                  <span>Chọn Bộ phận đăng nhập</span>
+                </label>
+                <div className="relative">
+                  <select
+                    id="dept-select-option"
+                    value={selectedOption}
+                    onChange={(e) => {
+                      setSelectedOption(e.target.value as LoginOption);
+                      setError(null);
+                      setPassword(''); // Clear fields on change
+                    }}
+                    className="his-select w-full pl-3.5 pr-10 py-2.5 text-sm font-semibold text-[#172B4D] bg-white border border-[#CBD5E1] hover:border-[#94A3B8] rounded-lg cursor-pointer appearance-none"
+                  >
+                    {loginOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-white text-[#172B4D] py-2">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#64748B]">
+                    <ChevronDown className="w-4 h-4" />
+                  </div>
+                </div>
+              </div>
+
+              {selectedOption === 'staff' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="space-y-3.5 pt-1"
+                >
+                  {/* Staff Department Selection */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="staff-dept-select" className="flex items-center gap-1.5 text-xs font-bold text-[#172B4D] uppercase tracking-wide">
+                      <Building className="w-3.5 h-3.5 text-[#1677FF]" />
+                      <span>Chọn Khoa / Phòng làm việc</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="staff-dept-select"
+                        value={staffDept}
+                        onChange={(e) => {
+                          setStaffDept(e.target.value);
+                          setError(null);
+                        }}
+                        className="his-select w-full pl-3.5 pr-10 py-2.5 text-sm font-semibold text-[#172B4D] bg-white border border-[#CBD5E1] hover:border-[#94A3B8] rounded-lg cursor-pointer appearance-none"
+                      >
+                        {Object.keys(staffList).map((dept) => (
+                          <option key={dept} value={dept} className="bg-white text-[#172B4D] py-2">
+                            {dept}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#64748B]">
+                        <ChevronDown className="w-4 h-4" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Staff Name Selection */}
+                  <div className="space-y-1.5">
+                    <label htmlFor="staff-name-select" className="flex items-center gap-1.5 text-xs font-bold text-[#172B4D] uppercase tracking-wide">
+                      <User className="w-3.5 h-3.5 text-[#00A6A6]" />
+                      <span>Họ và tên của bạn</span>
+                    </label>
+                    <div className="relative">
+                      <select
+                        id="staff-name-select"
+                        value={selectedStaffId}
+                        onChange={(e) => {
+                          setSelectedStaffId(e.target.value);
+                          setError(null);
+                        }}
+                        className="his-select w-full pl-3.5 pr-10 py-2.5 text-sm font-semibold text-[#172B4D] bg-white border border-[#CBD5E1] hover:border-[#94A3B8] rounded-lg cursor-pointer appearance-none"
+                      >
+                        {(staffList[staffDept] || []).map((staff) => (
+                          <option key={staff.id} value={staff.id} className="bg-white text-[#172B4D] py-2">
+                            {staff.name} ({staff.major})
+                          </option>
+                        ))}
+                      </select>
+                      <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-[#64748B]">
+                        <ChevronDown className="w-4 h-4" />
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Password Input (Hidden or styled as optional when passwordless) */}
+              {selectedOption !== 'staff' && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label htmlFor="password-input" className="block text-xs font-bold text-[#172B4D] uppercase tracking-wide">
+                      Mật khẩu xác minh
+                    </label>
+                    <span
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded border ${
+                        isCurrentPasswordless
+                          ? 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]'
+                          : 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                      }`}
+                    >
+                      {getPasswordStatusText(selectedOption)}
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#64748B]">
+                      <Lock className="w-4 h-4" />
+                    </span>
+                    <input
+                      id="password-input"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={isCurrentPasswordless ? 'Không cần mật khẩu — nhấn Đăng nhập' : 'Nhập mật khẩu riêng đã tạo để đăng nhập'}
+                      disabled={isCurrentPasswordless}
+                      className={`w-full pl-10 pr-10 py-2.5 border rounded-lg text-sm font-medium focus:outline-none transition-colors ${
+                        isCurrentPasswordless
+                          ? 'bg-[#F8FAFC] border-[#BBF7D0] text-[#475569] placeholder-[#64748B] cursor-not-allowed'
+                          : 'bg-white border-[#CBD5E1] text-[#172B4D] placeholder-[#94A3B8] focus:border-[#1677FF]'
+                      }`}
+                    />
+                    {!isCurrentPasswordless && (
+                      <button
+                        id="toggle-pass-visibility-btn"
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#64748B] hover:text-[#172B4D] cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    )}
+                  </div>
+
+                  {isCurrentPasswordless ? (
+                    <p className="text-[11px] text-[#15803D] font-medium flex items-start gap-1.5 leading-relaxed bg-[#ECFDF5] border border-[#BBF7D0] rounded-lg px-2.5 py-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#16A34A]" />
+                      <span>
+                        Tài khoản này hiện tại chưa đặt mật khẩu khoa học. Mọi thành viên có quyền truy cập trực tiếp và có thể thiết lập mật khẩu bảo mật riêng từ menu sau khi đăng nhập.
+                      </span>
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-[#64748B] leading-relaxed">
+                      Tài khoản này đã được đặt mật khẩu khóa riêng. Nhập mật khẩu để tiếp tục.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Feedback alerts */}
+              {error && (
+                <motion.div
+                  id="login-error-alert"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-3 bg-[#FEF2F2] border border-[#FECACA] rounded-lg flex items-start gap-2.5 text-xs font-medium text-[#B91C1C]"
+                >
+                  <AlertCircle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </motion.div>
+              )}
+
+              {/* Submit Action Button */}
+              <button
+                id="login-submit-btn"
+                type="submit"
+                disabled={isLoading}
+                className="his-btn his-btn-primary w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider rounded-lg"
+              >
+                {isLoading ? (
+                  <>
+                    <svg className="animate-spin -ml-1 mr-1.5 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    <span>Xác nhận danh tính khoa trực...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Bắt đầu Đăng nhập</span>
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Hospital Footer signature */}
+      <div className="pb-6 px-4 text-center text-[11px] text-[#64748B] font-medium">
+        <p>© 2026 BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG BẮC GIANG</p>
+        <p className="text-[#94A3B8] mt-0.5">Đường Lê Lợi, Phường Hoàng Văn Thụ, Thành phố Bắc Giang</p>
+      </div>
     </div>
   );
 }

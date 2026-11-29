@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, Department, Role, DeleteRequest, WeeklyStaffStats } from '../types';
 import { getMarch2026Days, getVietnameseHoliday, HolidayInfo } from '../initialData';
-import { Plus, Trash, CheckCircle2, AlertTriangle, XCircle, Search, HelpCircle, Save, Check, FileDown, FileUp, ArrowRightLeft, Clock, Sliders, Edit3, CheckSquare, XSquare, Users, Calendar } from 'lucide-react';
+import { Plus, Trash, CheckCircle2, AlertTriangle, XCircle, Search, HelpCircle, Save, Check, FileDown, FileUp, ArrowRightLeft, Clock, Sliders, Edit3, CheckSquare, XSquare, Users, Calendar, Shield } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { exportToExcel, exportExcelTemplate, exportWeeklyToExcel, calculateWeeklyStaffStats, ensureStatsWithItems } from './ExcelExporter';
 import MonthSelector from './MonthSelector';
@@ -38,13 +38,34 @@ export const getISOWeekForDate = (date: Date): number => {
   return 1 + Math.round(((tempDate.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
 };
 
+// Reference date rule:
+// - Monday (1) to Wednesday (3): current working week
+// - Thursday (4) to Sunday (0): next working week (starts next Monday)
+export const getDefaultScheduleReferenceDate = (now: Date = new Date()): Date => {
+  const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dayOfWeek = ref.getDay();
+  if (dayOfWeek >= 1 && dayOfWeek <= 3) {
+    return ref;
+  }
+  const daysUntilNextMonday = dayOfWeek === 0 ? 1 : 8 - dayOfWeek;
+  ref.setDate(ref.getDate() + daysUntilNextMonday);
+  return ref;
+};
+
+export const getDefaultMonth = (now: Date = new Date()): string => {
+  const targetDate = getDefaultScheduleReferenceDate(now);
+  const yr = targetDate.getFullYear();
+  const mn = String(targetDate.getMonth() + 1).padStart(2, '0');
+  return `${yr}-${mn}`;
+};
+
 export const getDefaultWeekForMonth = (selectedMonth: string): number => {
   const [year, month] = selectedMonth.split('-').map(Number);
-  
-  // Get all days of the month and their week numbers
+
+  // Get all days of the month and their week numbers in chronological order
   const daysInMonth = new Date(year, month, 0).getDate();
   const weeksInMonth: number[] = [];
-  
+
   for (let i = 1; i <= daysInMonth; i++) {
     const d = new Date(year, month - 1, i);
     const w = getISOWeekForDate(d);
@@ -52,21 +73,19 @@ export const getDefaultWeekForMonth = (selectedMonth: string): number => {
       weeksInMonth.push(w);
     }
   }
-  
-  weeksInMonth.sort((a, b) => a - b);
-  
-  // Check if today belongs to this selected month
-  const today = new Date();
-  const todayYear = today.getFullYear();
-  const todayMonth = today.getMonth() + 1;
-  
-  if (year === todayYear && month === todayMonth) {
-    const todayWeek = getISOWeekForDate(today);
-    if (weeksInMonth.includes(todayWeek)) {
-      return todayWeek;
+
+  // Check if the target reference date (current week for Mon-Wed, next week for Thu-Sun) belongs to this selected month
+  const targetDate = getDefaultScheduleReferenceDate();
+  const targetYear = targetDate.getFullYear();
+  const targetMonth = targetDate.getMonth() + 1;
+
+  if (year === targetYear && month === targetMonth) {
+    const targetWeek = getISOWeekForDate(targetDate);
+    if (weeksInMonth.includes(targetWeek)) {
+      return targetWeek;
     }
   }
-  
+
   // Default to the first week of the month
   return weeksInMonth[0] || 1;
 };
@@ -310,7 +329,7 @@ export default function ScheduleGrid({
       const target = e.target as HTMLElement;
       if (target) {
         try {
-          if (target.closest('.z-100') || target.closest('.z-50') || target.closest('.z-\\[110\\]')) {
+          if (target.closest('.z-\\[100\\]') || target.closest('.z-50') || target.closest('.z-\\[110\\]')) {
             return;
           }
         } catch (err) {
@@ -1268,10 +1287,10 @@ export default function ScheduleGrid({
   };
 
   const statusColors = {
-    DRAFT: 'bg-gray-100 text-gray-800 border-gray-300',
-    SUBMITTED: 'bg-amber-100 text-amber-800 border-amber-300 animate-pulse',
-    APPROVED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-    REJECTED: 'bg-rose-100 text-rose-800 border-rose-300'
+    DRAFT: 'bg-[#F1F5F9] text-[#334155] border-[#CBD5E1]',
+    SUBMITTED: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]',
+    APPROVED: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]',
+    REJECTED: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]'
   };
 
   const statusLabels = {
@@ -1282,10 +1301,10 @@ export default function ScheduleGrid({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-slate-300/90 overflow-hidden">
+    <div className="his-card overflow-hidden">
       
       {/* Unified Search, Time Selector & Table Action Header */}
-      <div className="p-3 bg-slate-50/90 border-b border-slate-300/90 flex flex-col gap-3">
+      <div className="his-toolbar p-3 sm:p-3.5 flex flex-col gap-3">
         
         {/* Row 1: Left: selectors (Month/Week). Right: Search input */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -1294,21 +1313,21 @@ export default function ScheduleGrid({
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Month Selector */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-xs font-bold text-slate-700 uppercase tracking-wider hidden sm:inline font-sans">Tháng:</span>
+              <Calendar className="w-4 h-4 text-[#1677FF]" />
+              <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wider hidden sm:inline">Tháng:</span>
               <MonthSelector selectedMonth={selectedMonth} onChangeMonth={onChangeMonth} />
             </div>
 
             {/* Week Tab Selectors */}
-            <div className="flex flex-wrap gap-1 p-1 bg-slate-100 border border-slate-200/80 rounded-xl max-w-full shadow-3xs">
+            <div className="flex flex-wrap gap-1 p-1 bg-[#EFF3F8] border border-[#DCE4EE] rounded-lg max-w-full">
               <button
                 id="week-btn-all"
                 type="button"
                 onClick={() => setSelectedWeek('ALL')}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer shrink-0 tabular-nums ${
                   selectedWeek === 'ALL'
-                    ? 'bg-blue-600 text-white shadow-xs font-extrabold'
-                    : 'text-slate-650 hover:bg-slate-200 hover:text-slate-900 active:scale-95'
+                    ? 'bg-[#1677FF] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white hover:text-[#172B4D]'
                 }`}
               >
                 Cả tháng ({days.length} ngày)
@@ -1319,14 +1338,14 @@ export default function ScheduleGrid({
                   id={`week-btn-${weekNum}`}
                   type="button"
                   onClick={() => setSelectedWeek(weekNum)}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1 shrink-0 ${
+                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer flex items-center gap-1 shrink-0 tabular-nums ${
                     selectedWeek === weekNum
-                      ? 'bg-blue-600 text-white shadow-xs font-extrabold'
-                      : 'text-slate-650 hover:bg-slate-200 hover:text-slate-900 active:scale-95'
+                      ? 'bg-[#1677FF] text-white shadow-xs'
+                      : 'text-[#475569] hover:bg-white hover:text-[#172B4D]'
                   }`}
                 >
                   <span>Tuần {weekNum}</span>
-                  <span className="text-[9px] opacity-75 font-mono font-medium">({rangeStr})</span>
+                  <span className={`text-[10px] font-mono font-medium ${selectedWeek === weekNum ? 'text-[#DBEAFE]' : 'text-[#64748B]'}`}>({rangeStr})</span>
                 </button>
               ))}
             </div>
@@ -1334,29 +1353,29 @@ export default function ScheduleGrid({
 
           {/* Quick Search */}
           <div className="relative w-full xl:w-64 shrink-0">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#64748B]" />
             <input
               type="text"
               placeholder="Tìm họ tên, chuyên ngành..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-500 font-medium transition-all duration-200 shadow-3xs hover:border-slate-300"
+              className="his-input pl-8 pr-3 py-1.5 text-xs font-medium"
             />
           </div>
 
         </div>
 
         {/* Row 2: Left: Active Status/Workflow of current department/selection. Right: Auxiliary Table operations */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-t border-gray-200/50 pt-2 md:pt-2.5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-t border-[#DCE4EE] pt-2.5">
           
           {/* Status & Approvals */}
           <div className="flex flex-wrap items-center gap-2">
             
             {/* Chief Nurse status info & Submit btn */}
             {currentRole === 'CHIEF_NURSE' && currentDeptSchedule && (
-              <div className="flex flex-wrap items-center gap-2 bg-white/80 p-1 border border-dashed border-slate-200 rounded-lg">
-                <span className="text-[10px] font-bold text-gray-450 uppercase tracking-wider pl-1 font-sans">Khoa:</span>
-                <span className={`px-2 py-0.5 text-[10px] font-bold border rounded-full ${statusColors[currentDeptSchedule.status]}`}>
+              <div className="flex flex-wrap items-center gap-2 bg-white px-2.5 py-1 border border-[#DCE4EE] rounded-lg">
+                <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">Khoa:</span>
+                <span className={`px-2.5 py-0.5 text-[11px] font-bold border rounded-md ${statusColors[currentDeptSchedule.status]}`}>
                   {statusLabels[currentDeptSchedule.status]}
                 </span>
                 
@@ -1364,17 +1383,17 @@ export default function ScheduleGrid({
                   <button
                     id="btn-submit-dept-schedule"
                     onClick={() => onUpdateStatus(selectedDepartment, 'SUBMITTED')}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] px-2.5 py-0.5 rounded transition-all shadow-2xs cursor-pointer flex items-center gap-1"
+                    className="his-btn his-btn-primary px-2.5 py-1 text-[11px]"
                   >
-                    <Check className="w-3 h-3 shrink-0" />
+                    <Check className="w-3.5 h-3.5 shrink-0" />
                     <span>Nộp lịch</span>
                   </button>
                 )}
 
                 {currentDeptSchedule.feedback && (
-                  <div className="flex items-center gap-1 text-rose-700 font-semibold bg-rose-50 border border-rose-100 px-2 py-0.5 rounded text-[10px]/snug">
-                    <AlertTriangle className="w-3 h-3 shrink-0 text-rose-600" />
-                    <span className="max-w-[150px] truncate animate-pulse" title={currentDeptSchedule.feedback}>
+                  <div className="flex items-center gap-1.5 text-[#B91C1C] font-semibold bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-0.5 rounded-md text-[11px]">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#DC2626]" />
+                    <span className="max-w-[180px] truncate" title={currentDeptSchedule.feedback}>
                       <strong>Sửa:</strong> {currentDeptSchedule.feedback}
                     </span>
                   </div>
@@ -1384,13 +1403,13 @@ export default function ScheduleGrid({
 
             {/* Admin / Head of Nursing Approvals dropdown */}
             {(currentRole === 'HEAD_OF_NURSING' || currentRole === 'ADMIN') && (
-              <div className="flex flex-wrap items-center gap-1.5 bg-blue-50/70 p-1 rounded-lg border border-blue-100/80">
-                <label htmlFor="dept-approve" className="text-[10.5px] font-bold text-blue-800 shrink-0">Duyệt khoa:</label>
+              <div className="flex flex-wrap items-center gap-1.5 bg-[#EFF6FF] px-2.5 py-1 rounded-lg border border-[#BFDBFE]">
+                <label htmlFor="dept-approve" className="text-[11px] font-bold text-[#172B4D] shrink-0">Duyệt khoa:</label>
                 <select
                   id="dept-approve"
                   value={selectedDeptForApproval}
                   onChange={(e) => setSelectedDeptForApproval(e.target.value as Department)}
-                  className="text-[10.5px] font-bold text-gray-800 bg-white border border-gray-200 p-0.5 focus:outline-hidden rounded cursor-pointer max-w-[140px] truncate"
+                  className="text-[11px] font-bold text-[#172B4D] bg-white border border-[#CBD5E1] px-2 py-1 focus:outline-none focus:border-[#1677FF] rounded-md cursor-pointer max-w-[175px] truncate"
                 >
                   {departmentSchedules.filter(s => s.month === selectedMonth).map(s => (
                     <option key={s.department} value={s.department}>Khoa {s.department} ({statusLabels[s.status]})</option>
@@ -1400,13 +1419,13 @@ export default function ScheduleGrid({
                 {(() => {
                   const numWarningDays = activeDeptWarnings.size;
                   return numWarningDays > 0 ? (
-                    <span className="flex items-center gap-1 text-[9px] bg-red-50 text-red-800 border border-red-200 px-2 py-0.5 rounded-full font-bold animate-pulse shrink-0" title={`Có ${numWarningDays} ngày chưa đạt quân số tối thiểu!`}>
-                      <AlertTriangle className="w-3 h-3 text-red-650 shrink-0" />
+                    <span className="flex items-center gap-1 text-[10.5px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] px-2 py-0.5 rounded-md font-bold shrink-0 tabular-nums" title={`Có ${numWarningDays} ngày chưa đạt quân số tối thiểu!`}>
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#DC2626] shrink-0" />
                       <span>Cần sửa: {numWarningDays} ngày</span>
                     </span>
                   ) : (
-                    <span className="flex items-center gap-1 text-[9px] bg-emerald-50 text-emerald-850 border border-emerald-250 px-2 py-0.5 rounded-full font-bold shrink-0">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                    <span className="flex items-center gap-1 text-[10.5px] bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0] px-2 py-0.5 rounded-md font-bold shrink-0">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
                       <span>Hợp lệ</span>
                     </span>
                   );
@@ -1416,10 +1435,10 @@ export default function ScheduleGrid({
                   <button
                     id="btn-head-approve"
                     onClick={() => onUpdateStatus(selectedDeptForApproval, 'APPROVED')}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2 py-0.5 rounded flex items-center gap-0.5 cursor-pointer transition-colors"
+                    className="his-btn his-btn-success text-[11px] px-2.5 py-1"
                     title="Phê duyệt lịch làm việc khoa đang chọn"
                   >
-                    <CheckCircle2 className="w-3 h-3 shrink-0" />
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Duyệt</span>
                   </button>
 
@@ -1428,17 +1447,17 @@ export default function ScheduleGrid({
                     onClick={() => {
                       setShowRejectModal(true);
                     }}
-                    className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] px-2 py-0.5 rounded flex items-center gap-0.5 cursor-pointer transition-colors"
+                    className="his-btn his-btn-danger text-[11px] px-2.5 py-1"
                     title="Bác bỏ hoặc yêu cầu khoa sửa lại lịch đăng ký"
                   >
-                    <XCircle className="w-3 h-3 shrink-0" />
+                    <XCircle className="w-3.5 h-3.5 shrink-0" />
                     <span>Ý kiến</span>
                   </button>
                 </div>
               </div>
             )}
             
-            <div className="text-[10.5px] text-slate-500 font-medium italic hidden xl:block">
+            <div className="text-[11px] text-[#64748B] font-medium hidden xl:block">
               {selectedWeek === 'ALL' 
                 ? "• Mẹo: Chọn xem từng tuần để tối ưu tỉ lệ hiển thị."
                 : `• Đang xem độc lập Tuần ${selectedWeek}. Nhập phím tắt tự nhảy ô trong tuần.`
@@ -1448,17 +1467,17 @@ export default function ScheduleGrid({
           </div>
 
           {/* Action buttons list */}
-          <div className="flex flex-wrap items-center gap-1 w-full lg:w-auto mt-1 lg:mt-0 justify-end">
+          <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto mt-1 lg:mt-0 justify-end">
             
             {/* Tạo lịch làm việc tuần (Lựa chọn xuất Excel hoặc Word, chỉnh sửa số lượng) */}
             {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' || currentRole === 'CHIEF_NURSE') && (
               <button
                 id="btn-create-weekly-schedule"
                 onClick={() => setShowWeeklyScheduleModal(true)}
-                className="flex items-center justify-center gap-1.5 border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-850 font-bold text-[11px] px-3.5 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+                className="his-btn his-btn-teal text-[11px] px-3 py-1.5"
                 title="Tạo lịch làm việc tuần, lựa chọn xuất Excel hoặc Word và tùy chỉnh số lượng chuyên môn"
               >
-                <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
                 <span>Tạo lịch làm việc tuần</span>
               </button>
             )}
@@ -1470,10 +1489,10 @@ export default function ScheduleGrid({
                 setManageDept(selectedDepartment);
                 setShowStaffManagementModal(true);
               }}
-              className="flex items-center justify-center gap-1 border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+              className="his-btn his-btn-secondary text-[11px] px-3 py-1.5 tabular-nums"
               title="Quản lý danh sách nhân sự - thêm mới, đổi thông tin nhân viên"
             >
-              <Users className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+              <Users className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
               <span>Nhân sự ({orderedStaffs.length})</span>
             </button>
 
@@ -1481,10 +1500,10 @@ export default function ScheduleGrid({
             <button
               id="btn-chief-nurse-manual"
               onClick={() => setShowChiefNurseGuide(true)}
-              className="flex items-center justify-center gap-1 border border-amber-200 bg-amber-50 hover:bg-amber-100/90 text-amber-900 font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+              className="his-btn bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[11px] px-3 py-1.5"
               title="Đọc cẩm nang toàn bộ thao tác lập lịch, phân quyền"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <HelpCircle className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
               <span>Hướng dẫn</span>
             </button>
 
@@ -1497,10 +1516,10 @@ export default function ScheduleGrid({
                     setEditingSymbols(JSON.parse(JSON.stringify(symbols)));
                     setShowSymbolsConfig(true);
                   }}
-                  className="flex items-center justify-center gap-1 border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+                  className="his-btn his-btn-secondary text-[11px] px-3 py-1.5"
                   title="Quản lý cấu hình & ký hiệu quy ước ca làm việc"
                 >
-                  <Sliders className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                  <Sliders className="w-3.5 h-3.5 text-[#172B4D] shrink-0" />
                   <span>Ký hiệu</span>
                 </button>
 
@@ -1512,10 +1531,10 @@ export default function ScheduleGrid({
                     setExcelImportError(null);
                     setShowExcelImport(true);
                   }}
-                  className="flex items-center justify-center gap-1 border border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-955 font-bold text-[11px] px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-3xs"
+                  className="his-btn bg-[#EFF6FF] hover:bg-[#DBEAFE] border border-[#BFDBFE] text-[#1D4ED8] text-[11px] px-3 py-1.5"
                   title="Nhập dữ liệu phân ca làm việc từ file Excel"
                 >
-                  <FileUp className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                  <FileUp className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
                   <span>Nhập Excel</span>
                 </button>
               </>
@@ -1529,34 +1548,34 @@ export default function ScheduleGrid({
 
       {/* Admin Deletion Approvals Panel */}
       {currentRole === 'ADMIN' && deleteRequests.filter(r => r.status === 'PENDING').length > 0 && (
-        <div className="mx-4 mt-4 p-4 bg-amber-50 border border-amber-200 rounded-xl shadow-xs animate-fade-in">
-          <div className="flex items-center gap-2 mb-2">
-            <AlertTriangle className="w-5 h-5 text-amber-600 animate-bounce" />
-            <span className="text-sm font-bold text-amber-900 uppercase">
+        <div className="mx-4 mt-3 p-4 bg-[#FFFBEB] border border-[#FDE68A] rounded-lg animate-fade-in">
+          <div className="flex items-center gap-2 mb-1.5">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
+            <span className="text-xs font-bold text-[#92400E] uppercase tracking-wide">
               Yêu cầu xóa nhân sự chờ Admin phê duyệt ({deleteRequests.filter(r => r.status === 'PENDING').length})
             </span>
           </div>
-          <p className="text-xs text-amber-700 mb-3 font-medium">
-            Các chuyên viên, Điều dưỡng trưởng khoa đã đề xuất xóa danh nghĩa của các nhân sự sau đây. Vui lòng ấn "Duyệt Xóa" để gỡ bỏ vĩnh viễn hoặc "Từ chối" để bỏ qua đề xuất.
+          <p className="text-xs text-[#92400E] mb-3 font-medium">
+            Các chuyên viên, Điều dưỡng trưởng khoa đã đề xuất xóa nhân sự sau đây. Vui lòng ấn &quot;Duyệt Xóa&quot; để gỡ bỏ hoặc &quot;Từ chối&quot; để bỏ qua đề xuất.
           </p>
-          <div className="overflow-x-auto border border-amber-200/60 rounded-lg overflow-hidden bg-white shadow-xs">
+          <div className="overflow-x-auto border border-[#FDE68A] rounded-lg bg-white">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-amber-100/40 text-[11px] font-bold text-amber-800 uppercase tracking-wider border-b border-amber-200">
+                <tr className="bg-[#FEF3C7] text-[11px] font-bold text-[#92400E] uppercase tracking-wider border-b border-[#FDE68A]">
                   <th className="p-2.5 pl-4">Nhân sự đề xuất xóa</th>
                   <th className="p-2.5">Khoa phòng</th>
                   <th className="p-2.5">Người đề xuất</th>
                   <th className="p-2.5">Thời gian</th>
-                  <th className="p-2.5 pr-4 text-right col-span-2">Thao tác phê duyệt</th>
+                  <th className="p-2.5 pr-4 text-right">Thao tác phê duyệt</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-amber-100">
+              <tbody className="divide-y divide-[#FEF3C7]">
                 {deleteRequests.filter(r => r.status === 'PENDING').map(req => (
-                  <tr key={req.id} className="text-xs text-slate-700 hover:bg-amber-50/20 transition-all">
-                    <td className="p-2.5 pl-4 font-semibold text-slate-900">{req.staffName}</td>
+                  <tr key={req.id} className="text-xs text-[#334155] hover:bg-[#FFFBEB] transition-colors">
+                    <td className="p-2.5 pl-4 font-semibold text-[#172B4D]">{req.staffName}</td>
                     <td className="p-2.5 font-medium">{req.department}</td>
-                    <td className="p-2.5 text-slate-500 font-medium">{req.requestedBy}</td>
-                    <td className="p-2.5 text-[10.5px] font-mono text-slate-400">
+                    <td className="p-2.5 text-[#64748B] font-medium">{req.requestedBy}</td>
+                    <td className="p-2.5 text-[11px] font-mono tabular-nums text-[#64748B]">
                       {new Date(req.timestamp).toLocaleString('vi-VN')}
                     </td>
                     <td className="p-2.5 pr-4 text-right">
@@ -1565,9 +1584,9 @@ export default function ScheduleGrid({
                           id={`reject-delete-req-${req.id}`}
                           type="button"
                           onClick={() => onRejectDeleteStaff?.(req.id)}
-                          className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 font-bold px-2.5 py-1 text-[11px] rounded-md transition-colors cursor-pointer border border-slate-300 shadow-3xs"
+                          className="his-btn his-btn-secondary px-2.5 py-1 text-[11px]"
                         >
-                          <XCircle className="w-3.5 h-3.5 text-slate-500" />
+                          <XCircle className="w-3.5 h-3.5 text-[#64748B]" />
                           <span>Từ chối</span>
                         </button>
                         <button
@@ -1582,7 +1601,7 @@ export default function ScheduleGrid({
                               }
                             );
                           }}
-                          className="flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold px-2.5 py-1 text-[11px] rounded-md transition-colors cursor-pointer shadow-sm"
+                          className="his-btn his-btn-danger px-2.5 py-1 text-[11px]"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Duyệt Xóa</span>
@@ -1599,15 +1618,15 @@ export default function ScheduleGrid({
 
       {/* Weekly Demographic Statistics Card: Chỉ hiển thị với Admin và Trưởng phòng điều dưỡng */}
       {selectedWeek !== 'ALL' && (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
-        <div className="mx-4 mb-2 p-3 bg-white border border-slate-300 rounded-xl shadow-xs animate-fade-in font-serif">
-          <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-150">
+        <div className="mx-3 sm:mx-4 my-2.5 p-3.5 bg-white border border-[#DCE4EE] rounded-lg animate-fade-in">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-[#DCE4EE]">
             <div className="flex items-center gap-2">
-              <span className="font-sans text-[11px] font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-fuchsia-600" />
-                <span>Tổng hợp chuyên môn & trình độ học vấn — Tuần {selectedWeek}</span>
+              <span className="text-xs font-bold text-[#172B4D] uppercase tracking-wide flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-[#00A6A6]" />
+                <span>Tổng hợp chuyên môn &amp; trình độ học vấn — Tuần {selectedWeek}</span>
               </span>
               {activeWeeklyStats.isCustom && (
-                <span className="font-sans text-[9px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.2 rounded font-bold">
+                <span className="text-[10.5px] bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-2 py-0.5 rounded font-bold">
                   Đã chỉnh sửa thủ công
                 </span>
               )}
@@ -1615,10 +1634,10 @@ export default function ScheduleGrid({
             <button
               type="button"
               onClick={() => setShowWeeklyScheduleModal(true)}
-              className="font-sans flex items-center gap-1 text-[10.5px] font-bold text-fuchsia-750 hover:text-fuchsia-900 bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-250 px-2 py-0.5 rounded-md cursor-pointer transition-colors shadow-3xs"
+              className="his-btn his-btn-secondary text-[11px] px-2.5 py-1"
               title="Chỉnh sửa thủ công các chỉ số tổng hợp"
             >
-              <Edit3 className="w-3 h-3" />
+              <Edit3 className="w-3.5 h-3.5 text-[#1677FF]" />
               <span>Chỉnh sửa số lượng</span>
             </button>
           </div>
@@ -1626,36 +1645,42 @@ export default function ScheduleGrid({
           {(() => {
             const statsToDisplay = ensureStatsWithItems(activeWeeklyStats);
             return (
-              <div className="text-[11px] leading-relaxed text-slate-900 space-y-0.5">
-                <div className="text-[#c026d3] font-bold">
-                  <span>Điều dưỡng: <strong className="text-[#d90429]">{statsToDisplay.totalNurses} người</strong></span>
+              <div className="text-xs leading-relaxed text-[#1E293B] space-y-1 tabular-nums">
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+                  <span className="font-bold text-[#172B4D]">
+                    Điều dưỡng: <strong className="text-[#1677FF] font-extrabold">{statsToDisplay.totalNurses} người</strong>
+                  </span>
                   {statsToDisplay.nurseItems?.map((it, idx) => {
                     const clean = it.label.replace(/^ĐĐ:?\s*/i, '');
                     return (
-                      <span key={it.id} className="ml-5">
-                        {idx === 0 ? 'ĐĐ: ' : ''}{clean}: {it.value}
+                      <span key={it.id} className="text-[#475569] font-medium">
+                        {idx === 0 ? 'ĐĐ: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
                       </span>
                     );
                   })}
                 </div>
-                <div className="text-[#c026d3] font-bold">
-                  <span>Kỹ thuật viên: <strong className="text-[#d90429]">{statsToDisplay.totalTechs} người</strong></span>
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+                  <span className="font-bold text-[#172B4D]">
+                    Kỹ thuật viên: <strong className="text-[#00A6A6] font-extrabold">{statsToDisplay.totalTechs} người</strong>
+                  </span>
                   {statsToDisplay.techItems?.map((it, idx) => {
                     const clean = it.label.replace(/^KTV:?\s*/i, '');
                     return (
-                      <span key={it.id} className="ml-5">
-                        {idx === 0 ? 'KTV: ' : ''}{clean}: {it.value}
+                      <span key={it.id} className="text-[#475569] font-medium">
+                        {idx === 0 ? 'KTV: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
                       </span>
                     );
                   })}
                 </div>
-                <div className="text-[#c026d3] font-bold">
-                  <span>Y sỹ + khác: <strong className="text-[#d90429]">{statsToDisplay.totalOthers} người</strong></span>
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5">
+                  <span className="font-bold text-[#172B4D]">
+                    Y sỹ + khác: <strong className="text-[#334155] font-extrabold">{statsToDisplay.totalOthers} người</strong>
+                  </span>
                   {statsToDisplay.otherItems?.map((it, idx) => {
                     const clean = it.label.replace(/^YS:?\s*/i, '');
                     return (
-                      <span key={it.id} className={idx === 0 ? "ml-5" : "ml-3"}>
-                        {idx === 0 ? 'YS: ' : ''}{clean}: {it.value}
+                      <span key={it.id} className="text-[#475569] font-medium">
+                        {idx === 0 ? 'YS: ' : ''}{clean}: <strong className="text-[#172B4D]">{it.value}</strong>
                       </span>
                     );
                   })}
@@ -1664,37 +1689,37 @@ export default function ScheduleGrid({
             );
           })()}
 
-          <div className="mt-1 pt-1 border-t border-emerald-200 flex items-center justify-between text-[#15803d] font-bold text-[11.5px]">
+          <div className="mt-2 pt-2 border-t border-[#DCE4EE] flex flex-wrap items-center justify-between gap-2 text-[#15803D] font-bold text-xs tabular-nums">
             <span>Tổng cộng toàn viện: <strong>{activeWeeklyStats.totalStaffs} người</strong></span>
-            <span className="font-sans text-[10px] text-slate-400 font-normal italic">
-              Khung số liệu này sẽ tự động xuất cùng bảng tuần ra Excel & Word
+            <span className="text-[11px] text-[#64748B] font-normal italic">
+              Khung số liệu này sẽ tự động xuất cùng bảng tuần ra Excel &amp; Word
             </span>
           </div>
         </div>
       )}
 
       {/* Grid Canvas Wrapper with Horizontal & Vertical Scroll for Sticky Headers */}
-      <div className="overflow-auto relative max-h-[calc(100vh-220px)] border-t border-slate-300 bg-white" ref={containerRef}>
+      <div className="overflow-auto relative max-h-[calc(100vh-220px)] border-t border-[#DCE4EE] bg-white" ref={containerRef}>
         <table className="w-full text-xs text-center border-separate border-spacing-0 min-w-[1000px]">
           
           {/* Table Headers */}
-          <thead className="bg-[#1e293b] text-white sticky top-0 z-20 select-none shadow-sm">
+          <thead className="bg-[#172B4D] text-white sticky top-0 z-20 select-none">
             
             {/* Headers Level 1 */}
             <tr>
-              <th rowSpan={2} className="px-1.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
-              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
-              <th rowSpan={2} className="px-2.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 text-left sticky left-[128px] top-0 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.3)]" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
-              <th rowSpan={2} className="px-1.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-14 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Giới tính</th>
-              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r-2 border-r-slate-500 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-24 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Chuyên ngành</th>
+              <th rowSpan={2} className="px-1.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
+              <th rowSpan={2} className="px-2.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] text-left sticky left-[128px] top-0 z-30 his-table-sticky-shadow" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
+              <th rowSpan={2} className="px-1.5 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Giới tính</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r-2 border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-24 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Chuyên ngành</th>
               
-              <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-slate-600 border-r-2 border-r-slate-500 text-[11.5px] sm:text-[12px] font-bold text-sky-200 bg-[#1e293b] uppercase tracking-wider sticky top-0 z-20">
+              <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-[#334155] border-r-2 border-r-[#475569] text-[11.5px] font-bold text-[#BFDBFE] bg-[#172B4D] uppercase tracking-wider sticky top-0 z-20">
                 Ngày trong tháng (Tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]})
               </th>
               
-              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-16 bg-[#0f172a] text-slate-100 sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
-              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-14 bg-[#0f172a] text-slate-100 sticky top-0 z-20" title="Cộng phép nghỉ P">Cộng phép</th>
-              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-16 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Tùy chọn</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-16 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] border-r border-r-[#334155] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Cộng phép nghỉ P">Cộng phép</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-b border-b-[#334155] text-[11px] uppercase font-bold tracking-wider w-16 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Tùy chọn</th>
             </tr>
 
             {/* Headers Level 2 (Individual days columns) */}
@@ -1711,15 +1736,15 @@ export default function ScheduleGrid({
                     id={`th-day-${d.dateStr}`}
                     onMouseEnter={() => setHoveredDate(d.dateStr)}
                     onMouseLeave={() => setHoveredDate(null)}
-                    className={`px-1 py-1.5 border-b-2 border-b-slate-600 ${isLastDay ? 'border-r-2 border-r-slate-500' : 'border-r border-r-slate-600/80'} align-middle transition-colors relative cursor-pointer tabular-nums ${
-                      isToday ? 'bg-amber-400 text-slate-950 font-black ring-1 ring-amber-300 ring-inset' :
-                      isWarningDay ? 'bg-rose-900 text-rose-100 font-bold' :
-                      isHoveredCol ? 'bg-blue-700 text-white font-bold z-30' :
-                      !d.isCurrentMonth ? 'bg-[#151c2c] text-slate-400' :
-                      isHoliday ? 'bg-red-800 text-yellow-200 font-bold' :
-                      d.isSunday ? 'bg-rose-950 text-rose-200 font-bold' : 'bg-[#1e293b] text-slate-200'
+                    className={`px-1 py-1.5 border-b border-b-[#334155] ${isLastDay ? 'border-r-2 border-r-[#475569]' : 'border-r border-r-[#334155]'} align-middle transition-colors relative cursor-pointer tabular-nums ${
+                      isToday ? 'bg-[#F59E0B] text-[#0F172A] font-extrabold ring-1 ring-[#FDE68A] ring-inset' :
+                      isWarningDay ? 'bg-[#991B1B] text-[#FEE2E2] font-bold' :
+                      isHoveredCol ? 'bg-[#1677FF] text-white font-bold z-30' :
+                      !d.isCurrentMonth ? 'bg-[#0F172A] text-[#94A3B8]' :
+                      isHoliday ? 'bg-[#991B1B] text-[#FEF08A] font-bold' :
+                      d.isSunday ? 'bg-[#7F1D1D] text-[#FECACA] font-bold' : 'bg-[#172B4D] text-[#E2E8F0]'
                     }`}
-                    style={{ width: selectedWeek === 'ALL' ? '32px' : '44px', minWidth: selectedWeek === 'ALL' ? '32px' : '44px' }}
+                    style={{ width: selectedWeek === 'ALL' ? '34px' : '44px', minWidth: selectedWeek === 'ALL' ? '34px' : '44px' }}
                     title={
                       isHoliday 
                         ? `Ngày lễ: ${d.holiday?.name}`
@@ -1730,8 +1755,8 @@ export default function ScheduleGrid({
                             : undefined
                     }
                   >
-                    <div className={`text-[12px] font-bold leading-none tabular-nums ${isToday ? 'text-slate-950 font-black' : isWarningDay ? 'text-rose-100' : isHoveredCol ? 'text-white' : isHoliday ? 'text-yellow-200' : !d.isCurrentMonth ? 'opacity-70 text-slate-400' : ''}`}>{d.label}</div>
-                    <div className={`text-[9px] leading-tight font-semibold mt-0.5 ${isToday ? 'text-amber-950 font-bold' : isWarningDay ? 'text-rose-200' : isHoveredCol ? 'text-blue-100' : isHoliday ? 'text-red-100 uppercase' : !d.isCurrentMonth ? 'text-slate-500' : d.isSunday ? 'text-rose-300' : 'text-slate-400'}`}>
+                    <div className={`text-[12px] font-bold leading-none tabular-nums ${isToday ? 'text-[#0F172A]' : isWarningDay ? 'text-[#FEE2E2]' : isHoveredCol ? 'text-white' : isHoliday ? 'text-[#FEF08A]' : !d.isCurrentMonth ? 'text-[#64748B]' : ''}`}>{d.label}</div>
+                    <div className={`text-[10px] leading-tight font-semibold mt-0.5 ${isToday ? 'text-[#451A03]' : isWarningDay ? 'text-[#FECACA]' : isHoveredCol ? 'text-[#DBEAFE]' : isHoliday ? 'text-[#FEE2E2] uppercase' : !d.isCurrentMonth ? 'text-[#64748B]' : d.isSunday ? 'text-[#FCA5A5]' : 'text-[#94A3B8]'}`}>
                       {isHoliday ? (d.holiday?.shortName || 'LỄ') : d.dayIndex === 0 ? 'CN' : 'T' + (d.dayIndex + 1)}
                     </div>
                   </th>
@@ -1761,22 +1786,22 @@ export default function ScheduleGrid({
                       id={`dept-row-divider-${deptSchedule.department}`} 
                       className={`text-left font-bold transition-colors ${
                         selectedDeptForApproval === deptSchedule.department 
-                          ? 'bg-sky-100/90 text-slate-900' 
-                          : 'bg-slate-100/85 text-slate-800'
+                          ? 'bg-[#DBEAFE] text-[#172B4D]' 
+                          : 'bg-[#EFF3F8] text-[#172B4D]'
                       }`}
                     >
-                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-[11px] font-bold text-slate-800 tracking-wide border-b border-slate-300">
+                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-xs font-bold text-[#172B4D] tracking-wide border-b border-[#CBD5E1]">
                         <span>Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)</span>
-                        <span className={`ml-3 px-2 py-0.5 text-[9.5px] border rounded-full font-bold bg-white ${statusColors[deptSchedule.status]}`}>
-                          Status: {statusLabels[deptSchedule.status]}
+                        <span className={`ml-3 px-2 py-0.5 text-[10.5px] border rounded-md font-bold ${statusColors[deptSchedule.status]}`}>
+                          Trạng thái: {statusLabels[deptSchedule.status]}
                         </span>
                         {deptSchedule.status === 'SUBMITTED' && (
-                          <span className="ml-2 text-[9.5px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">
+                          <span className="ml-2 text-[10.5px] bg-[#D97706] text-white px-2 py-0.5 rounded-md font-bold">
                             Chờ kiểm duyệt
                           </span>
                         )}
                         {selectedDeptForApproval === deptSchedule.department && (
-                          <span className="ml-2 text-[9px] bg-blue-600 text-white px-2 py-0.5 rounded font-bold">
+                          <span className="ml-2 text-[10.5px] bg-[#1677FF] text-white px-2 py-0.5 rounded-md font-bold">
                             Đang chọn
                           </span>
                         )}
@@ -1796,24 +1821,24 @@ export default function ScheduleGrid({
 
                     const isNearBottom = filteredStaffList.length > 2 && staffIdx >= filteredStaffList.length - 2;
                     const rowBaseBg = staff.isChief
-                      ? 'bg-[#fff5f6]'
+                      ? 'bg-[#FFF5F7]'
                       : staffIdx % 2 === 1
-                        ? 'bg-slate-50/70'
+                        ? 'bg-[#F8FAFC]'
                         : 'bg-white';
                     const stickyCellBg = staff.isChief
-                      ? 'bg-[#fff5f6] group-hover:bg-rose-50/90'
+                      ? 'bg-[#FFF5F7] group-hover:bg-[#FFE4E6]'
                       : staffIdx % 2 === 1
-                        ? 'bg-[#f8fafc] group-hover:bg-sky-50/50'
-                        : 'bg-white group-hover:bg-sky-50/50';
+                        ? 'bg-[#F8FAFC] group-hover:bg-[#EFF6FF]'
+                        : 'bg-white group-hover:bg-[#EFF6FF]';
 
                     return (
                       <tr 
                         key={staff.id} 
-                        className={`hover:bg-sky-50/40 transition-colors group ${rowBaseBg} ${staff.isChief ? 'font-medium' : ''}`}
+                        className={`hover:bg-[#EFF6FF] transition-colors group ${rowBaseBg} ${staff.isChief ? 'font-medium' : ''}`}
                       >
                         {/* STT Column */}
                         <td 
-                          className={`px-1.5 py-2 border-b border-r border-slate-300/85 font-mono tabular-nums text-slate-600 font-semibold text-[11.5px] sticky left-0 z-10 ${stickyCellBg}`}
+                          className={`px-1.5 py-2 border-b border-r border-[#DCE4EE] font-mono tabular-nums text-[#475569] font-semibold text-xs sticky left-0 z-10 ${stickyCellBg}`}
                           style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}
                         >
                           {sectionIdx * 10 + staffIdx + 1}
@@ -1823,7 +1848,7 @@ export default function ScheduleGrid({
                         {staffIdx === 0 && (
                           <td 
                             rowSpan={filteredStaffList.length}
-                            className="px-2 py-2 border-b border-r border-slate-300/85 text-slate-700 font-bold text-[11.5px] sm:text-[12px] sticky left-[40px] z-10 align-middle bg-slate-50/95"
+                            className="px-2 py-2 border-b border-r border-[#DCE4EE] text-[#172B4D] font-bold text-xs sticky left-[40px] z-10 align-middle bg-[#F8FAFC]"
                             style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}
                           >
                             {deptSchedule.department}
@@ -1832,33 +1857,33 @@ export default function ScheduleGrid({
 
                         {/* Name Column */}
                         <td 
-                          className={`px-2.5 py-2 border-b border-r border-slate-300/85 text-left font-bold text-[12px] sm:text-[12.5px] sticky left-[128px] z-10 shadow-[2px_0_5px_-2px_rgba(15,23,42,0.12)] ${
-                            staff.isChief ? 'text-rose-800' : 'text-slate-900'
+                          className={`px-2.5 py-2 border-b border-r border-[#DCE4EE] text-left font-bold text-xs sticky left-[128px] z-10 his-table-sticky-shadow ${
+                            staff.isChief ? 'text-[#9F1239]' : 'text-[#172B4D]'
                           } ${stickyCellBg}`}
                           style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}
                         >
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span>{staff.name}</span>
                             {staff.isChief && (
-                              <span className="text-[9px] bg-rose-100 text-rose-800 border border-rose-200 px-1.5 py-0.2 rounded font-bold uppercase tracking-wide">
+                              <span className="text-[10px] bg-[#FFE4E6] text-[#9F1239] border border-[#FECDD3] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide">
                                 Trưởng
                               </span>
                             )}
                             {deleteRequests?.find(r => r.staffId === staff.id && r.status === 'PENDING') && (
-                              <span className="text-[8.5px] bg-amber-100 text-amber-800 border border-amber-200 px-1 py-0 rounded font-bold whitespace-nowrap animate-pulse" title="Đang chờ Admin phê duyệt yêu cầu xóa">
-                                Chờ Admin duyệt xóa
+                              <span className="text-[10px] bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] px-1.5 py-0.5 rounded font-bold whitespace-nowrap" title="Đang chờ Admin phê duyệt yêu cầu xóa">
+                                Chờ duyệt xóa
                               </span>
                             )}
                           </div>
                         </td>
 
                         {/* Gender Column */}
-                        <td className="px-2 py-2 border-b border-r border-slate-300/85 text-slate-600 text-center text-[11.5px] font-medium">
+                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] text-[#475569] text-center text-xs font-medium">
                           {staff.gender}
                         </td>
 
                         {/* Qualification Major Column */}
-                        <td className="px-2 py-2 border-b border-r-2 border-slate-300/90 font-semibold text-slate-700 text-[11px] sm:text-[11.5px] text-center">
+                        <td className="px-2 py-2 border-b border-r-2 border-[#CBD5E1] font-semibold text-[#334155] text-xs text-center">
                           {staff.major}
                         </td>
 
@@ -1871,54 +1896,54 @@ export default function ScheduleGrid({
                           const isSelected = isActiveCell || selectedCells.some(cell => cell.staffId === staff.id && cell.dateStr === d.dateStr);
                           const isLastDay = dayIdx === filteredDays.length - 1;
 
-                          // Dynamic styles based on symbols
-                          let symbolColor = 'text-slate-300 font-normal';
+                          // Dynamic styles based on symbols (Solid HEX for Win 7 Chrome 109)
+                          let symbolColor = 'text-[#94A3B8] font-normal';
                           let cellBg = '';
 
                           if (!d.isCurrentMonth) {
-                            cellBg = 'bg-slate-100/70';
+                            cellBg = 'bg-[#F1F5F9]';
                           } else if (d.holiday) {
-                            cellBg = 'bg-red-50/40';
+                            cellBg = 'bg-[#FEF2F2]';
                           } else if (d.isSunday) {
-                            cellBg = 'bg-rose-50/45';
+                            cellBg = 'bg-[#FFF1F2]';
                           }
 
                           const isWarningDay = (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') ? false : activeDeptWarnings.has(d.dateStr);
                           const isApprovalTargetDept = deptSchedule.department === (currentRole === 'CHIEF_NURSE' ? selectedDepartment : selectedDeptForApproval);
                           const warningCellStyles = isWarningDay && isApprovalTargetDept
-                            ? (isSelected ? 'ring-2 ring-rose-500 bg-rose-100/80 font-bold text-rose-950' : 'bg-red-50/75 text-red-950 font-bold')
+                            ? (isSelected ? 'ring-2 ring-[#DC2626] bg-[#FECACA] font-bold text-[#7F1D1D]' : 'bg-[#FEE2E2] text-[#7F1D1D] font-bold')
                             : '';
 
                           if (code === 'X') {
                             symbolColor = d.isCurrentMonth 
-                              ? 'text-emerald-900 bg-emerald-100/80 font-bold border border-emerald-300/80' 
-                              : 'text-emerald-700 bg-emerald-50/70 font-semibold border border-emerald-200/70';
+                              ? 'text-[#15803D] bg-[#ECFDF5] font-bold border border-[#86EFAC]' 
+                              : 'text-[#16A34A] bg-[#F0FDF4] font-semibold border border-[#BBF7D0]';
                           } else if (code === 'X/2' || code === 'S' || code === 'C') {
                             symbolColor = d.isCurrentMonth
-                              ? 'text-teal-800 bg-teal-50 font-semibold border border-teal-200/90'
-                              : 'text-teal-600 bg-teal-50/50 font-medium border border-teal-100';
+                              ? 'text-[#0F766E] bg-[#F0FDFA] font-semibold border border-[#99F6E4]'
+                              : 'text-[#0D9488] bg-[#F0FDFA] font-medium border border-[#CCFBF1]';
                           } else if (code === 'Đ') {
                             symbolColor = d.isCurrentMonth
-                              ? 'text-white bg-indigo-900 font-bold border border-indigo-950'
-                              : 'text-indigo-100 bg-indigo-800/80 font-semibold border border-indigo-900';
+                              ? 'text-white bg-[#172B4D] font-bold border border-[#0F213E]'
+                              : 'text-[#E2E8F0] bg-[#334155] font-semibold border border-[#1E293B]';
                           } else if (code === 'T') {
                             symbolColor = d.isCurrentMonth
-                              ? 'text-white bg-purple-900 font-bold border border-purple-950'
-                              : 'text-purple-100 bg-purple-800/80 font-semibold border border-purple-900';
+                              ? 'text-white bg-[#4C1D95] font-bold border border-[#3B0764]'
+                              : 'text-[#EDE9FE] bg-[#6D28D9] font-semibold border border-[#5B21B6]';
                           } else if (code === '0' || code === 'O') {
                             symbolColor = d.holiday
-                              ? 'text-red-800 font-bold bg-red-100/80 border border-red-300'
+                              ? 'text-[#B91C1C] font-bold bg-[#FEE2E2] border border-[#FCA5A5]'
                               : d.isSunday 
-                                ? 'text-rose-700 font-bold bg-rose-100/70 border border-rose-200' 
-                                : (d.isCurrentMonth ? 'text-rose-700 font-bold bg-rose-50 border border-rose-200' : 'text-rose-500 font-medium bg-rose-50/50 border border-rose-100');
+                                ? 'text-[#BE123C] font-bold bg-[#FFE4E6] border border-[#FDA4AF]' 
+                                : (d.isCurrentMonth ? 'text-[#B91C1C] font-bold bg-[#FEF2F2] border border-[#FECACA]' : 'text-[#DC2626] font-medium bg-[#FEF2F2] border border-[#FEE2E2]');
                           } else if (code === 'P') {
-                            symbolColor = d.isCurrentMonth ? 'text-pink-800 bg-pink-100/80 font-bold border border-pink-300/80' : 'text-pink-600 bg-pink-50 font-medium border border-pink-200';
+                            symbolColor = d.isCurrentMonth ? 'text-[#BE185D] bg-[#FDF2F8] font-bold border border-[#FBCFE8]' : 'text-[#DB2777] bg-[#FDF2F8] font-medium border border-[#FCE7F3]';
                           } else if (code === 'KL') {
-                            symbolColor = d.isCurrentMonth ? 'text-slate-700 bg-slate-200/80 font-semibold border border-slate-300' : 'text-slate-500 bg-slate-100 font-normal border border-slate-200';
+                            symbolColor = d.isCurrentMonth ? 'text-[#475569] bg-[#E2E8F0] font-semibold border border-[#CBD5E1]' : 'text-[#64748B] bg-[#F1F5F9] font-normal border border-[#E2E8F0]';
                           } else if (code === 'TS') {
-                            symbolColor = d.isCurrentMonth ? 'text-purple-800 bg-purple-100/80 font-bold border border-purple-300/80' : 'text-purple-600 bg-purple-50 font-medium border border-purple-200';
+                            symbolColor = d.isCurrentMonth ? 'text-[#6D28D9] bg-[#F5F3FF] font-bold border border-[#DDD6FE]' : 'text-[#7C3AED] bg-[#F5F3FF] font-medium border border-[#EDE9FE]';
                           } else if (code === 'H') {
-                            symbolColor = d.isCurrentMonth ? 'text-amber-800 bg-amber-100/80 font-bold border border-amber-300/80' : 'text-amber-600 bg-amber-50 font-medium border border-amber-200';
+                            symbolColor = d.isCurrentMonth ? 'text-[#B45309] bg-[#FFFBEB] font-bold border border-[#FDE68A]' : 'text-[#D97706] bg-[#FFFBEB] font-medium border border-[#FEF3C7]';
                           }
 
                           const matchedSymbol = symbols.find(s => s.code === code);
@@ -1972,23 +1997,23 @@ export default function ScheduleGrid({
                                   setIsEditingCell(enableCellDropdown);
                                 }
                               }}
-                              className={`p-[3px] border-b ${isLastDay ? 'border-r-2 border-r-slate-300/90' : 'border-r border-r-slate-300/85'} border-b-slate-300/85 relative group cursor-pointer transition-colors select-none align-middle text-center focus:outline-hidden ${
-                                isTodayColumn(d.dateStr) ? 'bg-amber-50/45' : cellBg
+                              className={`p-[3px] border-b ${isLastDay ? 'border-r-2 border-r-[#CBD5E1]' : 'border-r border-r-[#DCE4EE]'} border-b-[#DCE4EE] relative group cursor-pointer transition-colors select-none align-middle text-center focus:outline-none ${
+                                isTodayColumn(d.dateStr) ? 'bg-[#FEF3C7]' : cellBg
                               } ${warningCellStyles} ${
-                                hoveredDate === d.dateStr && !isSelected && !warningCellStyles ? 'bg-sky-50/75' : ''
+                                hoveredDate === d.dateStr && !isSelected && !warningCellStyles ? 'bg-[#E0F2FE]' : ''
                               } ${
-                                isSelected && !warningCellStyles ? 'ring-2 ring-blue-600 ring-inset bg-blue-100/60 z-20 font-bold' : ''
+                                isSelected && !warningCellStyles ? 'ring-2 ring-[#1677FF] ring-inset bg-[#DBEAFE] z-20 font-bold' : ''
                               }`}
                               style={{ height: '36px' }}
                             >
-                              <div className={`w-full h-full flex items-center justify-center text-[12px] sm:text-[12.5px] rounded-[4px] transition-colors relative ${symbolColor}`}>
+                              <div className={`w-full h-full flex items-center justify-center text-xs rounded transition-colors relative ${symbolColor}`}>
                                 {code === '' ? '—' : ((symbols.find(s => s.code === code)?.label) || code)}
                                 
                                 {/* Small visual dropdown trigger for mouse selection without key blocks */}
                                 {canEdit && isActiveCell && (
                                   <button 
                                     type="button"
-                                    className="absolute right-0.5 bottom-0.5 w-3.5 h-3.5 flex items-center justify-center bg-white shadow-xs border border-blue-300 rounded text-[8px] font-bold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer z-20"
+                                    className="absolute right-0.5 bottom-0.5 w-3.5 h-3.5 flex items-center justify-center bg-white shadow-xs border border-[#93C5FD] rounded text-[8px] font-bold text-[#1677FF] hover:bg-[#EFF6FF] transition-colors cursor-pointer z-20"
                                     title="Chọn từ danh sách"
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -2018,7 +2043,7 @@ export default function ScheduleGrid({
                                   />
                                   {/* Custom dropdown overlay list */}
                                   <div 
-                                    className={`absolute left-1/2 -translate-x-1/2 z-50 py-0 min-w-[215px] max-h-[160px] overflow-y-auto whitespace-nowrap animate-scale-up bg-blue-50 border border-blue-200 rounded-md shadow-lg ${
+                                    className={`absolute left-1/2 -translate-x-1/2 z-50 py-0 min-w-[215px] max-h-[160px] overflow-y-auto whitespace-nowrap animate-scale-up bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg shadow-lg ${
                                       isNearBottom ? 'bottom-full mb-1' : 'top-full mt-1'
                                     }`}
                                     onClick={(e) => e.stopPropagation()}
@@ -2044,7 +2069,7 @@ export default function ScheduleGrid({
                                             setIsEditingCell(false);
                                           }
                                         }}
-                                        className="w-full text-center px-4 py-1.5 hover:bg-blue-600 hover:text-white text-[11px] font-bold text-blue-900 border-b border-blue-100 last:border-b-0 cursor-pointer block transition-colors"
+                                        className="w-full text-center px-4 py-1.5 hover:bg-[#1677FF] hover:text-white text-[11px] font-bold text-[#172B4D] border-b border-[#DBEAFE] last:border-b-0 cursor-pointer block transition-colors"
                                       >
                                         {sym.code ? `${sym.label} (${sym.desc})` : `Xóa (${sym.desc})`}
                                       </button>
@@ -2057,17 +2082,17 @@ export default function ScheduleGrid({
                         })}
 
                         {/* Aggregate Workdays Column */}
-                        <td className="px-2 py-2 border-b border-r border-slate-300/85 font-bold tabular-nums text-slate-900 bg-slate-50/90 text-[12.5px] sm:text-[13px] text-center">
+                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] font-bold tabular-nums text-[#172B4D] bg-[#F8FAFC] text-[13px] text-center">
                           {totalWorkdays}
                         </td>
 
                         {/* Aggregate Leaves Column */}
-                        <td className="px-2 py-2 border-b border-r border-slate-300/85 font-bold tabular-nums text-rose-700 bg-slate-50/90 text-[12.5px] sm:text-[13px] text-center">
+                        <td className="px-2 py-2 border-b border-r border-[#DCE4EE] font-bold tabular-nums text-[#B91C1C] bg-[#F8FAFC] text-[13px] text-center">
                           {personalLeaves}
                         </td>
 
                         {/* Actions Column */}
-                        <td className="px-1.5 py-1.5 border-b border-slate-300/85 align-middle text-center bg-slate-50/90 text-[12px] text-slate-600">
+                        <td className="px-1.5 py-1.5 border-b border-[#DCE4EE] align-middle text-center bg-[#F8FAFC] text-xs text-[#475569]">
                           {canEdit ? (
                             <div className="flex items-center justify-center gap-1 min-w-[54px]">
                               {/* Edit Employee Info button */}
@@ -2082,7 +2107,7 @@ export default function ScheduleGrid({
                                   setEditStaffDept(deptSchedule.department);
                                   setOriginalStaffDept(deptSchedule.department);
                                 }}
-                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-100/70 p-1.5 rounded-md cursor-pointer transition-colors"
+                                className="text-[#1677FF] hover:text-[#1D4ED8] hover:bg-[#DBEAFE] p-1.5 rounded-md cursor-pointer transition-colors"
                                 title="Chỉnh sửa thông tin thành viên"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -2101,7 +2126,7 @@ export default function ScheduleGrid({
                                       }
                                     );
                                   }}
-                                  className="text-rose-600 hover:text-rose-800 hover:bg-rose-100/70 p-1.5 rounded-md cursor-pointer transition-colors"
+                                  className="text-[#DC2626] hover:text-[#991B1B] hover:bg-[#FEE2E2] p-1.5 rounded-md cursor-pointer transition-colors"
                                   title="Xóa nhân viên"
                                 >
                                   <Trash className="w-3.5 h-3.5" />
@@ -2110,7 +2135,7 @@ export default function ScheduleGrid({
                                 <button
                                   type="button"
                                   disabled
-                                  className="text-slate-300 p-1.5 rounded-md cursor-not-allowed"
+                                  className="text-[#CBD5E1] p-1.5 rounded-md cursor-not-allowed"
                                   title="Chỉ Admin hoặc Phòng điều dưỡng mới được quyền xóa"
                                 >
                                   <Trash className="w-3.5 h-3.5" />
@@ -2118,7 +2143,7 @@ export default function ScheduleGrid({
                               )}
                             </div>
                           ) : (
-                            <span className="text-[10px] text-slate-400 font-medium">Đã khóa</span>
+                            <span className="text-[10.5px] text-[#64748B] font-medium">Đã khóa</span>
                           )}
                         </td>
                       </tr>
@@ -2132,39 +2157,39 @@ export default function ScheduleGrid({
       </div>
 
       {/* Compact Legend & Table Summary Footer */}
-      <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-300/90 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+      <div className="px-4 py-2.5 bg-[#F8FAFC] border-t border-[#DCE4EE] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-semibold text-slate-700">Quy ước nhanh:</span>
-          <span><strong className="text-emerald-800">X</strong> Cả ngày</span>
-          <span className="text-slate-300">·</span>
-          <span><strong className="text-teal-700">X/2 · S · C</strong> Nửa ngày</span>
-          <span className="text-slate-300">·</span>
-          <span><strong className="text-indigo-900">Đ</strong> Trực đêm</span>
-          <span className="text-slate-300">·</span>
-          <span><strong className="text-purple-900">T</strong> Trực 24h</span>
-          <span className="text-slate-300">·</span>
-          <span><strong className="text-pink-800">P</strong> Nghỉ phép</span>
-          <span className="text-slate-300">·</span>
-          <span><strong className="text-rose-700">0</strong> Nghỉ</span>
+          <span className="font-bold text-[#172B4D]">Quy ước nhanh:</span>
+          <span><strong className="text-[#15803D]">X</strong> Cả ngày</span>
+          <span className="text-[#CBD5E1]">·</span>
+          <span><strong className="text-[#0F766E]">X/2 · S · C</strong> Nửa ngày</span>
+          <span className="text-[#CBD5E1]">·</span>
+          <span><strong className="text-[#172B4D]">Đ</strong> Trực đêm</span>
+          <span className="text-[#CBD5E1]">·</span>
+          <span><strong className="text-[#4C1D95]">T</strong> Trực 24h</span>
+          <span className="text-[#CBD5E1]">·</span>
+          <span><strong className="text-[#BE185D]">P</strong> Nghỉ phép</span>
+          <span className="text-[#CBD5E1]">·</span>
+          <span><strong className="text-[#B91C1C]">0</strong> Nghỉ</span>
         </div>
-        <div className="font-semibold text-slate-700 tabular-nums">
-          Hiển thị: <span className="text-slate-900">{orderedStaffs.length}</span> nhân sự
+        <div className="font-semibold text-[#475569] tabular-nums">
+          Hiển thị: <span className="text-[#172B4D] font-bold">{orderedStaffs.length}</span> nhân sự
         </div>
       </div>
 
       {/* Drag-to-Select Batch Assign Floating Toolbar */}
       {selectedCells.length > 1 && selectedCells.some(cell => isStaffEditable(cell.staffId)) && (
-        <div className="fixed bottom-0 left-0 right-0 z-[70] bg-slate-950 border-t-2 border-blue-500 text-white shadow-[0_-12px_40px_rgba(0,0,0,0.75)] p-4 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-fade-in">
+        <div className="fixed bottom-0 left-0 right-0 z-[70] bg-[#172B4D] border-t-2 border-[#1677FF] text-white shadow-2xl p-4 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-fade-in">
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-300">
-                Đang bôi đen chọn <span className="text-blue-400 font-extrabold text-sm bg-blue-950/60 px-2 py-0.5 rounded border border-blue-900/50">{selectedCells.length} ô</span> trên bảng phân ca.
+              <span className="text-xs font-semibold text-[#E2E8F0]">
+                Đang bôi đen chọn <span className="text-[#93C5FD] font-bold text-sm bg-[#0F213E] px-2 py-0.5 rounded border border-[#334155] tabular-nums">{selectedCells.length} ô</span> trên bảng phân ca.
               </span>
-              <span className="text-[10px] text-slate-400 tracking-wide uppercase font-semibold bg-slate-800 px-2 py-0.5 rounded">Phân lịch hàng loạt (Drag-to-Assign)</span>
+              <span className="text-[10.5px] text-[#CBD5E1] tracking-wide uppercase font-semibold bg-[#0F213E] px-2 py-0.5 rounded border border-[#334155]">Phân lịch hàng loạt</span>
             </div>
-            <div className="hidden lg:flex flex-wrap items-center gap-1.5 text-[9.5px] text-slate-450 font-mono">
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-sky-400 font-bold">Gõ phím chữ: Điền ca hàng loạt</span>
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-rose-400 font-bold">Del/Backspace: Xóa lịch bôi đen</span>
+            <div className="hidden lg:flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#CBD5E1] font-mono">
+              <span className="bg-[#0F213E] border border-[#334155] px-2 py-0.5 rounded text-[#93C5FD] font-bold">Gõ phím chữ: Điền ca hàng loạt</span>
+              <span className="bg-[#0F213E] border border-[#334155] px-2 py-0.5 rounded text-[#FCA5A5] font-bold">Del/Backspace: Xóa lịch bôi đen</span>
             </div>
           </div>
 
@@ -2179,11 +2204,11 @@ export default function ScheduleGrid({
                   <button
                     key={sym.code}
                     onClick={() => handleApplyBatchCode(sym.code)}
-                    className={`px-3 py-1.5 text-xs font-bold border rounded-md cursor-pointer transition-all hover:scale-110 active:scale-95 flex flex-col items-center min-w-[56px] relative group ${sym.color}`}
+                    className={`px-3 py-1.5 text-xs font-bold border rounded-md cursor-pointer transition-transform hover:scale-105 active:scale-95 flex flex-col items-center min-w-[56px] relative group ${sym.color}`}
                     title={`Gán ca ${sym.label || 'Xóa'} cho tất cả các ô đã chọn`}
                   >
                     <span>{sym.label || 'Xóa'}</span>
-                    <span className="text-[7.5px] font-bold opacity-75 uppercase tracking-wide block mt-0.5 font-mono text-[9px] text-slate-500 bg-slate-950/5 px-1 rounded-sm border border-black/5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wide block mt-0.5 font-mono text-[#475569] bg-[#F1F5F9] px-1 rounded-sm border border-[#CBD5E1]">
                       phím {shortcutKey}
                     </span>
                   </button>
@@ -2194,7 +2219,7 @@ export default function ScheduleGrid({
                   setSelectedCells([]);
                   setActiveCell(null);
                 }}
-                className="px-3.5 py-2 text-xs border border-slate-700 bg-slate-900 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors font-medium cursor-pointer"
+                className="px-3.5 py-2 text-xs border border-[#475569] bg-[#0F213E] rounded-md hover:bg-[#1E3A5F] text-[#E2E8F0] hover:text-white transition-colors font-semibold cursor-pointer"
               >
                 Hủy bôi đen
               </button>
@@ -2205,22 +2230,22 @@ export default function ScheduleGrid({
 
       {/* Popover Floating Selector for Selected Cell - Sticky Viewport Footer */}
       {activeCell && selectedCells.length <= 1 && enableBottomKeypad && (
-        <div ref={footerRef} className="fixed bottom-0 left-0 right-0 z-[60] bg-slate-950 border-t border-slate-800 text-white shadow-[0_-12px_40px_rgba(0,0,0,0.65)] p-4 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-fade-in">
+        <div ref={footerRef} className="fixed bottom-0 left-0 right-0 z-[60] bg-[#172B4D] border-t-2 border-[#1677FF] text-white shadow-2xl p-4 md:px-8 flex flex-col md:flex-row items-center justify-between gap-4 animate-fade-in">
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-slate-300">
+              <span className="text-xs font-semibold text-[#E2E8F0]">
                 Đang phân lịch ngày {activeCell.date.includes('-') ? activeCell.date.split('-').reverse().join('/') : `${activeCell.date}/${selectedMonth.split('-')[1]}/${selectedMonth.split('-')[0]}`} cho nhân viên:
-                <span className="text-sky-450 font-black text-sm ml-1 select-all bg-sky-950/40 px-2 py-1 rounded border border-sky-850/50">
+                <span className="text-[#93C5FD] font-bold text-sm ml-1.5 select-all bg-[#0F213E] px-2.5 py-1 rounded border border-[#334155]">
                   {getStaffDetails(activeCell.staffId)?.name}
                 </span>
               </span>
-              <span className="text-[10px] text-slate-400 tracking-wide uppercase font-semibold bg-slate-800 px-2 py-0.5 rounded">({getStaffDetails(activeCell.staffId)?.major})</span>
+              <span className="text-[10.5px] text-[#CBD5E1] tracking-wide uppercase font-semibold bg-[#0F213E] px-2 py-0.5 rounded border border-[#334155]">({getStaffDetails(activeCell.staffId)?.major})</span>
             </div>
             {/* Visual Shortcut Guide Banner */}
-            <div className="hidden lg:flex flex-wrap items-center gap-1.5 text-[9.5px] text-slate-450 font-mono">
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-sky-400 font-bold">Mũi tên (← ↑ ↓ →): Di chuyển ô</span>
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-amber-400 font-bold">Gõ phím chữ: Điền ca nhanh</span>
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-rose-400 font-bold">Del/Backspace: Xóa lịch</span>
+            <div className="hidden lg:flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#CBD5E1] font-mono">
+              <span className="bg-[#0F213E] border border-[#334155] px-2 py-0.5 rounded text-[#93C5FD] font-bold">Mũi tên (← ↑ ↓ →): Di chuyển ô</span>
+              <span className="bg-[#0F213E] border border-[#334155] px-2 py-0.5 rounded text-[#FDE68A] font-bold">Gõ phím chữ: Điền ca nhanh</span>
+              <span className="bg-[#0F213E] border border-[#334155] px-2 py-0.5 rounded text-[#FCA5A5] font-bold">Del/Backspace: Xóa lịch</span>
             </div>
           </div>
 
@@ -2236,11 +2261,11 @@ export default function ScheduleGrid({
                     key={sym.code}
                     id={`sym-select-${sym.code || 'clear'}`}
                     onClick={() => handleApplyCode(sym.code)}
-                    className={`px-3 py-1.5 text-xs font-bold border rounded-md cursor-pointer transition-all hover:scale-110 active:scale-95 flex flex-col items-center min-w-[56px] relative group ${sym.color}`}
+                    className={`px-3 py-1.5 text-xs font-bold border rounded-md cursor-pointer transition-transform hover:scale-105 active:scale-95 flex flex-col items-center min-w-[56px] relative group ${sym.color}`}
                     title={`${sym.desc} (Phím tắt: ${shortcutKey})`}
                   >
                     <span>{sym.label || 'Xóa'}</span>
-                    <span className="text-[7.5px] font-bold opacity-75 uppercase tracking-wide block mt-0.5 font-mono text-[9px] text-slate-500 bg-slate-950/5 px-1 rounded-sm border border-black/5">
+                    <span className="text-[9.5px] font-bold uppercase tracking-wide block mt-0.5 font-mono text-[#475569] bg-[#F1F5F9] px-1 rounded-sm border border-[#CBD5E1]">
                       phím {shortcutKey}
                     </span>
                   </button>
@@ -2249,16 +2274,16 @@ export default function ScheduleGrid({
               <button
                 id="btn-close-cell-edit"
                 onClick={() => setActiveCell(null)}
-                className="px-3.5 py-2 text-xs border border-slate-700 bg-slate-900 rounded-md hover:bg-slate-800 text-slate-300 hover:text-white transition-colors font-medium cursor-pointer"
+                className="px-3.5 py-2 text-xs border border-[#475569] bg-[#0F213E] rounded-md hover:bg-[#1E3A5F] text-[#E2E8F0] hover:text-white transition-colors font-semibold cursor-pointer"
               >
                 Hủy / Đóng
               </button>
             </div>
             {/* Visual Shortcut Guide Banner for mobile */}
-            <div className="flex lg:hidden flex-wrap items-center justify-center gap-1.5 text-[8.5px] text-slate-450 font-mono mt-1">
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-sky-400 font-bold">Mũi tên: Di chuyển</span>
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-amber-400 font-bold">Gõ chữ: Điền ca</span>
-              <span className="bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded text-rose-400 font-bold">Del: Xóa</span>
+            <div className="flex lg:hidden flex-wrap items-center justify-center gap-1.5 text-[10px] text-[#CBD5E1] font-mono mt-1">
+              <span className="bg-[#0F213E] border border-[#334155] px-1.5 py-0.5 rounded text-[#93C5FD] font-bold">Mũi tên: Di chuyển</span>
+              <span className="bg-[#0F213E] border border-[#334155] px-1.5 py-0.5 rounded text-[#FDE68A] font-bold">Gõ chữ: Điền ca</span>
+              <span className="bg-[#0F213E] border border-[#334155] px-1.5 py-0.5 rounded text-[#FCA5A5] font-bold">Del: Xóa</span>
             </div>
           </div>
         </div>
@@ -2268,15 +2293,17 @@ export default function ScheduleGrid({
 
       {/* Rejection Feedback Prompt Dialog Modal */}
       {showRejectModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-gray-200 max-w-md w-full overflow-hidden animate-scale-up">
-            <div className="p-6">
-              <h3 id="reject-modal-title" className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-3 uppercase tracking-wide flex items-center gap-2">
-                <AlertTriangle className="text-rose-500 w-5 h-5 animate-pulse" />
+        <div className="his-modal-backdrop fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-md w-full overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center gap-2">
+              <AlertTriangle className="text-[#F59E0B] w-4 h-4 shrink-0" />
+              <h3 id="reject-modal-title" className="text-xs font-extrabold uppercase tracking-wider">
                 Yêu Cầu Chỉnh Sửa Lịch Trực
               </h3>
-              <p className="text-xs text-gray-500 mt-2">
-                Hãy cung cấp phản hồi chi tiết để Điều dưỡng trưởng khoa <strong>{selectedDeptForApproval}</strong> nắm được lý do và tiến hành điều chỉnh.
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Hãy cung cấp phản hồi chi tiết để Điều dưỡng trưởng khoa <strong className="text-[#172B4D]">{selectedDeptForApproval}</strong> nắm được lý do và tiến hành điều chỉnh.
               </p>
 
               <textarea
@@ -2286,17 +2313,17 @@ export default function ScheduleGrid({
                 placeholder="Nhập lý do bác bỏ... ví dụ: Lịch ngày chủ nhật 15/03 bị thiếu hụt điều dưỡng đi làm, cần bổ sung thêm nhân lực..."
                 value={rejectionFeedback}
                 onChange={(e) => setRejectionFeedback(e.target.value)}
-                className="w-full mt-4 p-3 border border-gray-300 rounded-lg text-xs font-medium focus:ring-1 focus:ring-rose-500 focus:outline-hidden"
+                className="his-input w-full mt-3.5 p-3 text-xs font-medium focus:outline-none"
               />
 
-              <div className="flex items-center justify-end gap-2 mt-5">
+              <div className="flex items-center justify-end gap-2 mt-5 pt-3 border-t border-[#E2E8F0]">
                 <button
                   id="btn-cancel-reject"
                   onClick={() => {
                     setShowRejectModal(false);
                     setRejectionFeedback('');
                   }}
-                  className="px-4 py-2 text-xs border border-gray-300 rounded-lg hover:bg-gray-50 font-semibold cursor-pointer text-gray-600"
+                  className="his-btn his-btn-secondary px-4 py-2 text-xs cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
@@ -2311,7 +2338,7 @@ export default function ScheduleGrid({
                       alert('Vui lòng điền phản hồi đầy đủ trước khi gửi!');
                     }
                   }}
-                  className="px-4 py-2 text-xs bg-rose-600 hover:bg-rose-700 text-white rounded-lg font-bold border border-rose-700 cursor-pointer shadow-xs"
+                  className="his-btn his-btn-danger px-4 py-2 text-xs cursor-pointer"
                 >
                   Gửi yêu cầu chỉnh sửa
                 </button>
@@ -2323,22 +2350,24 @@ export default function ScheduleGrid({
 
       {/* Custom elegant confirmation overlay modal to replace browser window.confirm */}
       {customConfirm && (
-        <div className="fixed inset-0 z-100 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl border border-gray-100 max-w-sm w-full overflow-hidden animate-scale-up text-left">
-            <div className="p-5">
-              <h3 className="text-sm font-bold text-gray-900 border-b border-gray-150 pb-2.5 uppercase tracking-wide flex items-center gap-2">
-                <AlertTriangle className="text-amber-500 w-4 h-4 shrink-0 animate-pulse" />
+        <div className="his-modal-backdrop fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-sm w-full overflow-hidden text-left">
+            <div className="px-5 py-3 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center gap-2">
+              <AlertTriangle className="text-[#F59E0B] w-4 h-4 shrink-0" />
+              <h3 className="text-xs font-extrabold uppercase tracking-wider">
                 {customConfirm.title}
               </h3>
-              <p className="text-xs text-gray-600 mt-3 font-medium leading-relaxed">
+            </div>
+            <div className="p-5">
+              <p className="text-xs text-[#475569] font-medium leading-relaxed">
                 {customConfirm.message}
               </p>
-              
-              <div className="flex items-center justify-end gap-2 mt-5">
+
+              <div className="flex items-center justify-end gap-2 mt-5 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setCustomConfirm(null)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 font-bold cursor-pointer"
+                  className="his-btn his-btn-secondary px-3.5 py-1.5 text-xs cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
@@ -2347,7 +2376,7 @@ export default function ScheduleGrid({
                   onClick={() => {
                     customConfirm.onConfirm();
                   }}
-                  className="px-3.5 py-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white rounded-md font-black cursor-pointer shadow-xs border border-rose-700"
+                  className="his-btn his-btn-danger px-4 py-1.5 text-xs cursor-pointer"
                 >
                   Xác nhận
                 </button>
@@ -2359,20 +2388,22 @@ export default function ScheduleGrid({
 
       {/* Configuration of symbols and legends Modal */}
       {showSymbolsConfig && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-up text-left">
+        <div className="his-modal-backdrop fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden text-left">
             
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-indigo-700 to-indigo-800 text-white flex items-center justify-between sticky top-0 z-10 shrink-0">
-              <div className="flex items-center gap-2 text-left">
-                <Sliders className="w-5 h-5 text-indigo-200" />
-                <h3 className="font-sans font-black text-sm uppercase tracking-wider">
+            <div className="px-6 py-4 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between sticky top-0 z-10 shrink-0">
+              <div className="flex items-center gap-2.5 text-left">
+                <div className="p-1.5 rounded-md bg-[#253B5E] text-[#38BDF8]">
+                  <Sliders className="w-4 h-4" />
+                </div>
+                <h3 className="font-sans font-extrabold text-sm uppercase tracking-wider">
                   CẤU HÌNH KÝ HIỆU QUY ƯỚC LẬP LỊCH TRỰC
                 </h3>
               </div>
               <button
                 onClick={() => setShowSymbolsConfig(false)}
-                className="text-white/80 hover:text-white hover:bg-white/10 px-2 py-1 rounded-md text-sm font-bold cursor-pointer transition-colors"
+                className="text-[#CBD5E1] hover:text-white hover:bg-[#253B5E] px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition-colors"
                 type="button"
               >
                 Đóng ×
@@ -2380,29 +2411,29 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Content - Scrollable */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-slate-705 text-xs">
-              <div className="bg-indigo-50/50 border border-indigo-100 rounded-lg p-3.5 text-[11px] text-indigo-900 leading-relaxed text-left">
-                📢 <strong>Hướng dẫn dành cho Quản trị viên:</strong> Bạn có thể thay đổi ký tự hiển thị (Ký hiệu viết tắt) hoặc chỉnh sửa Mô tả giải thích tương ứng với mỗi mã ca trực trong hệ thống. Lưới hiển thị, cẩm nang giới thiệu và tính năng gõ nhanh siêu tốc sẽ tự động cập nhật theo cấu hình mới này.
+            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-[#334155] text-xs">
+              <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-3.5 text-[11px] text-[#1E3A8A] leading-relaxed text-left">
+                <strong>Hướng dẫn dành cho Quản trị viên:</strong> Bạn có thể thay đổi ký tự hiển thị (Ký hiệu viết tắt) hoặc chỉnh sửa Mô tả giải thích tương ứng với mỗi mã ca trực trong hệ thống. Lưới hiển thị, cẩm nang giới thiệu và tính năng gõ nhanh siêu tốc sẽ tự động cập nhật theo cấu hình mới này.
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
                 {editingSymbols.map((sym, idx) => (
-                  <div key={sym.code || 'clear'} className="p-3 border border-slate-200 rounded-lg bg-slate-50/50 flex flex-col gap-2 shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5 justify-between">
+                  <div key={sym.code || 'clear'} className="p-3 border border-[#DCE4EE] rounded-lg bg-[#F8FAFC] flex flex-col gap-2">
+                    <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-1.5 justify-between">
                       <div className="flex items-center gap-1.5">
-                        <span className={`w-6 h-6 rounded flex items-center justify-center text-[10px] font-extrabold shadow-3xs ${sym.color}`}>
+                        <span className={`w-6 h-6 rounded border flex items-center justify-center text-[10px] font-extrabold ${sym.color}`}>
                           {sym.label || '—'}
                         </span>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
-                          Mã gốc: <span className="font-mono bg-slate-200/85 px-1 py-0.5 rounded text-neutral-800">{sym.code || 'Trống/Xóa'}</span>
+                        <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wide">
+                          Mã gốc: <span className="font-mono bg-[#E2E8F0] px-1.5 py-0.5 rounded text-[#0F172A]">{sym.code || 'Trống/Xóa'}</span>
                         </span>
                       </div>
-                      <span className="text-[9px] text-slate-400 italic">Thứ tự {idx + 1}</span>
+                      <span className="text-[9px] text-[#94A3B8] italic">Thứ tự {idx + 1}</span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2">
                       <div className="col-span-1">
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                        <label className="text-[9px] font-bold uppercase tracking-wider text-[#64748B] block mb-1">
                           Ký hiệu
                         </label>
                         <input
@@ -2414,12 +2445,12 @@ export default function ScheduleGrid({
                             newEditing[idx] = { ...sym, label: e.target.value };
                             setEditingSymbols(newEditing);
                           }}
-                          className="w-full text-xs font-black text-center p-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-hidden"
+                          className="his-input w-full text-xs font-black text-center p-1.5 focus:outline-none"
                           placeholder="Mã..."
                         />
                       </div>
                       <div className="col-span-2">
-                        <label className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                        <label className="text-[9px] font-bold uppercase tracking-wider text-[#64748B] block mb-1">
                           Giải thích mô tả
                         </label>
                         <input
@@ -2430,7 +2461,7 @@ export default function ScheduleGrid({
                             newEditing[idx] = { ...sym, desc: e.target.value };
                             setEditingSymbols(newEditing);
                           }}
-                          className="w-full text-xs font-semibold p-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 focus:outline-hidden"
+                          className="his-input w-full text-xs font-semibold p-1.5 focus:outline-none"
                           placeholder="Mô tả..."
                         />
                       </div>
@@ -2441,7 +2472,7 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between sticky bottom-0 z-10 shrink-0">
+            <div className="px-6 py-4 bg-[#F8FAFC] border-t border-[#DCE4EE] flex items-center justify-between sticky bottom-0 z-10 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -2469,7 +2500,7 @@ export default function ScheduleGrid({
                     }
                   );
                 }}
-                className="px-3 py-1 border border-rose-300 hover:bg-rose-50 text-rose-700 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
+                className="his-btn his-btn-danger px-3 py-1.5 text-[11px] cursor-pointer"
               >
                 Khôi phục mặc định
               </button>
@@ -2478,7 +2509,7 @@ export default function ScheduleGrid({
                 <button
                   type="button"
                   onClick={() => setShowSymbolsConfig(false)}
-                  className="px-4 py-1.5 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                  className="his-btn his-btn-secondary px-4 py-1.5 text-xs cursor-pointer"
                 >
                   Hủy bỏ
                 </button>
@@ -2494,7 +2525,7 @@ export default function ScheduleGrid({
                     setSymbols(editingSymbols);
                     setShowSymbolsConfig(false);
                   }}
-                  className="px-5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-black tracking-wide shadow-md transition-all cursor-pointer border border-indigo-700"
+                  className="his-btn his-btn-primary px-5 py-1.5 text-xs cursor-pointer"
                 >
                   Lưu cấu hình
                 </button>
@@ -2507,20 +2538,22 @@ export default function ScheduleGrid({
 
       {/* Comprehensive Chief Nurse Operations Guide Modal */}
       {showChiefNurseGuide && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-up">
+        <div className="his-modal-backdrop fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
             
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-blue-700 to-blue-800 text-white flex items-center justify-between sticky top-0 z-10 shrink-0">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-amber-300 animate-pulse" />
-                <h3 className="font-sans font-black text-sm uppercase tracking-wider">
+            <div className="px-6 py-4 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between sticky top-0 z-10 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-md bg-[#253B5E] text-[#38BDF8]">
+                  <HelpCircle className="w-4 h-4" />
+                </div>
+                <h3 className="font-sans font-extrabold text-sm uppercase tracking-wider">
                   CẨM NANG THAO TÁC TOÀN DIỆN CHO ĐIỀU DƯỠNG TRƯỞNG KHOA
                 </h3>
               </div>
               <button
                 onClick={() => setShowChiefNurseGuide(false)}
-                className="text-white/80 hover:text-white hover:bg-white/10 px-2 py-1 rounded-md text-sm font-bold cursor-pointer transition-colors"
+                className="text-[#CBD5E1] hover:text-white hover:bg-[#253B5E] px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition-colors"
                 type="button"
               >
                 Đóng ×
@@ -2528,11 +2561,13 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Content - Scrollable */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-5.5 text-slate-700 text-xs leading-relaxed">
+            <div className="p-6 overflow-y-auto flex-1 space-y-5 text-[#334155] text-xs leading-relaxed">
               
               {/* Introduction */}
-              <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3.5 flex gap-3 text-[11px] text-blue-900">
-                <div className="text-xl shrink-0">👩‍⚕️</div>
+              <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg p-3.5 flex items-start gap-3 text-[11px] text-[#1E3A8A]">
+                <div className="p-1.5 rounded-md bg-[#DBEAFE] text-[#1D4ED8] shrink-0 mt-0.5">
+                  <Shield className="w-4 h-4" />
+                </div>
                 <div>
                   Chào mừng <strong>Điều dưỡng Trưởng khoa</strong>! Đây là tài liệu hướng dẫn nhanh giúp bạn làm chủ 100% công cụ sắp xếp lịch làm việc, đăng ký nhân lực, cân đối ngày công, quản lý hồ sơ nhân viên và nộp duyệt lịch chính xác tại viện.
                 </div>
@@ -2540,27 +2575,27 @@ export default function ScheduleGrid({
 
               {/* Step 1 */}
               <div>
-                <h4 className="font-bold text-slate-900 border-l-3 border-blue-600 pl-2 mb-2 uppercase tracking-wide">
+                <h4 className="font-bold text-[#0F172A] border-l-4 border-[#1677FF] pl-2.5 mb-2 uppercase tracking-wide">
                   1. NHẬP LIỆU SIÊU TỐC BẰNG BÀN PHÍM (SPEED-TYPING)
                 </h4>
-                <p className="mb-2 text-[11px]">
+                <p className="mb-2 text-[11px] text-[#475569]">
                   Thay vì click chuột từng ô mất thời gian, bạn hãy click vào ô ngày đầu tiên của một nhân viên, sau đó gõ một trong các ký tự viết tắt bên dưới. Hệ thống sẽ áp dụng mã ca và <strong>tự động chuyển sang ngày tiếp theo bên phải</strong>:
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {symbols.filter(sym => sym.code).map(sym => (
-                    <div key={sym.code} className="flex items-center gap-2 p-1.5 border border-slate-100 rounded bg-slate-50">
-                      <span className={`w-6 h-6 rounded font-extrabold flex items-center justify-center text-[10px] shadow-xs shrink-0 ${
-                        sym.code === 'X' ? 'bg-blue-600 text-white' :
-                        sym.code === 'X/2' ? 'bg-orange-400 text-white' :
-                        sym.code === 'S' ? 'bg-amber-500 text-white' :
-                        sym.code === 'C' ? 'bg-indigo-500 text-white' :
-                        sym.code === '0' ? 'bg-red-500 text-white' :
-                        sym.code === 'H' ? 'bg-purple-500 text-white' :
-                        sym.code === 'KL' ? 'bg-gray-500 text-white' :
-                        sym.code === 'TS' ? 'bg-pink-500 text-white' :
-                        'bg-emerald-600 text-white'
+                    <div key={sym.code} className="flex items-center gap-2 p-1.5 border border-[#E2E8F0] rounded bg-[#F8FAFC]">
+                      <span className={`w-6 h-6 rounded font-extrabold flex items-center justify-center text-[10px] shrink-0 ${
+                        sym.code === 'X' ? 'bg-[#1677FF] text-white' :
+                        sym.code === 'X/2' ? 'bg-[#F59E0B] text-white' :
+                        sym.code === 'S' ? 'bg-[#0D9488] text-white' :
+                        sym.code === 'C' ? 'bg-[#4F46E5] text-white' :
+                        sym.code === '0' ? 'bg-[#DC2626] text-white' :
+                        sym.code === 'H' ? 'bg-[#7C3AED] text-white' :
+                        sym.code === 'KL' ? 'bg-[#64748B] text-white' :
+                        sym.code === 'TS' ? 'bg-[#DB2777] text-white' :
+                        'bg-[#16A34A] text-white'
                       }`}>{sym.label}</span>
-                      <span className="text-[10px] font-bold text-slate-700 truncate" title={sym.desc}>{sym.desc}</span>
+                      <span className="text-[10px] font-bold text-[#334155] truncate" title={sym.desc}>{sym.desc}</span>
                     </div>
                   ))}
                 </div>
@@ -2568,20 +2603,20 @@ export default function ScheduleGrid({
 
               {/* Step 2 */}
               <div>
-                <h4 className="font-bold text-slate-900 border-l-3 border-blue-600 pl-2 mb-2 uppercase tracking-wide">
-                  2. QUẢN LÝ THÀNH VIÊN VÀ CHUYÊN NGÀNH KHÓA
+                <h4 className="font-bold text-[#0F172A] border-l-4 border-[#1677FF] pl-2.5 mb-2 uppercase tracking-wide">
+                  2. QUẢN LÝ THÀNH VIÊN VÀ CHUYÊN NGÀNH KHOA
                 </h4>
                 <div className="space-y-2">
                   <div className="flex gap-2.5">
-                    <span className="w-4 h-4 bg-blue-105 text-blue-700 rounded-full flex items-center justify-center font-bold text-[10px] mt-0.5 shrink-0">1</span>
+                    <span className="w-4 h-4 bg-[#DBEAFE] text-[#1D4ED8] rounded-full flex items-center justify-center font-bold text-[10px] mt-0.5 shrink-0">1</span>
                     <p>
-                      <strong>Thêm nhân sự:</strong> Nhấp vào nút <strong>"+ Thêm nhân viên mới"</strong> ở thanh hành động bên trên. Nhập Họ và tên, chọn Giới tính, ghi nhận Chuyên ngành phụ chuyên biệt (ví dụ: CNĐD, CĐĐD,...), và tùy chọn bật "Là Trưởng Tu/Trưởng Khoa" để đưa nhân viên vào hệ thống dữ liệu phòng.
+                      <strong>Thêm nhân sự:</strong> Nhấp vào nút <strong>"+ Thêm nhân viên mới"</strong> ở thanh hành động bên trên. Nhập Họ và tên, chọn Giới tính, ghi nhận Chuyên ngành phụ chuyên biệt (ví dụ: CNĐD, CĐĐD,...), và tùy chọn bật "Là ĐD Trưởng" để đưa nhân viên vào hệ thống dữ liệu phòng.
                     </p>
                   </div>
                   <div className="flex gap-2.5">
-                    <span className="w-4 h-4 bg-blue-105 text-blue-700 rounded-full flex items-center justify-center font-bold text-[10px] mt-0.5 shrink-0">2</span>
+                    <span className="w-4 h-4 bg-[#DBEAFE] text-[#1D4ED8] rounded-full flex items-center justify-center font-bold text-[10px] mt-0.5 shrink-0">2</span>
                     <p>
-                      <strong>Xóa nhân sự khỏi khoa:</strong> Đưa chuột lướt vào khu vực <strong>"STT / Học và tên"</strong> của nhân viên cần gỡ trên lưới. Biểu tượng <strong>Thùng rác màu đỏ 🗑️</strong> sẽ hiển thị nhanh ở góc trái cùng. Khi nhấp chọn, hệ thống sẽ xác nhận rồi tiến hành loại trừ nhân sự đó.
+                      <strong>Xóa nhân sự khỏi khoa:</strong> Đưa chuột lướt vào cột <strong>"TÙY CHỌN"</strong> của nhân viên cần gỡ trên lưới. Biểu tượng <strong>Thùng rác màu đỏ</strong> sẽ hiển thị thao tác gỡ bỏ. Khi nhấp chọn, hệ thống sẽ xác nhận rồi tiến hành loại trừ nhân sự đó.
                     </p>
                   </div>
                 </div>
@@ -2589,35 +2624,35 @@ export default function ScheduleGrid({
 
               {/* Step 3 */}
               <div>
-                <h4 className="font-bold text-slate-900 border-l-3 border-blue-600 pl-2 mb-2 uppercase tracking-wide">
+                <h4 className="font-bold text-[#0F172A] border-l-4 border-[#1677FF] pl-2.5 mb-2 uppercase tracking-wide">
                   3. NỘP CHUẨN DUYỆT LỊCH KHOA HÀNG THÁNG
                 </h4>
-                <div className="bg-slate-50 p-3 rounded-lg border border-slate-150 relative overflow-hidden mb-2">
+                <div className="bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EE] relative overflow-hidden mb-2">
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-center text-[10px]">
-                    <div className="p-1.5 bg-white rounded border border-slate-200">
-                      <span className="text-[8px] text-slate-400 font-bold block uppercase leading-none">B1</span>
-                      <strong className="text-slate-800 leading-tight">LẬP BẢN NHÁP</strong>
-                      <p className="text-[9px] text-slate-550 mt-1">Sổ trạng thái "Nháp". Sửa đổi tự do, chưa gửi báo cáo.</p>
+                    <div className="p-2 bg-white rounded border border-[#E2E8F0]">
+                      <span className="text-[8px] text-[#94A3B8] font-bold block uppercase leading-none">B1</span>
+                      <strong className="text-[#1E293B] leading-tight">LẬP BẢN NHÁP</strong>
+                      <p className="text-[9px] text-[#64748B] mt-1">Trạng thái "Bản nháp". Sửa đổi tự do, chưa gửi báo cáo.</p>
                     </div>
-                    <div className="p-1.5 bg-white rounded border border-slate-200">
-                      <span className="text-[8px] text-slate-400 font-bold block uppercase leading-none">B2</span>
-                      <strong className="text-blue-600 leading-tight">NỘP LÊN VIỆN</strong>
-                      <p className="text-[9px] text-slate-550 mt-1">Bấm nút "Nộp lịch gửi Phòng Điều dưỡng" để báo hoàn tất.</p>
+                    <div className="p-2 bg-white rounded border border-[#E2E8F0]">
+                      <span className="text-[8px] text-[#94A3B8] font-bold block uppercase leading-none">B2</span>
+                      <strong className="text-[#1677FF] leading-tight">NỘP LÊN VIỆN</strong>
+                      <p className="text-[9px] text-[#64748B] mt-1">Bấm nút "Nộp lịch gửi Phòng Điều dưỡng" để báo hoàn tất.</p>
                     </div>
-                    <div className="p-1.5 bg-white rounded border border-slate-200">
-                      <span className="text-[8px] text-slate-400 font-bold block uppercase leading-none">B3</span>
-                      <strong className="text-amber-600 leading-tight">CHỜ PHÊ DUYỆT</strong>
-                      <p className="text-[9px] text-slate-550 mt-1">Lãnh đạo hoặc Trưởng phòng ĐD vào xem xét & thẩm định.</p>
+                    <div className="p-2 bg-white rounded border border-[#E2E8F0]">
+                      <span className="text-[8px] text-[#94A3B8] font-bold block uppercase leading-none">B3</span>
+                      <strong className="text-[#D97706] leading-tight">CHỜ PHÊ DUYỆT</strong>
+                      <p className="text-[9px] text-[#64748B] mt-1">Lãnh đạo hoặc Trưởng phòng ĐD vào xem xét &amp; thẩm định.</p>
                     </div>
-                    <div className="p-1.5 bg-white rounded border border-slate-200">
-                      <span className="text-[8px] text-slate-400 font-bold block uppercase leading-none">B4</span>
-                      <strong className="text-emerald-600 leading-tight">ĐÃ PHÊ DUYỆT</strong>
-                      <p className="text-[9px] text-slate-550 mt-1">Hệ thống chuyển trạng thái "Đã duyệt" và khóa sửa đổi.</p>
+                    <div className="p-2 bg-white rounded border border-[#E2E8F0]">
+                      <span className="text-[8px] text-[#94A3B8] font-bold block uppercase leading-none">B4</span>
+                      <strong className="text-[#16A34A] leading-tight">ĐÃ PHÊ DUYỆT</strong>
+                      <p className="text-[9px] text-[#64748B] mt-1">Hệ thống chuyển trạng thái "Đã duyệt" và khóa sửa đổi.</p>
                     </div>
                   </div>
                 </div>
-                <div className="flex items-start gap-2 text-[10px] text-rose-700 bg-rose-50/70 p-2 border border-rose-100 rounded">
-                  <AlertTriangle className="w-3.5 h-3.5 flex-none mt-0.5" />
+                <div className="flex items-start gap-2 text-[10px] text-[#B91C1C] bg-[#FEF2F2] p-2.5 border border-[#FECACA] rounded-lg">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-none mt-0.5 text-[#DC2626]" />
                   <div>
                     <strong>Xử lý khi bị từ chối phê duyệt:</strong> Nếu lịch không hợp lý, Trưởng phòng Điều dưỡng sẽ chuyển trạng thái về <strong>"Từ Chối - Chờ Sửa"</strong> kèm dòng phản hồi lý do ở phần thông báo đỏ. Bạn hãy tiến hành điều chỉnh đúng yêu cầu rồi bấm lại nút cập nhật nộp lại lịch làm việc.
                   </div>
@@ -2626,19 +2661,25 @@ export default function ScheduleGrid({
 
               {/* Step 4 */}
               <div>
-                <h4 className="font-bold text-slate-900 border-l-3 border-blue-600 pl-2 mb-2 uppercase tracking-wide">
-                  4. ĐỐI SOÁT CHỈ TIÊU & NHẬP XUẤT PHÁP LÝ
+                <h4 className="font-bold text-[#0F172A] border-l-4 border-[#1677FF] pl-2.5 mb-2 uppercase tracking-wide">
+                  4. ĐỐI SOÁT CHỈ TIÊU &amp; NHẬP XUẤT PHÁP LÝ
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1">
-                    <p className="font-bold text-slate-800 text-[11px]">📊 Chỉ số tự động tính toán:</p>
-                    <p className="text-[10px] text-slate-600">
-                      Để mắt đến cột <strong>"TỔNG CÔNG"</strong> và <strong>"CỘNG PHÉP"</strong> nằm sát bên phải của dòng. Hệ thống tự động đếm tổng số ngày làm việc tương ứng của từng ca làm việc cụ thể theo thời gian thực để hỗ trợ đối chiếu công lương.
+                  <div className="space-y-1 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <p className="font-bold text-[#0F172A] text-[11px] flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1677FF] shrink-0" />
+                      <span>Chỉ số tự động tính toán:</span>
+                    </p>
+                    <p className="text-[10px] text-[#475569]">
+                      Theo dõi cột <strong>"TỔNG CÔNG"</strong> và <strong>"CỘNG PHÉP"</strong> nằm sát bên phải của dòng. Hệ thống tự động đếm tổng số ngày làm việc tương ứng của từng ca theo thời gian thực để hỗ trợ đối chiếu công lương.
                     </p>
                   </div>
-                  <div className="space-y-1">
-                    <p className="font-bold text-slate-800 text-[11px]">📥 Tải về Excel Mẫu ban hành:</p>
-                    <p className="text-[10px] text-slate-600">
+                  <div className="space-y-1 p-2.5 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0]">
+                    <p className="font-bold text-[#0F172A] text-[11px] flex items-center gap-1.5">
+                      <FileDown className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
+                      <span>Tải về Excel Mẫu ban hành:</span>
+                    </p>
+                    <p className="text-[10px] text-[#475569]">
                       Nhấp nút xuất bảng <strong>"Tải về Excel Mẫu"</strong> để nhận ngay bản ghi phân công làm việc chuẩn mẫu Excel chính xác nhất, phục vụ việc in ấn lưu file cứng tại phòng khoa nhanh chóng.
                     </p>
                   </div>
@@ -2648,14 +2689,14 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Footer */}
-            <div className="bg-slate-50 px-6 py-4 border-t border-slate-150 flex items-center justify-between sticky bottom-0 z-10 shrink-0">
-              <span className="text-[9px] font-mono text-slate-400 font-bold uppercase tracking-wider">
-                Y Tế Sông Thương • Lịch Giao Trực Khoa v2.5
+            <div className="bg-[#F8FAFC] px-6 py-3.5 border-t border-[#DCE4EE] flex items-center justify-between sticky bottom-0 z-10 shrink-0">
+              <span className="text-[9.5px] font-mono text-[#64748B] font-bold uppercase tracking-wider">
+                Y Tế Sông Thương • Lịch Giao Trực Khoa
               </span>
               <button
                 id="btn-close-chief-nurse-guide"
                 onClick={() => setShowChiefNurseGuide(false)}
-                className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm text-xs cursor-pointer transition-colors"
+                className="his-btn his-btn-primary px-4 py-1.5 text-xs cursor-pointer"
                 type="button"
               >
                 Đã hiểu, Bắt đầu làm việc!
@@ -2668,13 +2709,15 @@ export default function ScheduleGrid({
 
       {/* Dynamic Excel Importer Modal */}
       {showExcelImport && currentRole === 'ADMIN' && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-scale-up text-left">
+        <div className="his-modal-backdrop fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden text-left">
             {/* Modal Header */}
-            <div className="px-6 py-4 bg-gradient-to-r from-emerald-700 to-emerald-800 text-white flex items-center justify-between sticky top-0 z-10 shrink-0">
-              <div className="flex items-center gap-2">
-                <FileUp className="w-5 h-5 text-emerald-200" />
-                <h3 className="font-sans font-black text-sm uppercase tracking-wider">
+            <div className="px-6 py-4 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between sticky top-0 z-10 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="p-1.5 rounded-md bg-[#253B5E] text-[#34D399]">
+                  <FileUp className="w-4 h-4" />
+                </div>
+                <h3 className="font-sans font-extrabold text-sm uppercase tracking-wider">
                   NHẬP LỊCH LÀM VIỆC HÀNG LOẠT TỪ EXCEL
                 </h3>
               </div>
@@ -2685,7 +2728,7 @@ export default function ScheduleGrid({
                   setExcelParsedData(null);
                   setExcelImportError(null);
                 }}
-                className="text-white/80 hover:text-white hover:bg-white/10 px-2 py-1 rounded-md text-sm font-bold cursor-pointer transition-colors"
+                className="text-[#CBD5E1] hover:text-white hover:bg-[#253B5E] px-2.5 py-1 rounded text-xs font-bold cursor-pointer transition-colors"
                 type="button"
               >
                 Đóng ×
@@ -2693,29 +2736,29 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-xs text-slate-700">
+            <div className="p-6 overflow-y-auto flex-1 space-y-4 text-xs text-[#334155]">
               {/* Export template option */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg p-4">
                 <div className="text-left w-full sm:w-auto">
-                  <p className="font-bold text-slate-800 text-[11px] uppercase tracking-wide">
+                  <p className="font-bold text-[#0F172A] text-[11px] uppercase tracking-wide">
                     TẢI FILE EXCEL MẪU ĐỊNH DẠNG CHUẨN
                   </p>
-                  <p className="text-[10.5px] text-slate-500 mt-0.5 leading-normal">
-                    Hệ thống tự động biên soạn danh sách nhân sự & số ngày trong <b>Tháng {selectedMonth.split('-')[1]}/{selectedMonth.split('-')[0]}</b> thành file Excel mẫu đồng bộ.
+                  <p className="text-[10.5px] text-[#64748B] mt-0.5 leading-normal">
+                    Hệ thống tự động biên soạn danh sách nhân sự &amp; số ngày trong <b>Tháng {selectedMonth.split('-')[1]}/{selectedMonth.split('-')[0]}</b> thành file Excel mẫu đồng bộ.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => exportExcelTemplate(departmentSchedules, staffList, selectedMonth)}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-850 text-white font-bold text-xs py-2 px-4 rounded-xl shadow-sm transition-all cursor-pointer shrink-0"
+                  className="his-btn his-btn-success w-full sm:w-auto py-2 px-4 text-xs shrink-0 cursor-pointer"
                 >
-                  <FileDown className="w-4 h-4 text-emerald-100 shrink-0" />
+                  <FileDown className="w-4 h-4 shrink-0" />
                   <span>Tải file Excel mẫu</span>
                 </button>
               </div>
 
               {/* Instructions */}
-              <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-[11px] text-emerald-950 leading-relaxed">
+              <div className="bg-[#ECFDF5] border border-[#BBF7D0] rounded-lg p-4 text-[11px] text-[#065F46] leading-relaxed">
                 <p className="font-bold mb-1">Cấu trúc file mẫu được khuyến nghị:</p>
                 <ul className="list-disc pl-4 space-y-1">
                   <li>Lịch làm việc sẽ được nạp trực tiếp vào <b>Tháng {selectedMonth.split('-')[1]}/{selectedMonth.split('-')[0]}</b>.</li>
@@ -2727,7 +2770,7 @@ export default function ScheduleGrid({
               </div>
 
               {/* Upload drag-n-drop */}
-              <div className="border-2 border-dashed border-emerald-200 rounded-xl p-6 bg-emerald-50/20 text-center relative hover:bg-emerald-50/40 transition-all">
+              <div className="border-2 border-dashed border-[#A7F3D0] rounded-lg p-6 bg-[#F8FAFC] text-center relative hover:bg-[#ECFDF5] transition-colors">
                 <input
                   type="file"
                   accept=".xlsx, .xls"
@@ -2742,19 +2785,19 @@ export default function ScheduleGrid({
                   }}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 />
-                <FileUp className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-                <p className="font-semibold text-emerald-950 text-[13px]">
+                <FileUp className="w-10 h-10 text-[#16A34A] mx-auto mb-2" />
+                <p className="font-semibold text-[#065F46] text-[13px]">
                   Kéo thả file Excel (.xlsx hoặc .xls) vào đây hoặc click để chọn file
                 </p>
-                <p className="text-[10px] text-slate-500 mt-1">
+                <p className="text-[10px] text-[#64748B] mt-1">
                   Dung lượng tối đa 10MB
                 </p>
               </div>
 
               {/* Error messages */}
               {excelImportError && (
-                <div className="bg-red-50 border border-red-200 text-red-800 p-3.5 rounded-xl flex items-start gap-2 text-[11px]">
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] p-3.5 rounded-lg flex items-start gap-2 text-[11px]">
+                  <AlertTriangle className="w-4 h-4 text-[#DC2626] shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">Đã xảy ra lỗi khi đọc file:</p>
                     <p className="mt-1">{excelImportError}</p>
@@ -2764,20 +2807,20 @@ export default function ScheduleGrid({
 
               {/* Processing Spinner */}
               {excelIsProcessing && (
-                <div className="py-8 text-center text-slate-500">
-                  <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                <div className="py-8 text-center text-[#64748B]">
+                  <div className="w-8 h-8 border-4 border-[#16A34A] border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
                   <p className="font-semibold">Đang đọc dữ liệu bảng ca Excel...</p>
                 </div>
               )}
 
               {/* File details */}
               {excelFile && !excelIsProcessing && (
-                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+                <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg p-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
                     <div>
-                      <p className="font-bold text-slate-800 text-[11px] truncate max-w-[300px]">{excelFile.name}</p>
-                      <p className="text-[10px] text-slate-500">{(excelFile.size / 1024).toFixed(1)} KB</p>
+                      <p className="font-bold text-[#0F172A] text-[11px] truncate max-w-[300px]">{excelFile.name}</p>
+                      <p className="text-[10px] text-[#64748B]">{(excelFile.size / 1024).toFixed(1)} KB</p>
                     </div>
                   </div>
                   <button
@@ -2786,7 +2829,7 @@ export default function ScheduleGrid({
                       setExcelParsedData(null);
                       setExcelImportError(null);
                     }}
-                    className="text-slate-400 hover:text-rose-600 text-[10px] font-bold py-1 px-2 hover:bg-rose-50 rounded-lg cursor-pointer animate-scale-up"
+                    className="text-[#64748B] hover:text-[#DC2626] text-[10px] font-bold py-1 px-2 hover:bg-[#FEF2F2] rounded cursor-pointer"
                     type="button"
                   >
                     Gỡ bỏ
@@ -2797,27 +2840,27 @@ export default function ScheduleGrid({
               {/* Parsed results review */}
               {excelParsedData && !excelIsProcessing && (
                 <div className="space-y-3">
-                  <p className="font-bold text-slate-800 text-[12px] flex items-center gap-1">
+                  <p className="font-bold text-[#0F172A] text-[12px] flex items-center gap-1.5">
                     <span>Kết quả tìm kiếm và đối chiếu:</span>
-                    <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px]">
+                    <span className="text-[#16A34A] bg-[#ECFDF5] border border-[#BBF7D0] px-2 py-0.5 rounded text-[10px]">
                       {excelParsedData.length} nhân sự phù hợp
                     </span>
                   </p>
                   
-                  <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-[220px] overflow-y-auto bg-white">
+                  <div className="border border-[#DCE4EE] rounded-lg divide-y divide-[#E2E8F0] max-h-[220px] overflow-y-auto bg-white">
                     {excelParsedData.map((item, idx) => (
-                      <div key={idx} className="p-3 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                      <div key={idx} className="p-3 hover:bg-[#F8FAFC] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
-                          <p className="font-bold text-slate-900 text-[11.5px]">{item.staff.name}</p>
-                          <p className="text-[10px] text-slate-500">
-                            Khoa: <span className="font-semibold text-slate-700">{item.department}</span> • Trình độ: {item.staff.major}
+                          <p className="font-bold text-[#0F172A] text-[11.5px]">{item.staff.name}</p>
+                          <p className="text-[10px] text-[#64748B]">
+                            Khoa: <span className="font-semibold text-[#334155]">{item.department}</span> • Trình độ: {item.staff.major}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className={`px-2 py-0.5 rounded-full font-bold text-[9.5px] ${
+                          <span className={`px-2 py-0.5 rounded font-bold text-[9.5px] ${
                             item.changesCount > 0 
-                              ? 'bg-amber-100 text-amber-800 border border-amber-200' 
-                              : 'bg-slate-150 text-slate-500 border border-slate-200'
+                              ? 'bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]' 
+                              : 'bg-[#F1F5F9] text-[#64748B] border border-[#CBD5E1]'
                           }`}>
                             {item.changesCount > 0 ? `Có ${item.changesCount} ngày đổi ca` : 'Trùng khớp / Không thay đổi'}
                           </span>
@@ -2830,7 +2873,7 @@ export default function ScheduleGrid({
             </div>
 
             {/* Modal Actions */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between sticky bottom-0 z-10 shrink-0">
+            <div className="px-6 py-3.5 bg-[#F8FAFC] border-t border-[#DCE4EE] flex items-center justify-between sticky bottom-0 z-10 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -2839,7 +2882,7 @@ export default function ScheduleGrid({
                   setExcelParsedData(null);
                   setExcelImportError(null);
                 }}
-                className="px-4 py-2 border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                className="his-btn his-btn-secondary px-4 py-2 text-xs cursor-pointer"
               >
                 Hủy bỏ
               </button>
@@ -2848,10 +2891,10 @@ export default function ScheduleGrid({
                 type="button"
                 disabled={!excelParsedData || excelParsedData.length === 0}
                 onClick={handleSaveImport}
-                className={`px-5 py-2 text-white rounded-xl text-xs font-black tracking-wide shadow-md transition-all cursor-pointer border flex items-center gap-1.5 ${
+                className={`his-btn px-5 py-2 text-xs flex items-center gap-1.5 ${
                   excelParsedData && excelParsedData.length > 0
-                    ? 'bg-emerald-600 hover:bg-emerald-700 border-emerald-700'
-                    : 'bg-slate-300 border-slate-300 cursor-not-allowed opacity-50'
+                    ? 'his-btn-success cursor-pointer'
+                    : 'bg-[#E2E8F0] text-[#94A3B8] border-[#CBD5E1] cursor-not-allowed'
                 }`}
               >
                 <Check className="w-4 h-4 shrink-0" />
@@ -2864,12 +2907,21 @@ export default function ScheduleGrid({
 
       {/* Edit Staff Info Modal */}
       {editingStaff && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-white rounded-2xl border border-gray-100 max-w-md w-full shadow-2xl p-6 relative">
-            <h3 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-3 uppercase tracking-wide flex items-center gap-1.5">
-              <Edit3 className="w-4 h-4 text-blue-600" />
-              <span>Chỉnh sửa thông tin nhân viên</span>
-            </h3>
+        <div className="his-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="his-modal-panel max-w-md w-full overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-2">
+                <Edit3 className="w-4 h-4 text-[#38BDF8]" />
+                <span>Chỉnh sửa thông tin nhân viên</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingStaff(null)}
+                className="text-[#CBD5E1] hover:text-white hover:bg-[#253B5E] px-2 py-0.5 rounded text-xs font-bold cursor-pointer transition-colors"
+              >
+                ×
+              </button>
+            </div>
 
             <form
               onSubmit={(e) => {
@@ -2886,17 +2938,17 @@ export default function ScheduleGrid({
                 }, editStaffDept);
                 setEditingStaff(null);
               }}
-              className="mt-4 flex flex-col gap-4"
+              className="p-5 flex flex-col gap-4"
             >
               {/* Name field */}
               <div className="flex flex-col gap-1">
-                <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Họ và tên</label>
+                <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider">Họ và tên</label>
                 <input
                   id="edit-staff-name-input"
                   type="text"
                   value={editStaffName}
                   onChange={(e) => setEditStaffName(e.target.value)}
-                  className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500 text-slate-800"
+                  className="his-input px-3 py-2 text-xs font-semibold focus:outline-none text-[#0F172A]"
                   placeholder="Nhập tên nhân viên"
                   required
                 />
@@ -2905,12 +2957,12 @@ export default function ScheduleGrid({
               <div className="grid grid-cols-2 gap-4">
                 {/* Gender select */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Giới tính</label>
+                  <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider">Giới tính</label>
                   <select
                     id="edit-staff-gender-select"
                     value={editStaffGender}
                     onChange={(e) => setEditStaffGender(e.target.value as 'Nam' | 'Nữ')}
-                    className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500 bg-white text-slate-800"
+                    className="his-select px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
                   >
                     <option value="Nam">Nam</option>
                     <option value="Nữ">Nữ</option>
@@ -2919,7 +2971,7 @@ export default function ScheduleGrid({
 
                 {/* Major select */}
                 <div className="flex flex-col gap-1">
-                  <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Trình độ chuyên môn</label>
+                  <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider">Trình độ chuyên môn</label>
                   {isAddingCustomMajorEdit ? (
                     <div className="flex items-center gap-1">
                       <input
@@ -2927,7 +2979,7 @@ export default function ScheduleGrid({
                         value={customMajorInputEdit}
                         onChange={(e) => setCustomMajorInputEdit(e.target.value)}
                         placeholder="Nhập chuyên môn mới..."
-                        className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500 bg-white text-slate-800 flex-1"
+                        className="his-input px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A] flex-1"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -2939,7 +2991,7 @@ export default function ScheduleGrid({
                       <button
                         type="button"
                         onClick={() => handleAddCustomMajorSubmit('edit')}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-2 rounded-lg cursor-pointer transition-colors"
+                        className="his-btn his-btn-success text-[10px] px-2.5 py-2 cursor-pointer"
                       >
                         Lưu
                       </button>
@@ -2949,7 +3001,7 @@ export default function ScheduleGrid({
                           setIsAddingCustomMajorEdit(false);
                           setCustomMajorInputEdit('');
                         }}
-                        className="bg-gray-400 hover:bg-gray-500 text-white font-bold text-[10px] px-2.5 py-2 rounded-lg cursor-pointer transition-colors"
+                        className="his-btn his-btn-secondary text-[10px] px-2.5 py-2 cursor-pointer"
                       >
                         Hủy
                       </button>
@@ -2966,7 +3018,7 @@ export default function ScheduleGrid({
                           setEditStaffMajor(e.target.value);
                         }
                       }}
-                      className="px-3 py-2 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500 bg-white text-slate-800"
+                      className="his-select px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
                     >
                       {allMajors.map((m) => (
                         <option key={m.code} value={m.code}>{m.label}</option>
@@ -2979,33 +3031,33 @@ export default function ScheduleGrid({
 
               {/* Department transfer option for Admin */}
               {currentRole === 'ADMIN' && (
-                <div className="bg-blue-50/50 border border-blue-100 p-3 rounded-lg flex flex-col gap-1.5">
-                  <label htmlFor="edit-staff-dept-transfer-select" className="text-[11px] font-bold text-blue-800 uppercase tracking-wider">
+                <div className="bg-[#EFF6FF] border border-[#BFDBFE] p-3 rounded-lg flex flex-col gap-1.5">
+                  <label htmlFor="edit-staff-dept-transfer-select" className="text-[11px] font-bold text-[#1E40AF] uppercase tracking-wider">
                     Điều chuyển Khoa / Phòng Công tác
                   </label>
                   <select
                     id="edit-staff-dept-transfer-select"
                     value={editStaffDept}
                     onChange={(e) => setEditStaffDept(e.target.value as Department)}
-                    className="w-full px-3 py-2 border border-blue-200 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-blue-500 bg-white text-slate-800 cursor-pointer"
+                    className="his-select w-full px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A] cursor-pointer"
                   >
                     {Object.keys(staffList).map((dept) => (
                       <option key={dept} value={dept}>Khoa {dept}</option>
                     ))}
                   </select>
-                  <p className="text-[9.5px] text-blue-600 leading-tight">
+                  <p className="text-[9.5px] text-[#1D4ED8] leading-tight">
                     * Quyền Admin: Chọn khoa/phòng khác để điều chuyển nhân viên này. Toàn bộ lịch làm việc đã đăng ký của họ cũng sẽ tự động được bàn giao đầy đủ.
                   </p>
                 </div>
               )}
 
               {/* Chief Status block */}
-              <div className="bg-slate-50 border border-slate-100 p-3 rounded-lg flex items-center justify-between">
+              <div className="bg-[#F8FAFC] border border-[#DCE4EE] p-3 rounded-lg flex items-center justify-between">
                 <div className="flex flex-col flex-1 pr-2">
-                  <span className="text-xs font-bold text-slate-800">Cương vị lãnh đạo (ĐD Trưởng)</span>
-                  <span className="text-[10px] text-slate-500">
+                  <span className="text-xs font-bold text-[#0F172A]">Cương vị lãnh đạo (ĐD Trưởng)</span>
+                  <span className="text-[10px] text-[#64748B]">
                     {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING'
-                      ? "Bôi hồng & phân bổ ở đầu bảng của khoa"
+                      ? "Đánh dấu nổi bật & phân bổ ở đầu bảng của khoa"
                       : "Chỉ Phòng Điều dưỡng hoặc Admin mới được thay đổi"
                     }
                   </span>
@@ -3016,26 +3068,26 @@ export default function ScheduleGrid({
                   checked={editStaffIsChief}
                   disabled={currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING'}
                   onChange={(e) => setEditStaffIsChief(e.target.checked)}
-                  className={`w-4 h-4 text-pink-600 rounded-md border-gray-300 focus:ring-pink-500 ${
+                  className={`w-4 h-4 accent-[#DB2777] rounded border-[#CBD5E1] ${
                     currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
                   }`}
                 />
               </div>
 
               {/* Action buttons */}
-              <div className="flex gap-2.5 mt-2">
+              <div className="flex gap-2.5 mt-1 pt-3 border-t border-[#E2E8F0]">
                 <button
                   id="btn-edit-staff-cancel"
                   type="button"
                   onClick={() => setEditingStaff(null)}
-                  className="flex-1 border border-gray-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs py-2 rounded-lg transition-colors cursor-pointer text-center"
+                  className="his-btn his-btn-secondary flex-1 text-xs py-2 cursor-pointer text-center"
                 >
                   Bỏ qua
                 </button>
                 <button
                   id="btn-edit-staff-submit"
                   type="submit"
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 rounded-lg transition-colors cursor-pointer text-center shadow-xs"
+                  className="his-btn his-btn-primary flex-1 text-xs py-2 cursor-pointer text-center"
                 >
                   Cập nhật thông tin
                 </button>
@@ -3047,365 +3099,369 @@ export default function ScheduleGrid({
 
       {/* Staff Management and Directory Modal */}
       {showStaffManagementModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in overflow-y-auto">
-          <div className="bg-white rounded-2xl border border-gray-150 max-w-4xl w-full shadow-2xl p-6 relative flex flex-col max-h-[90vh]">
+        <div className="his-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="his-modal-panel max-w-4xl w-full flex flex-col max-h-[90vh] overflow-hidden">
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
-              <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wide flex items-center gap-2">
-                <Users className="w-5 h-5 text-sky-600" />
+            <div className="px-6 py-4 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between shrink-0">
+              <h3 className="text-sm font-extrabold uppercase tracking-wide flex items-center gap-2.5">
+                <div className="p-1.5 rounded-md bg-[#253B5E] text-[#38BDF8]">
+                  <Users className="w-4 h-4" />
+                </div>
                 <span>Trang Quản Lý Nhân Viên Khoa Phòng</span>
               </h3>
               <button
                 onClick={() => setShowStaffManagementModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold p-1 hover:bg-slate-100 rounded-full cursor-pointer text-sm transition-colors w-7 h-7 flex items-center justify-center border border-gray-200"
+                className="text-[#CBD5E1] hover:text-white font-bold px-2.5 py-1 hover:bg-[#253B5E] rounded cursor-pointer text-sm transition-colors"
               >
                 ✕
               </button>
             </div>
 
-            {/* Department Filter & Search Bar */}
-            <div className="bg-slate-50 border border-slate-150 rounded-xl p-3 mb-4 flex flex-wrap gap-4 items-center justify-between">
-              <div className="flex items-center gap-4 flex-wrap">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-700">Đang quản lý khoa:</span>
-                  {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' ? (
-                    <select
-                      id="manage-staff-dept-select"
-                      value={manageDept}
-                      onChange={(e) => setManageDept(e.target.value as Department)}
-                      className="px-3 py-1 text-xs border border-gray-300 rounded-lg font-bold text-slate-800 bg-white cursor-pointer"
-                    >
-                      {Object.keys(staffList).map((dept) => (
-                        <option key={dept} value={dept}>Khoa {dept}</option>
-                      ))}
-                    </select>
-                  ) : (
-                    <span className="text-xs bg-slate-200 text-slate-800 border border-slate-300 rounded-md py-1 px-3 font-extrabold">
-                      Khoa {manageDept}
-                    </span>
-                  )}
-                </div>
+            <div className="p-5 flex flex-col flex-1 min-h-0 overflow-hidden">
+              {/* Department Filter & Search Bar */}
+              <div className="bg-[#F8FAFC] border border-[#DCE4EE] rounded-lg p-3 mb-4 flex flex-wrap gap-4 items-center justify-between shrink-0">
+                <div className="flex items-center gap-4 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-[#334155]">Đang quản lý khoa:</span>
+                    {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' ? (
+                      <select
+                        id="manage-staff-dept-select"
+                        value={manageDept}
+                        onChange={(e) => setManageDept(e.target.value as Department)}
+                        className="his-select px-3 py-1.5 text-xs font-bold text-[#0F172A] bg-white cursor-pointer"
+                      >
+                        {Object.keys(staffList).map((dept) => (
+                          <option key={dept} value={dept}>Khoa {dept}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="text-xs bg-[#E2E8F0] text-[#0F172A] border border-[#CBD5E1] rounded-md py-1 px-3 font-extrabold">
+                        Khoa {manageDept}
+                      </span>
+                    )}
+                  </div>
 
-                {/* Add new department tool for Admin / Head of Nursing */}
-                {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
-                  <div className="flex items-center gap-1.5 border-l border-gray-200 pl-3 md:pl-4">
-                    <input
-                      type="text"
-                      placeholder="Nhập tên khoa, phòng mới..."
-                      id="new-dept-input"
-                      className="px-2 py-1 text-xs border border-gray-300 rounded-lg font-semibold text-slate-800 bg-white max-w-[170px]"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const val = (e.target as HTMLInputElement).value.trim();
-                          if (val && onAddDepartment) {
+                  {/* Add new department tool for Admin / Head of Nursing */}
+                  {(currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') && (
+                    <div className="flex items-center gap-1.5 border-l border-[#CBD5E1] pl-3 md:pl-4">
+                      <input
+                        type="text"
+                        placeholder="Nhập tên khoa, phòng mới..."
+                        id="new-dept-input"
+                        className="his-input px-2.5 py-1 text-xs font-semibold text-[#0F172A] bg-white max-w-[170px]"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const val = (e.target as HTMLInputElement).value.trim();
+                            if (val && onAddDepartment) {
+                              onAddDepartment(val);
+                              setManageDept(val);
+                              (e.target as HTMLInputElement).value = '';
+                            }
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const input = document.getElementById('new-dept-input') as HTMLInputElement;
+                          const val = input?.value.trim();
+                          if (!val) {
+                            alert('Vui lòng nhập tên khoa, phòng mới');
+                            return;
+                          }
+                          if (onAddDepartment) {
                             onAddDepartment(val);
                             setManageDept(val);
-                            (e.target as HTMLInputElement).value = '';
+                            if (input) input.value = '';
                           }
-                        }
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const input = document.getElementById('new-dept-input') as HTMLInputElement;
-                        const val = input?.value.trim();
-                        if (!val) {
-                          alert('Vui lòng nhập tên khoa, phòng mới');
+                        }}
+                        className="his-btn his-btn-primary text-xs px-2.5 py-1 cursor-pointer"
+                      >
+                        + Thêm khoa
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="relative max-w-xs w-full">
+                  <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-[#94A3B8]" />
+                  <input
+                    id="manage-staff-search"
+                    type="text"
+                    placeholder="Tìm nhân viên trong khoa..."
+                    value={manageSearch}
+                    onChange={(e) => setManageSearch(e.target.value)}
+                    className="his-input w-full pl-8 pr-3 py-1 text-xs font-semibold text-[#0F172A]"
+                  />
+                </div>
+              </div>
+
+              {/* Main Grid: Left Side (Add Staff Form) - Right Side (Current List) */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 overflow-hidden flex-1 min-h-0">
+                
+                {/* Left Column (Add Staff Form): Takes 5 cols */}
+                <div className="md:col-span-5 bg-[#F8FAFC] border border-[#DCE4EE] p-4 flex flex-col justify-between overflow-y-auto rounded-lg">
+                  <div>
+                    <h4 className="text-xs font-extrabold text-[#172B4D] uppercase tracking-wider mb-3 pb-1.5 border-b border-[#DCE4EE] flex items-center gap-1.5">
+                      <Plus className="w-4 h-4 bg-[#DCFCE7] text-[#16A34A] rounded p-0.5" />
+                      <span>Thêm nhân viên mới</span>
+                    </h4>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!newStaffName.trim()) {
+                          alert('Vui lòng nhập họ tên nhân viên mới');
                           return;
                         }
-                        if (onAddDepartment) {
-                          onAddDepartment(val);
-                          setManageDept(val);
-                          if (input) input.value = '';
-                        }
+                        onAddStaff(manageDept, newStaffName.trim(), newStaffGender, newStaffMajor, newStaffIsChief);
+                        setNewStaffName('');
+                        setNewStaffIsChief(false);
+                        alert(`Đã thêm nhân viên ${newStaffName.trim()} vào khoa ${manageDept} thành công!`);
                       }}
-                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-2.5 py-1 rounded-lg cursor-pointer transition-colors shadow-3xs"
+                      className="flex flex-col gap-3"
                     >
-                      + Thêm khoa
-                    </button>
-                  </div>
-                )}
-              </div>
-              <div className="relative max-w-xs w-full">
-                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-gray-400" />
-                <input
-                  id="manage-staff-search"
-                  type="text"
-                  placeholder="Tìm nhân viên trong khoa..."
-                  value={manageSearch}
-                  onChange={(e) => setManageSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1 border border-gray-300 rounded-lg text-xs font-semibold focus:ring-1 focus:ring-sky-500 text-slate-900"
-                />
-              </div>
-            </div>
-
-            {/* Main Grid: Left Side (Add Staff Form) - Right Side (Current List) */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 overflow-hidden flex-1 min-h-0">
-              
-              {/* Left Column (Add Staff Form): Takes 5 cols */}
-              <div className="md:col-span-5 bg-slate-50 border border-dashed border-gray-200 p-4 flex flex-col justify-between overflow-y-auto rounded-xl">
-                <div>
-                  <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-3 pb-1 border-b border-gray-200 flex items-center gap-1.5">
-                    <Plus className="w-4 h-4 bg-emerald-100 text-emerald-600 rounded-full p-0.5" />
-                    <span>Thêm nhân viên mới</span>
-                  </h4>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!newStaffName.trim()) {
-                        alert('Vui lòng nhập họ tên nhân viên mới');
-                        return;
-                      }
-                      onAddStaff(manageDept, newStaffName.trim(), newStaffGender, newStaffMajor, newStaffIsChief);
-                      setNewStaffName('');
-                      setNewStaffIsChief(false);
-                      alert(`Đã thêm nhân viên ${newStaffName.trim()} vào khoa ${manageDept} thành công!`);
-                    }}
-                    className="flex flex-col gap-3"
-                  >
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[10px] font-bold text-gray-500 uppercase">Họ và Tên</label>
-                      <input
-                        id="new-staff-modal-name"
-                        type="text"
-                        required
-                        placeholder="Nhập họ và tên cần thêm..."
-                        value={newStaffName}
-                        onChange={(e) => setNewStaffName(e.target.value)}
-                        className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold focus:outline-hidden focus:ring-1 focus:ring-sky-500 text-slate-800"
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
                       <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">Giới tính</label>
-                        <select
-                          id="new-staff-modal-gender"
-                          value={newStaffGender}
-                          onChange={(e) => setNewStaffGender(e.target.value as 'Nam' | 'Nữ')}
-                          className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white text-slate-800"
-                        >
-                          <option value="Nữ">Nữ</option>
-                          <option value="Nam">Nam</option>
-                        </select>
+                        <label className="text-[10px] font-bold text-[#64748B] uppercase">Họ và Tên</label>
+                        <input
+                          id="new-staff-modal-name"
+                          type="text"
+                          required
+                          placeholder="Nhập họ và tên cần thêm..."
+                          value={newStaffName}
+                          onChange={(e) => setNewStaffName(e.target.value)}
+                          className="his-input px-2.5 py-1.5 text-xs font-semibold focus:outline-none text-[#0F172A]"
+                        />
                       </div>
-                      <div className="flex flex-col gap-1">
-                        <label className="text-[10px] font-bold text-gray-500 uppercase">Chuyên môn</label>
-                        {isAddingCustomMajorNew ? (
-                          <div className="flex items-center gap-1">
-                            <input
-                              type="text"
-                              value={customMajorInputNew}
-                              onChange={(e) => setCustomMajorInputNew(e.target.value)}
-                              placeholder="Nhập chuyên môn mới..."
-                              className="px-2 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold text-slate-800 bg-white flex-1"
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleAddCustomMajorSubmit('new');
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-bold text-[#64748B] uppercase">Giới tính</label>
+                          <select
+                            id="new-staff-modal-gender"
+                            value={newStaffGender}
+                            onChange={(e) => setNewStaffGender(e.target.value as 'Nam' | 'Nữ')}
+                            className="his-select px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
+                          >
+                            <option value="Nữ">Nữ</option>
+                            <option value="Nam">Nam</option>
+                          </select>
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-bold text-[#64748B] uppercase">Chuyên môn</label>
+                          {isAddingCustomMajorNew ? (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="text"
+                                value={customMajorInputNew}
+                                onChange={(e) => setCustomMajorInputNew(e.target.value)}
+                                placeholder="Nhập chuyên môn mới..."
+                                className="his-input px-2 py-1.5 text-xs font-semibold text-[#0F172A] bg-white flex-1"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleAddCustomMajorSubmit('new');
+                                  }
+                                }}
+                                autoFocus
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleAddCustomMajorSubmit('new')}
+                                className="his-btn his-btn-success text-[10px] px-2 py-1.5 cursor-pointer"
+                              >
+                                Lưu
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setIsAddingCustomMajorNew(false);
+                                  setCustomMajorInputNew('');
+                                }}
+                                className="his-btn his-btn-secondary text-[10px] px-2 py-1.5 cursor-pointer"
+                              >
+                                Hủy
+                              </button>
+                            </div>
+                          ) : (
+                            <select
+                              id="new-staff-modal-major"
+                              value={newStaffMajor}
+                              onChange={(e) => {
+                                if (e.target.value === 'ADD_NEW') {
+                                  setIsAddingCustomMajorNew(true);
+                                  setCustomMajorInputNew('');
+                                } else {
+                                  setNewStaffMajor(e.target.value);
                                 }
                               }}
-                              autoFocus
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleAddCustomMajorSubmit('new')}
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2 py-1.5 rounded-lg cursor-pointer transition-colors"
+                              className="his-select px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
                             >
-                              Lưu
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsAddingCustomMajorNew(false);
-                                setCustomMajorInputNew('');
-                              }}
-                              className="bg-gray-400 hover:bg-gray-500 text-white font-bold text-[10px] px-2 py-1.5 rounded-lg cursor-pointer transition-colors"
-                            >
-                              Hủy
-                            </button>
-                          </div>
-                        ) : (
-                          <select
-                            id="new-staff-modal-major"
-                            value={newStaffMajor}
-                            onChange={(e) => {
-                              if (e.target.value === 'ADD_NEW') {
-                                setIsAddingCustomMajorNew(true);
-                                setCustomMajorInputNew('');
-                              } else {
-                                setNewStaffMajor(e.target.value);
-                              }
-                            }}
-                            className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white text-slate-800"
-                          >
-                            {allMajors.map((m) => (
-                              <option key={m.code} value={m.code}>{m.label}</option>
-                            ))}
-                            <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
-                          </select>
-                        )}
+                              {allMajors.map((m) => (
+                                <option key={m.code} value={m.code}>{m.label}</option>
+                              ))}
+                              <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
+                            </select>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Chief Coach Row */}
-                    <div className="bg-slate-100 border border-slate-200/60 p-3 rounded-lg flex items-center justify-between mt-1">
-                      <div className="flex flex-col flex-1 pr-2">
-                        <span className="text-[11px] font-bold text-slate-800">Là điều dưỡng trưởng khoa</span>
-                        <span className="text-[9.5px] text-slate-500 leading-tight">
-                          {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING'
-                            ? "Bôi hồng & phân bổ ở đầu bảng của khoa"
-                            : "Chỉ Phòng Điều dưỡng hoặc Admin mới được phân chức danh này"
-                          }
-                        </span>
+                      {/* Chief Coach Row */}
+                      <div className="bg-[#F1F5F9] border border-[#CBD5E1] p-3 rounded-lg flex items-center justify-between mt-1">
+                        <div className="flex flex-col flex-1 pr-2">
+                          <span className="text-[11px] font-bold text-[#0F172A]">Là điều dưỡng trưởng khoa</span>
+                          <span className="text-[9.5px] text-[#64748B] leading-tight">
+                            {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING'
+                              ? "Đánh dấu nổi bật & phân bổ ở đầu bảng của khoa"
+                              : "Chỉ Phòng Điều dưỡng hoặc Admin mới được phân chức danh này"
+                            }
+                          </span>
+                        </div>
+                        <input
+                          id="new-staff-modal-chief"
+                          type="checkbox"
+                          checked={newStaffIsChief}
+                          disabled={currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING'}
+                          onChange={(e) => setNewStaffIsChief(e.target.checked)}
+                          className={`w-4 h-4 accent-[#DB2777] rounded border-[#CBD5E1] ${
+                            currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                          }`}
+                        />
                       </div>
-                      <input
-                        id="new-staff-modal-chief"
-                        type="checkbox"
-                        checked={newStaffIsChief}
-                        disabled={currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING'}
-                        onChange={(e) => setNewStaffIsChief(e.target.checked)}
-                        className={`w-4 h-4 text-pink-600 rounded-md border-gray-300 ${
-                          currentRole !== 'ADMIN' && currentRole !== 'HEAD_OF_NURSING' ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                        }`}
-                      />
-                    </div>
 
-                    <button
-                      type="submit"
-                      className="w-full mt-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-lg transition-all cursor-pointer shadow-sm text-center"
-                    >
-                      + Thêm nhân sự vào khoa
-                    </button>
-                  </form>
-                </div>
+                      <button
+                        type="submit"
+                        className="his-btn his-btn-success w-full mt-2 text-xs py-2 cursor-pointer text-center"
+                      >
+                        + Thêm nhân sự vào khoa
+                      </button>
+                    </form>
+                  </div>
 
-                {/* Info Tip block */}
-                <div className="mt-4 p-3 bg-blue-55 border border-blue-100 rounded-lg text-[10.5px] text-blue-800 leading-relaxed font-medium">
-                  <strong>Chú ý phân quyền:</strong> Chỉ tài khoản của <span className="font-bold underline text-blue-900">Phòng điều dưỡng</span> hoặc <span className="font-bold underline text-blue-900">Admin tối cao</span> mới có đặc quyền gỡ bỏ nhân viên hoặc bổ nhiệm <strong>Điều dưỡng trưởng khoa</strong>.
-                </div>
-              </div>
-
-              {/* Right Column (Staff list of manageDept): Takes 7 cols */}
-              <div className="md:col-span-7 flex flex-col min-h-0 overflow-y-auto">
-                <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-sky-600" />
-                  <span>Danh sách nhân sự Khoa ({staffList[manageDept]?.length || 0} người)</span>
-                </h4>
-
-                <div className="border border-gray-150 rounded-xl overflow-hidden bg-white flex-1 min-h-[300px] flex flex-col">
-                  <div className="overflow-x-auto flex-1">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="bg-slate-100 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-b border-gray-200">
-                          <th className="p-2.5 pl-4">Họ và Tên</th>
-                          <th className="p-2.5">Giới tính</th>
-                          <th className="p-2.5">Trình độ</th>
-                          <th className="p-2.5 pr-4 text-right">Thao tác</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100">
-                        {(() => {
-                          const list = staffList[manageDept] || [];
-                          const filtered = list.filter(s =>
-                            s.name.toLowerCase().includes(manageSearch.toLowerCase()) ||
-                            s.major.toLowerCase().includes(manageSearch.toLowerCase())
-                          );
-                          if (filtered.length === 0) {
-                            return (
-                              <tr>
-                                <td colSpan={4} className="p-8 text-center text-xs text-gray-400 font-medium">
-                                  Không tìm thấy nhân viên nào khớp yêu cầu.
-                                </td>
-                              </tr>
-                            );
-                          }
-                          return filtered.map(s => (
-                            <tr key={s.id} className={`text-xs hover:bg-slate-50 transition-all ${s.isChief ? 'bg-pink-50/30' : ''}`}>
-                              <td className="p-2.5 pl-4 font-semibold text-slate-900">
-                                <div className="flex items-center gap-1.5">
-                                  <span>{s.name}</span>
-                                  {s.isChief && (
-                                    <span className="text-[8px] bg-pink-100 text-pink-850 px-1 py-0.5 rounded font-extrabold uppercase">
-                                      ĐD Trưởng
-                                    </span>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="p-2.5 text-gray-500 font-medium">{s.gender}</td>
-                              <td className="p-2.5 text-slate-600 font-mono text-[10.5px]">{s.major}</td>
-                              <td className="p-2.5 pr-4 text-right">
-                                <div className="inline-flex gap-2">
-                                  {/* Edit Button */}
-                                  <button
-                                    id={`modal-edit-${s.id}`}
-                                    onClick={() => {
-                                      setEditingStaff(s);
-                                      setEditStaffName(s.name);
-                                      setEditStaffGender(s.gender);
-                                      setEditStaffMajor(s.major);
-                                      setEditStaffIsChief(!!s.isChief);
-                                      setEditStaffDept(manageDept);
-                                      setOriginalStaffDept(manageDept);
-                                    }}
-                                    className="text-blue-600 hover:text-blue-800 hover:bg-blue-50 px-2 py-1 rounded border border-blue-200 transition-all font-bold text-[10px]"
-                                    title="Sửa thông tin"
-                                  >
-                                    Cập nhật
-                                  </button>
-
-                                  {/* Delete Button */}
-                                  {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' ? (
-                                    <button
-                                      id={`modal-delete-${s.id}`}
-                                      onClick={() => {
-                                        confirmAction(
-                                          "Xác nhận xóa nhân sự",
-                                          `Bạn có chắc chắn muốn xóa nhân sự ${s.name} khỏi danh sách khoa? Mọi lịch công tác của họ sẽ bị thu hồi!`,
-                                          () => {
-                                            onRemoveStaff(manageDept, s.id);
-                                          }
-                                        );
-                                      }}
-                                      className="text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-2 py-1 rounded border border-rose-200 transition-all font-bold text-[10px]"
-                                      title="Xóa nhân sự trực tiếp"
-                                    >
-                                      Xóa
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      disabled
-                                      className="text-gray-300 border border-gray-200 px-2 py-1 rounded cursor-not-allowed opacity-50 font-bold text-[10px]"
-                                      title="Chỉ Admin hoặc Phòng điều dưỡng mới được xóa"
-                                    >
-                                      Khóa xóa
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          ));
-                        })()}
-                      </tbody>
-                    </table>
+                  {/* Info Tip block */}
+                  <div className="mt-4 p-3 bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg text-[10.5px] text-[#1E40AF] leading-relaxed font-medium">
+                    <strong>Chú ý phân quyền:</strong> Chỉ tài khoản của <span className="font-bold underline text-[#1E3A8A]">Phòng điều dưỡng</span> hoặc <span className="font-bold underline text-[#1E3A8A]">Admin tối cao</span> mới có đặc quyền gỡ bỏ nhân viên hoặc bổ nhiệm <strong>Điều dưỡng trưởng khoa</strong>.
                   </div>
                 </div>
 
+                {/* Right Column (Staff list of manageDept): Takes 7 cols */}
+                <div className="md:col-span-7 flex flex-col min-h-0 overflow-y-auto">
+                  <h4 className="text-xs font-extrabold text-[#172B4D] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-[#1677FF]" />
+                    <span>Danh sách nhân sự Khoa ({staffList[manageDept]?.length || 0} người)</span>
+                  </h4>
+
+                  <div className="border border-[#DCE4EE] rounded-lg overflow-hidden bg-white flex-1 min-h-[300px] flex flex-col">
+                    <div className="overflow-x-auto flex-1">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="bg-[#F1F5F9] text-[10px] font-bold text-[#475569] uppercase tracking-wider border-b border-[#CBD5E1]">
+                            <th className="p-2.5 pl-4">Họ và Tên</th>
+                            <th className="p-2.5">Giới tính</th>
+                            <th className="p-2.5">Trình độ</th>
+                            <th className="p-2.5 pr-4 text-right">Thao tác</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E2E8F0]">
+                          {(() => {
+                            const list = staffList[manageDept] || [];
+                            const filtered = list.filter(s =>
+                              s.name.toLowerCase().includes(manageSearch.toLowerCase()) ||
+                              s.major.toLowerCase().includes(manageSearch.toLowerCase())
+                            );
+                            if (filtered.length === 0) {
+                              return (
+                                <tr>
+                                  <td colSpan={4} className="p-8 text-center text-xs text-[#94A3B8] font-medium">
+                                    Không tìm thấy nhân viên nào khớp yêu cầu.
+                                  </td>
+                                </tr>
+                              );
+                            }
+                            return filtered.map(s => (
+                              <tr key={s.id} className={`text-xs hover:bg-[#F8FAFC] transition-colors ${s.isChief ? 'bg-[#FDF2F8]' : ''}`}>
+                                <td className="p-2.5 pl-4 font-semibold text-[#0F172A]">
+                                  <div className="flex items-center gap-1.5">
+                                    <span>{s.name}</span>
+                                    {s.isChief && (
+                                      <span className="text-[8.5px] bg-[#FCE7F3] text-[#9D174D] border border-[#FBCFE8] px-1.5 py-0.5 rounded font-extrabold uppercase">
+                                        ĐD Trưởng
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="p-2.5 text-[#64748B] font-medium">{s.gender}</td>
+                                <td className="p-2.5 text-[#475569] font-mono text-[10.5px]">{s.major}</td>
+                                <td className="p-2.5 pr-4 text-right">
+                                  <div className="inline-flex gap-2">
+                                    {/* Edit Button */}
+                                    <button
+                                      id={`modal-edit-${s.id}`}
+                                      onClick={() => {
+                                        setEditingStaff(s);
+                                        setEditStaffName(s.name);
+                                        setEditStaffGender(s.gender);
+                                        setEditStaffMajor(s.major);
+                                        setEditStaffIsChief(!!s.isChief);
+                                        setEditStaffDept(manageDept);
+                                        setOriginalStaffDept(manageDept);
+                                      }}
+                                      className="text-[#1677FF] hover:text-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#DBEAFE] px-2 py-1 rounded border border-[#BFDBFE] transition-colors font-bold text-[10px] cursor-pointer"
+                                      title="Sửa thông tin"
+                                    >
+                                      Cập nhật
+                                    </button>
+
+                                    {/* Delete Button */}
+                                    {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING' ? (
+                                      <button
+                                        id={`modal-delete-${s.id}`}
+                                        onClick={() => {
+                                          confirmAction(
+                                            "Xác nhận xóa nhân sự",
+                                            `Bạn có chắc chắn muốn xóa nhân sự ${s.name} khỏi danh sách khoa? Mọi lịch công tác của họ sẽ bị thu hồi!`,
+                                            () => {
+                                              onRemoveStaff(manageDept, s.id);
+                                            }
+                                          );
+                                        }}
+                                        className="text-[#DC2626] hover:text-[#B91C1C] bg-[#FEF2F2] hover:bg-[#FEE2E2] px-2 py-1 rounded border border-[#FECACA] transition-colors font-bold text-[10px] cursor-pointer"
+                                        title="Xóa nhân sự trực tiếp"
+                                      >
+                                        Xóa
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        disabled
+                                        className="text-[#94A3B8] border border-[#E2E8F0] px-2 py-1 rounded cursor-not-allowed opacity-60 font-bold text-[10px]"
+                                        title="Chỉ Admin hoặc Phòng điều dưỡng mới được xóa"
+                                      >
+                                        Khóa xóa
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            ));
+                          })()}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                </div>
+
               </div>
 
-            </div>
-
-            {/* Footer buttons */}
-            <div className="border-t border-gray-100 pt-3 mt-4 text-right">
-              <button
-                onClick={() => setShowStaffManagementModal(false)}
-                className="bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs px-5 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
-              >
-                Hoàn tất quản lý
-              </button>
+              {/* Footer buttons */}
+              <div className="border-t border-[#DCE4EE] pt-3.5 mt-4 text-right shrink-0">
+                <button
+                  onClick={() => setShowStaffManagementModal(false)}
+                  className="his-btn his-btn-primary text-xs px-5 py-2 cursor-pointer"
+                >
+                  Hoàn tất quản lý
+                </button>
+              </div>
             </div>
 
           </div>
