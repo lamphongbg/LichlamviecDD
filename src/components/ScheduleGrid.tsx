@@ -1282,10 +1282,10 @@ export default function ScheduleGrid({
   };
 
   return (
-    <div className="bg-white rounded-xl shadow-xs border border-gray-100 overflow-hidden">
+    <div className="bg-white rounded-xl shadow-sm border border-slate-300/90 overflow-hidden">
       
       {/* Unified Search, Time Selector & Table Action Header */}
-      <div className="p-3 bg-gray-50 border-b border-gray-200 flex flex-col gap-3">
+      <div className="p-3 bg-slate-50/90 border-b border-slate-300/90 flex flex-col gap-3">
         
         {/* Row 1: Left: selectors (Month/Week). Right: Search input */}
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
@@ -1674,51 +1674,52 @@ export default function ScheduleGrid({
       )}
 
       {/* Grid Canvas Wrapper with Horizontal & Vertical Scroll for Sticky Headers */}
-      <div className="overflow-auto relative max-h-[calc(100vh-210px)] min-h-[450px]" ref={containerRef}>
+      <div className="overflow-auto relative max-h-[calc(100vh-220px)] border-t border-slate-300 bg-white" ref={containerRef}>
         <table className="w-full text-xs text-center border-separate border-spacing-0 min-w-[1000px]">
           
-          {/* Table Table Headers */}
-          <thead className="bg-[#1e293b] text-white sticky top-0 z-20 select-none shadow-md">
+          {/* Table Headers */}
+          <thead className="bg-[#1e293b] text-white sticky top-0 z-20 select-none shadow-sm">
             
             {/* Headers Level 1 */}
             <tr>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider bg-[#0f172a] text-slate-200 sticky left-0 top-0 z-30 shadow-[1px_0_0_0_rgba(51,65,85,0.5)]" style={{ minWidth: '32px', maxWidth: '32px', width: '32px' }}>STT</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider bg-[#0f172a] text-slate-200 sticky left-[32px] top-0 z-30 shadow-[1px_0_0_0_rgba(51,65,85,0.5)]" style={{ minWidth: '80px', maxWidth: '80px', width: '80px' }}>Khoa / phòng</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider bg-[#0f172a] text-slate-200 text-left pl-2 sticky left-[112px] top-0 z-30 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.15)]" style={{ minWidth: '144px', maxWidth: '144px', width: '144px' }}>Họ và Tên</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider w-12 bg-[#0f172a] text-slate-200 sticky top-0 z-20">Giới tính</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider w-20 bg-[#0f172a] text-slate-200 sticky top-0 z-20">Chuyên ngành</th>
+              <th rowSpan={2} className="px-1.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
+              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
+              <th rowSpan={2} className="px-2.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider bg-[#0f172a] text-slate-100 text-left sticky left-[128px] top-0 z-30 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.3)]" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
+              <th rowSpan={2} className="px-1.5 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-14 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Giới tính</th>
+              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r-2 border-r-slate-500 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-24 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Chuyên ngành</th>
               
-              <th colSpan={filteredDays.length} className="p-1 border-b border-r border-slate-700 text-[12px] sm:text-[12.5px] font-extrabold text-blue-200 bg-[#1e293b] uppercase tracking-wider sticky top-0 z-20">
+              <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-slate-600 border-r-2 border-r-slate-500 text-[11.5px] sm:text-[12px] font-bold text-sky-200 bg-[#1e293b] uppercase tracking-wider sticky top-0 z-20">
                 Ngày trong tháng (Tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]})
               </th>
               
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider w-14 bg-[#0f172a] text-slate-200 sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công.</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider w-12 bg-[#0f172a] text-slate-200 sticky top-0 z-20" title="Cộng phép phép nghỉ P">Cộng phép</th>
-              <th rowSpan={2} className="p-1 border-b border-r border-slate-700 text-[11.5px] sm:text-[12px] uppercase font-extrabold tracking-wider w-14 bg-[#0f172a] text-slate-200 sticky top-0 z-20">TÙY CHỌN</th>
+              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-16 bg-[#0f172a] text-slate-100 sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
+              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 border-r border-r-slate-600/80 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-14 bg-[#0f172a] text-slate-100 sticky top-0 z-20" title="Cộng phép nghỉ P">Cộng phép</th>
+              <th rowSpan={2} className="px-2 py-2 border-b-2 border-b-slate-600 text-[11px] sm:text-[11.5px] uppercase font-bold tracking-wider w-16 bg-[#0f172a] text-slate-100 sticky top-0 z-20">Tùy chọn</th>
             </tr>
 
             {/* Headers Level 2 (Individual days columns) */}
             <tr>
-              {filteredDays.map((d) => {
+              {filteredDays.map((d, dayIdx) => {
                 const isToday = isTodayColumn(d.dateStr);
                 const isWarningDay = (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') ? false : activeDeptWarnings.has(d.dateStr);
                 const isHoliday = !!d.holiday;
                 const isHoveredCol = hoveredDate === d.dateStr;
+                const isLastDay = dayIdx === filteredDays.length - 1;
                 return (
                   <th
                     key={d.dateStr}
                     id={`th-day-${d.dateStr}`}
                     onMouseEnter={() => setHoveredDate(d.dateStr)}
                     onMouseLeave={() => setHoveredDate(null)}
-                    className={`p-0.5 border-b border-r border-slate-700 align-middle transition-all relative cursor-pointer ${
-                      isToday ? 'bg-amber-400 text-slate-900 font-black ring-2 ring-amber-300 ring-inset' :
-                      isWarningDay ? 'bg-rose-900 text-rose-100 font-extrabold border-x-2 border-rose-500 animate-pulse' :
-                      isHoveredCol ? 'bg-blue-650 text-white font-black z-30 ring-1 ring-blue-400/50 shadow-xs' :
-                      !d.isCurrentMonth ? 'bg-[#151c2c] text-slate-500' :
-                      isHoliday ? 'bg-red-800 text-yellow-300 font-black border-x border-red-500 ring-1 ring-red-400' :
-                      d.isSunday ? 'bg-rose-950 text-rose-300 font-extrabold' : 'bg-[#1e293b] text-slate-300'
+                    className={`px-1 py-1.5 border-b-2 border-b-slate-600 ${isLastDay ? 'border-r-2 border-r-slate-500' : 'border-r border-r-slate-600/80'} align-middle transition-colors relative cursor-pointer tabular-nums ${
+                      isToday ? 'bg-amber-400 text-slate-950 font-black ring-1 ring-amber-300 ring-inset' :
+                      isWarningDay ? 'bg-rose-900 text-rose-100 font-bold' :
+                      isHoveredCol ? 'bg-blue-700 text-white font-bold z-30' :
+                      !d.isCurrentMonth ? 'bg-[#151c2c] text-slate-400' :
+                      isHoliday ? 'bg-red-800 text-yellow-200 font-bold' :
+                      d.isSunday ? 'bg-rose-950 text-rose-200 font-bold' : 'bg-[#1e293b] text-slate-200'
                     }`}
-                    style={{ width: selectedWeek === 'ALL' ? '28px' : '36px', minWidth: selectedWeek === 'ALL' ? '28px' : '36px' }}
+                    style={{ width: selectedWeek === 'ALL' ? '32px' : '44px', minWidth: selectedWeek === 'ALL' ? '32px' : '44px' }}
                     title={
                       isHoliday 
                         ? `Ngày lễ: ${d.holiday?.name}`
@@ -1729,8 +1730,8 @@ export default function ScheduleGrid({
                             : undefined
                     }
                   >
-                    <div className={`text-[12px] sm:text-[12.5px] font-black leading-none ${isToday ? 'text-slate-950 font-black' : isWarningDay ? 'text-rose-100 font-black' : isHoveredCol ? 'text-white font-black' : isHoliday ? 'text-yellow-300' : !d.isCurrentMonth ? 'opacity-65 text-slate-400' : ''}`}>{d.label}</div>
-                    <div className={`text-[8.5px] sm:text-[9px] leading-tight font-extrabold mt-0.5 ${isToday ? 'text-amber-950' : isWarningDay ? 'text-rose-200' : isHoveredCol ? 'text-blue-100 font-semibold' : isHoliday ? 'text-red-100 uppercase' : !d.isCurrentMonth ? 'text-slate-500' : d.isSunday ? 'text-rose-450' : 'text-slate-400'}`}>
+                    <div className={`text-[12px] font-bold leading-none tabular-nums ${isToday ? 'text-slate-950 font-black' : isWarningDay ? 'text-rose-100' : isHoveredCol ? 'text-white' : isHoliday ? 'text-yellow-200' : !d.isCurrentMonth ? 'opacity-70 text-slate-400' : ''}`}>{d.label}</div>
+                    <div className={`text-[9px] leading-tight font-semibold mt-0.5 ${isToday ? 'text-amber-950 font-bold' : isWarningDay ? 'text-rose-200' : isHoveredCol ? 'text-blue-100' : isHoliday ? 'text-red-100 uppercase' : !d.isCurrentMonth ? 'text-slate-500' : d.isSunday ? 'text-rose-300' : 'text-slate-400'}`}>
                       {isHoliday ? (d.holiday?.shortName || 'LỄ') : d.dayIndex === 0 ? 'CN' : 'T' + (d.dayIndex + 1)}
                     </div>
                   </th>
@@ -1758,19 +1759,19 @@ export default function ScheduleGrid({
                   {currentRole !== 'CHIEF_NURSE' && (
                     <tr 
                       id={`dept-row-divider-${deptSchedule.department}`} 
-                      className={`text-left font-bold transition-all ${
+                      className={`text-left font-bold transition-colors ${
                         selectedDeptForApproval === deptSchedule.department 
-                          ? 'bg-blue-100 ring-2 ring-blue-500/50 text-blue-950 font-black scale-[0.99] shadow-inner' 
-                          : 'bg-blue-50/70'
+                          ? 'bg-sky-100/90 text-slate-900' 
+                          : 'bg-slate-100/85 text-slate-800'
                       }`}
                     >
-                      <td colSpan={8 + filteredDays.length} className="p-2 text-[11px] font-bold text-blue-900 tracking-wide pl-3 border-t border-b border-blue-200">
-                        Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)
+                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-[11px] font-bold text-slate-800 tracking-wide border-b border-slate-300">
+                        <span>Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)</span>
                         <span className={`ml-3 px-2 py-0.5 text-[9.5px] border rounded-full font-bold bg-white ${statusColors[deptSchedule.status]}`}>
                           Status: {statusLabels[deptSchedule.status]}
                         </span>
                         {deptSchedule.status === 'SUBMITTED' && (
-                          <span className="ml-3 text-[9.5px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">
+                          <span className="ml-2 text-[9.5px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-bold animate-pulse">
                             Chờ kiểm duyệt
                           </span>
                         )}
@@ -1787,57 +1788,64 @@ export default function ScheduleGrid({
                   {filteredStaffList.map((staff, staffIdx) => {
                     const staffSchedule = deptSchedule.schedules.find(s => s.staffId === staff.id);
                     const schedule = staffSchedule?.schedule || {};
-                    const { totalWorkdays, personalLeaves, unpaidLeaves, maternityLeaves, studyDays } = getStaffSummary(schedule);
+                    const { totalWorkdays, personalLeaves } = getStaffSummary(schedule);
 
                     const canEdit = currentRole === 'ADMIN' || 
                       (currentRole === 'HEAD_OF_NURSING' && deptSchedule.status !== 'APPROVED') || 
                       (currentRole === 'CHIEF_NURSE' && (deptSchedule.status === 'DRAFT' || deptSchedule.status === 'REJECTED'));
 
                     const isNearBottom = filteredStaffList.length > 2 && staffIdx >= filteredStaffList.length - 2;
+                    const rowBaseBg = staff.isChief
+                      ? 'bg-[#fff5f6]'
+                      : staffIdx % 2 === 1
+                        ? 'bg-slate-50/70'
+                        : 'bg-white';
+                    const stickyCellBg = staff.isChief
+                      ? 'bg-[#fff5f6] group-hover:bg-rose-50/90'
+                      : staffIdx % 2 === 1
+                        ? 'bg-[#f8fafc] group-hover:bg-sky-50/50'
+                        : 'bg-white group-hover:bg-sky-50/50';
 
                     return (
                       <tr 
                         key={staff.id} 
-                        className={`hover:bg-gray-50/50 transition-colors group ${
-                          staff.isChief ? 'bg-[#fff5f6] font-medium' : ''
-                        }`}
+                        className={`hover:bg-sky-50/40 transition-colors group ${rowBaseBg} ${staff.isChief ? 'font-medium' : ''}`}
                       >
                         {/* STT Column */}
                         <td 
-                          className={`p-1.5 border-b border-r border-gray-100 font-mono text-gray-500 font-medium text-[11.5px] sm:text-[12px] sticky left-0 z-10 shadow-[1px_0_0_0_rgba(226,232,240,0.8)] ${
-                            staff.isChief ? 'bg-[#fff5f6]' : 'bg-white'
-                          } group-hover:bg-gray-50`}
-                          style={{ minWidth: '32px', maxWidth: '32px', width: '32px' }}
+                          className={`px-1.5 py-2 border-b border-r border-slate-300/85 font-mono tabular-nums text-slate-600 font-semibold text-[11.5px] sticky left-0 z-10 ${stickyCellBg}`}
+                          style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}
                         >
                           {sectionIdx * 10 + staffIdx + 1}
                         </td>
 
-                        {/* Department Column */}
-                        <td 
-                          className={`p-1.5 border-b border-r border-gray-100 text-gray-600 font-bold text-[11.5px] sm:text-[12px] sticky left-[32px] z-10 shadow-[1px_0_0_0_rgba(226,232,240,0.8)] ${
-                            staff.isChief ? 'bg-[#fff5f6]' : 'bg-white'
-                          } group-hover:bg-gray-50`}
-                          style={{ minWidth: '80px', maxWidth: '80px', width: '80px' }}
-                        >
-                          {staffIdx === 0 && currentRole === 'CHIEF_NURSE' ? deptSchedule.department : ''}
-                        </td>
+                        {/* Department Column (merged vertically per department) */}
+                        {staffIdx === 0 && (
+                          <td 
+                            rowSpan={filteredStaffList.length}
+                            className="px-2 py-2 border-b border-r border-slate-300/85 text-slate-700 font-bold text-[11.5px] sm:text-[12px] sticky left-[40px] z-10 align-middle bg-slate-50/95"
+                            style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}
+                          >
+                            {deptSchedule.department}
+                          </td>
+                        )}
 
                         {/* Name Column */}
                         <td 
-                          className={`p-1.5 border-b border-r border-gray-100 text-left pl-2.5 font-bold text-[12px] sm:text-[13px] sticky left-[112px] z-10 shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] ${
-                            staff.isChief ? 'text-pink-700 bg-[#fff5f6]' : 'text-gray-900 bg-white'
-                          } group-hover:bg-gray-50`}
-                          style={{ minWidth: '144px', maxWidth: '144px', width: '144px' }}
+                          className={`px-2.5 py-2 border-b border-r border-slate-300/85 text-left font-bold text-[12px] sm:text-[12.5px] sticky left-[128px] z-10 shadow-[2px_0_5px_-2px_rgba(15,23,42,0.12)] ${
+                            staff.isChief ? 'text-rose-800' : 'text-slate-900'
+                          } ${stickyCellBg}`}
+                          style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}
                         >
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span>{staff.name}</span>
                             {staff.isChief && (
-                              <span className="text-[9px] bg-pink-100 text-pink-850 px-1.5 py-0.2 rounded font-black uppercase tracking-wide">
+                              <span className="text-[9px] bg-rose-100 text-rose-800 border border-rose-200 px-1.5 py-0.2 rounded font-bold uppercase tracking-wide">
                                 Trưởng
                               </span>
                             )}
                             {deleteRequests?.find(r => r.staffId === staff.id && r.status === 'PENDING') && (
-                              <span className="text-[8.5px] bg-amber-100 text-amber-805 border border-amber-200 px-1 py-0 rounded font-bold whitespace-nowrap animate-pulse" title="Đang chờ Admin phê duyệt yêu cầu xóa">
+                              <span className="text-[8.5px] bg-amber-100 text-amber-800 border border-amber-200 px-1 py-0 rounded font-bold whitespace-nowrap animate-pulse" title="Đang chờ Admin phê duyệt yêu cầu xóa">
                                 Chờ Admin duyệt xóa
                               </span>
                             )}
@@ -1845,63 +1853,72 @@ export default function ScheduleGrid({
                         </td>
 
                         {/* Gender Column */}
-                        <td className="p-1.5 border-b border-r border-gray-100 text-gray-500 text-center text-[11.5px] sm:text-[12px]">
+                        <td className="px-2 py-2 border-b border-r border-slate-300/85 text-slate-600 text-center text-[11.5px] font-medium">
                           {staff.gender}
                         </td>
 
                         {/* Qualification Major Column */}
-                        <td className="p-1.5 border-b border-r border-gray-100 font-bold text-gray-600 text-[11px] sm:text-[11.5px] text-center">
+                        <td className="px-2 py-2 border-b border-r-2 border-slate-300/90 font-semibold text-slate-700 text-[11px] sm:text-[11.5px] text-center">
                           {staff.major}
                         </td>
 
-                        {/* Scheduling 31 Days Columns */}
-                        {filteredDays.map((d) => {
+                        {/* Scheduling Days Columns */}
+                        {filteredDays.map((d, dayIdx) => {
                           const targetDeptSchedule = departmentSchedules.find(s => s.department === deptSchedule.department && s.month === d.targetMonth);
                           const targetStaffSchedule = targetDeptSchedule?.schedules.find(s => s.staffId === staff.id);
                           const code = targetStaffSchedule?.schedule[d.targetDayKey] || '';
                           const isActiveCell = activeCell?.staffId === staff.id && activeCell?.date === d.dateStr;
                           const isSelected = isActiveCell || selectedCells.some(cell => cell.staffId === staff.id && cell.dateStr === d.dateStr);
+                          const isLastDay = dayIdx === filteredDays.length - 1;
 
-                           // Dynamic styles based on symbols
-                          let symbolColor = 'text-gray-400';
+                          // Dynamic styles based on symbols
+                          let symbolColor = 'text-slate-300 font-normal';
                           let cellBg = '';
 
                           if (!d.isCurrentMonth) {
-                            cellBg = 'bg-slate-100/50';
+                            cellBg = 'bg-slate-100/70';
                           } else if (d.holiday) {
-                            cellBg = 'bg-red-50/15 border-x border-red-100/30';
+                            cellBg = 'bg-red-50/40';
                           } else if (d.isSunday) {
-                            cellBg = 'bg-rose-50/20';
+                            cellBg = 'bg-rose-50/45';
                           }
 
                           const isWarningDay = (currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING') ? false : activeDeptWarnings.has(d.dateStr);
                           const isApprovalTargetDept = deptSchedule.department === (currentRole === 'CHIEF_NURSE' ? selectedDepartment : selectedDeptForApproval);
                           const warningCellStyles = isWarningDay && isApprovalTargetDept
-                            ? (isSelected ? 'ring-2 ring-rose-500 bg-rose-50/85 font-black text-rose-955' : 'bg-red-50/65 border-x border-red-150 text-red-950 font-black')
+                            ? (isSelected ? 'ring-2 ring-rose-500 bg-rose-100/80 font-bold text-rose-950' : 'bg-red-50/75 text-red-950 font-bold')
                             : '';
 
                           if (code === 'X') {
                             symbolColor = d.isCurrentMonth 
-                              ? 'text-green-800 bg-emerald-100/70 font-bold border-emerald-100' 
-                              : 'text-green-700 bg-emerald-100/30 font-semibold border-emerald-50';
+                              ? 'text-emerald-900 bg-emerald-100/80 font-bold border border-emerald-300/80' 
+                              : 'text-emerald-700 bg-emerald-50/70 font-semibold border border-emerald-200/70';
                           } else if (code === 'X/2' || code === 'S' || code === 'C') {
                             symbolColor = d.isCurrentMonth
-                              ? 'text-emerald-700 bg-emerald-50/40 font-medium'
-                              : 'text-emerald-600 bg-emerald-50/20 font-normal';
+                              ? 'text-teal-800 bg-teal-50 font-semibold border border-teal-200/90'
+                              : 'text-teal-600 bg-teal-50/50 font-medium border border-teal-100';
+                          } else if (code === 'Đ') {
+                            symbolColor = d.isCurrentMonth
+                              ? 'text-white bg-indigo-900 font-bold border border-indigo-950'
+                              : 'text-indigo-100 bg-indigo-800/80 font-semibold border border-indigo-900';
+                          } else if (code === 'T') {
+                            symbolColor = d.isCurrentMonth
+                              ? 'text-white bg-purple-900 font-bold border border-purple-950'
+                              : 'text-purple-100 bg-purple-800/80 font-semibold border border-purple-900';
                           } else if (code === '0' || code === 'O') {
                             symbolColor = d.holiday
-                              ? 'text-red-700 font-extrabold bg-red-100/65 border border-red-200'
+                              ? 'text-red-800 font-bold bg-red-100/80 border border-red-300'
                               : d.isSunday 
-                                ? 'text-red-605 font-bold bg-rose-50' 
-                                : (d.isCurrentMonth ? 'text-rose-600 font-bold bg-rose-50/30' : 'text-rose-400 font-normal bg-rose-50/10');
+                                ? 'text-rose-700 font-bold bg-rose-100/70 border border-rose-200' 
+                                : (d.isCurrentMonth ? 'text-rose-700 font-bold bg-rose-50 border border-rose-200' : 'text-rose-500 font-medium bg-rose-50/50 border border-rose-100');
                           } else if (code === 'P') {
-                            symbolColor = d.isCurrentMonth ? 'text-pink-800 bg-pink-50 font-bold' : 'text-pink-600 bg-pink-50/50 font-normal';
+                            symbolColor = d.isCurrentMonth ? 'text-pink-800 bg-pink-100/80 font-bold border border-pink-300/80' : 'text-pink-600 bg-pink-50 font-medium border border-pink-200';
                           } else if (code === 'KL') {
-                            symbolColor = d.isCurrentMonth ? 'text-gray-500 bg-gray-100/80 font-semibold' : 'text-gray-400 bg-gray-100/40 font-normal';
+                            symbolColor = d.isCurrentMonth ? 'text-slate-700 bg-slate-200/80 font-semibold border border-slate-300' : 'text-slate-500 bg-slate-100 font-normal border border-slate-200';
                           } else if (code === 'TS') {
-                            symbolColor = d.isCurrentMonth ? 'text-purple-700 bg-purple-50 font-bold' : 'text-purple-500 bg-purple-50/40 font-semibold';
+                            symbolColor = d.isCurrentMonth ? 'text-purple-800 bg-purple-100/80 font-bold border border-purple-300/80' : 'text-purple-600 bg-purple-50 font-medium border border-purple-200';
                           } else if (code === 'H') {
-                            symbolColor = d.isCurrentMonth ? 'text-amber-700 bg-amber-50 font-bold' : 'text-amber-600 bg-amber-50/40 font-medium';
+                            symbolColor = d.isCurrentMonth ? 'text-amber-800 bg-amber-100/80 font-bold border border-amber-300/80' : 'text-amber-600 bg-amber-50 font-medium border border-amber-200';
                           }
 
                           const matchedSymbol = symbols.find(s => s.code === code);
@@ -1955,23 +1972,23 @@ export default function ScheduleGrid({
                                   setIsEditingCell(enableCellDropdown);
                                 }
                               }}
-                              className={`p-0.5 border-b border-r border-gray-100 relative group cursor-pointer transition-all select-none align-middle text-center focus:outline-hidden ${
-                                isTodayColumn(d.dateStr) ? 'bg-amber-50/20 border-x border-amber-200/40' : cellBg
+                              className={`p-[3px] border-b ${isLastDay ? 'border-r-2 border-r-slate-300/90' : 'border-r border-r-slate-300/85'} border-b-slate-300/85 relative group cursor-pointer transition-colors select-none align-middle text-center focus:outline-hidden ${
+                                isTodayColumn(d.dateStr) ? 'bg-amber-50/45' : cellBg
                               } ${warningCellStyles} ${
-                                hoveredDate === d.dateStr && !isSelected && !warningCellStyles ? 'bg-blue-50/30' : ''
+                                hoveredDate === d.dateStr && !isSelected && !warningCellStyles ? 'bg-sky-50/75' : ''
                               } ${
-                                isSelected && !warningCellStyles ? 'ring-2 ring-blue-600 ring-inset bg-blue-100/50 z-20 shadow-[0_0_8px_rgba(37,99,235,0.35)] font-black' : ''
+                                isSelected && !warningCellStyles ? 'ring-2 ring-blue-600 ring-inset bg-blue-100/60 z-20 font-bold' : ''
                               }`}
-                              style={{ height: '32px' }}
+                              style={{ height: '36px' }}
                             >
-                              <div className={`w-full h-full flex items-center justify-center text-[12.5px] sm:text-[13px] font-black rounded transition-transform relative ${symbolColor}`}>
+                              <div className={`w-full h-full flex items-center justify-center text-[12px] sm:text-[12.5px] rounded-[4px] transition-colors relative ${symbolColor}`}>
                                 {code === '' ? '—' : ((symbols.find(s => s.code === code)?.label) || code)}
                                 
                                 {/* Small visual dropdown trigger for mouse selection without key blocks */}
                                 {canEdit && isActiveCell && (
                                   <button 
                                     type="button"
-                                    className="absolute right-0.5 bottom-0.5 w-3.5 h-3.5 flex items-center justify-center bg-white shadow-xs border border-blue-200 rounded text-[8px] font-bold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer z-20"
+                                    className="absolute right-0.5 bottom-0.5 w-3.5 h-3.5 flex items-center justify-center bg-white shadow-xs border border-blue-300 rounded text-[8px] font-bold text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer z-20"
                                     title="Chọn từ danh sách"
                                     onClick={(e) => {
                                         e.stopPropagation();
@@ -1999,7 +2016,7 @@ export default function ScheduleGrid({
                                       setIsEditingCell(false);
                                     }}
                                   />
-                                  {/* Custom dropdown overlay list exactly matching the user request & screenshot */}
+                                  {/* Custom dropdown overlay list */}
                                   <div 
                                     className={`absolute left-1/2 -translate-x-1/2 z-50 py-0 min-w-[215px] max-h-[160px] overflow-y-auto whitespace-nowrap animate-scale-up bg-blue-50 border border-blue-200 rounded-md shadow-lg ${
                                       isNearBottom ? 'bottom-full mb-1' : 'top-full mt-1'
@@ -2039,20 +2056,20 @@ export default function ScheduleGrid({
                           );
                         })}
 
-                        {/* Aggregate Workdays Column (Màu công) */}
-                        <td className="p-1.5 border-b border-r border-gray-100 font-black text-gray-950 bg-[#f8fafc] text-[12.5px] sm:text-[13.5px] text-center">
+                        {/* Aggregate Workdays Column */}
+                        <td className="px-2 py-2 border-b border-r border-slate-300/85 font-bold tabular-nums text-slate-900 bg-slate-50/90 text-[12.5px] sm:text-[13px] text-center">
                           {totalWorkdays}
                         </td>
 
                         {/* Aggregate Leaves Column */}
-                        <td className="p-1.5 border-b border-r border-gray-100 font-black text-red-700 bg-[#f8fafc] text-[12.5px] sm:text-[13.5px] text-center">
+                        <td className="px-2 py-2 border-b border-r border-slate-300/85 font-bold tabular-nums text-rose-700 bg-slate-50/90 text-[12.5px] sm:text-[13px] text-center">
                           {personalLeaves}
                         </td>
 
-                        {/* Actions or Notes Column */}
-                        <td className="p-1 border-b border-gray-100 align-middle text-center bg-[#f8fafc] text-[12px] sm:text-[12.5px] text-gray-600">
+                        {/* Actions Column */}
+                        <td className="px-1.5 py-1.5 border-b border-slate-300/85 align-middle text-center bg-slate-50/90 text-[12px] text-slate-600">
                           {canEdit ? (
-                            <div className="flex items-center justify-center gap-1.5 min-w-[50px]">
+                            <div className="flex items-center justify-center gap-1 min-w-[54px]">
                               {/* Edit Employee Info button */}
                               <button
                                 id={`edit-btn-${staff.id}`}
@@ -2065,7 +2082,7 @@ export default function ScheduleGrid({
                                   setEditStaffDept(deptSchedule.department);
                                   setOriginalStaffDept(deptSchedule.department);
                                 }}
-                                className="text-blue-500 hover:text-blue-700 hover:bg-blue-50 p-1 rounded-full cursor-pointer transition-colors"
+                                className="text-blue-600 hover:text-blue-800 hover:bg-blue-100/70 p-1.5 rounded-md cursor-pointer transition-colors"
                                 title="Chỉnh sửa thông tin thành viên"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
@@ -2084,7 +2101,7 @@ export default function ScheduleGrid({
                                       }
                                     );
                                   }}
-                                  className="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1 rounded-full cursor-pointer transition-colors"
+                                  className="text-rose-600 hover:text-rose-800 hover:bg-rose-100/70 p-1.5 rounded-md cursor-pointer transition-colors"
                                   title="Xóa nhân viên"
                                 >
                                   <Trash className="w-3.5 h-3.5" />
@@ -2093,7 +2110,7 @@ export default function ScheduleGrid({
                                 <button
                                   type="button"
                                   disabled
-                                  className="text-gray-300 p-1 rounded-full cursor-not-allowed opacity-40"
+                                  className="text-slate-300 p-1.5 rounded-md cursor-not-allowed"
                                   title="Chỉ Admin hoặc Phòng điều dưỡng mới được quyền xóa"
                                 >
                                   <Trash className="w-3.5 h-3.5" />
@@ -2101,7 +2118,7 @@ export default function ScheduleGrid({
                               )}
                             </div>
                           ) : (
-                            <span className="text-[9px] text-gray-400 font-medium">Bản khóa</span>
+                            <span className="text-[10px] text-slate-400 font-medium">Đã khóa</span>
                           )}
                         </td>
                       </tr>
@@ -2112,6 +2129,27 @@ export default function ScheduleGrid({
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Compact Legend & Table Summary Footer */}
+      <div className="px-4 py-2.5 bg-slate-50 border-t border-slate-300/90 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-semibold text-slate-700">Quy ước nhanh:</span>
+          <span><strong className="text-emerald-800">X</strong> Cả ngày</span>
+          <span className="text-slate-300">·</span>
+          <span><strong className="text-teal-700">X/2 · S · C</strong> Nửa ngày</span>
+          <span className="text-slate-300">·</span>
+          <span><strong className="text-indigo-900">Đ</strong> Trực đêm</span>
+          <span className="text-slate-300">·</span>
+          <span><strong className="text-purple-900">T</strong> Trực 24h</span>
+          <span className="text-slate-300">·</span>
+          <span><strong className="text-pink-800">P</strong> Nghỉ phép</span>
+          <span className="text-slate-300">·</span>
+          <span><strong className="text-rose-700">0</strong> Nghỉ</span>
+        </div>
+        <div className="font-semibold text-slate-700 tabular-nums">
+          Hiển thị: <span className="text-slate-900">{orderedStaffs.length}</span> nhân sự
+        </div>
       </div>
 
       {/* Drag-to-Select Batch Assign Floating Toolbar */}

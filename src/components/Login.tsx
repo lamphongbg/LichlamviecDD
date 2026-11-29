@@ -222,10 +222,19 @@ export default function Login({ onLoginSuccess }: LoginProps) {
   return (
     <div id="login-container" className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center p-4 relative overflow-hidden">
       
-      {/* Visual background atmospheric elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none animate-pulse duration-[8000ms]" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[70%] bg-indigo-500/10 rounded-full blur-[140px] pointer-events-none animate-pulse duration-[12000ms]" />
-      <div className="absolute top-[40%] left-[35%] w-[30%] h-[30%] bg-emerald-500/5 rounded-full blur-[120px] pointer-events-none" />
+      {/* Visual background atmospheric elements (radial-gradient works reliably on Win 7 Chrome 109+) */}
+      <div
+        className="absolute top-[-15%] left-[-15%] w-[65%] h-[65%] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, rgba(37, 99, 235, 0) 70%)' }}
+      />
+      <div
+        className="absolute bottom-[-15%] right-[-15%] w-[70%] h-[70%] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(99, 102, 241, 0.2) 0%, rgba(99, 102, 241, 0) 70%)' }}
+      />
+      <div
+        className="absolute top-[35%] left-[30%] w-[40%] h-[40%] rounded-full pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0) 70%)' }}
+      />
 
       {/* Main card */}
       <motion.div
@@ -233,18 +242,18 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-md bg-slate-900/40 border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl relative z-10"
+        className="w-full max-w-md bg-slate-900/85 border border-white/[0.12] rounded-2xl p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.5)] backdrop-blur-xl relative z-10"
       >
         {/* Portal Header */}
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white shadow-[0_4px_20px_rgba(59,130,246,0.3)] mb-4 animate-bounce duration-[3000ms]">
+          <div className="w-14 h-14 bg-gradient-to-tr from-blue-600 via-indigo-600 to-violet-600 rounded-2xl flex items-center justify-center text-white shadow-[0_4px_20px_rgba(59,130,246,0.3)] mb-4">
             <Activity className="w-7 h-7" />
           </div>
-          <span className="text-[10px] font-black uppercase tracking-widest bg-blue-500/10 text-blue-400 px-3 py-1 rounded-full border border-blue-500/20 mb-2">
+          <span className="text-[10px] font-black uppercase tracking-widest bg-blue-500/15 text-blue-300 px-3 py-1 rounded-full border border-blue-500/30 mb-2">
             BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG
           </span>
-          <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-slate-400 tracking-wider">CỔNG ỦY QUYỀN SỐ HÓA</h2>
-          <p className="text-[11px] text-slate-400 mt-1 font-medium">Hệ Thống Phân Công Lịch Trực & Thẩm Định Nhân Lực Điều Dưỡng</p>
+          <h2 className="text-2xl font-black text-white tracking-wider">CỔNG ỦY QUYỀN SỐ HÓA</h2>
+          <p className="text-[11px] text-slate-300 mt-1 font-medium">Hệ Thống Phân Công Lịch Trực & Thẩm Định Nhân Lực Điều Dưỡng</p>
         </div>
 
         {/* Action Form */}
@@ -364,12 +373,12 @@ export default function Login({ onLoginSuccess }: LoginProps) {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isCurrentPasswordless ? "Tài khoản hiện không cần mật khẩu. Hãy nhấn Đăng nhập!" : "Nhập mật khẩu riêng đã tạo để đăng nhập"}
+                  placeholder={isCurrentPasswordless ? "Không cần mật khẩu — nhấn Đăng nhập" : "Nhập mật khẩu riêng đã tạo để đăng nhập"}
                   disabled={isCurrentPasswordless}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-slate-950/80 border rounded-xl text-sm font-medium text-white placeholder-slate-500 focus:outline-hidden focus:ring-2 transition-all ${
+                  className={`w-full pl-10 pr-10 py-2.5 bg-slate-950/80 border rounded-xl text-sm font-medium text-white placeholder-slate-400 focus:outline-hidden focus:ring-2 transition-all ${
                     isCurrentPasswordless
-                      ? 'border-emerald-500/30 text-slate-400 focus:ring-emerald-500/50 bg-slate-950/40 cursor-not-allowed'
-                      : 'border-white/[0.08] focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)]'
+                      ? 'border-emerald-500/35 text-slate-300 focus:ring-emerald-500/50 bg-slate-950/60 cursor-not-allowed'
+                      : 'border-white/[0.12] focus:ring-blue-500/50 focus:border-blue-500 focus:shadow-[0_0_15px_rgba(59,130,246,0.2)]'
                   }`}
                 />
                 {!isCurrentPasswordless && (
@@ -436,9 +445,9 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       </motion.div>
 
       {/* Hospital Footer signature */}
-      <div className="mt-8 text-center text-[10px] text-slate-500 font-medium tracking-wide relative z-10">
+      <div className="mt-8 text-center text-[10px] text-slate-400 font-medium tracking-wide relative z-10">
         <p>© 2026 BỆNH VIỆN ĐA KHOA SÔNG THƯƠNG BẮC GIANG</p>
-        <p className="text-slate-600 mt-0.5">Đường Lê Lợi, Phường Hoàng Văn Thụ, Thành phố Bắc Giang</p>
+        <p className="text-slate-500 mt-0.5">Đường Lê Lợi, Phường Hoàng Văn Thụ, Thành phố Bắc Giang</p>
       </div>
 
     </div>
