@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { X, Lock, KeyRound, ShieldAlert, CheckCircle2, RefreshCw, UserCheck, Eye, EyeOff, AlertTriangle, ShieldCheck, Trash } from 'lucide-react';
-import { AuthUser, DepartmentAccountRecord, DepartmentRecord } from '../types';
-import { normalizeDeptAccountId } from '../lib/rbac';
+import { AuthUser, DepartmentAccountRecord, DepartmentRecord, Staff } from '../types';
+import { normalizeDeptAccountId, resolveAuthorizedUserName } from '../lib/rbac';
 
 interface PasswordModalProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface PasswordModalProps {
   currentUser: AuthUser;
   departments?: DepartmentRecord[];
   departmentAccounts?: DepartmentAccountRecord[];
+  staffList?: Record<string, Staff[]>;
   onSaveDepartmentAccount?: (acc: DepartmentAccountRecord) => void;
 }
 
@@ -48,6 +49,7 @@ export default function PasswordModal({
   currentUser,
   departments = [],
   departmentAccounts = [],
+  staffList,
   onSaveDepartmentAccount
 }: PasswordModalProps) {
   const [currentPasswordInput, setCurrentPasswordInput] = useState('');
@@ -119,12 +121,33 @@ export default function PasswordModal({
         } catch (e) {
           console.error("Error loading cached account names", e);
         }
-      } else {
-        localStorage.setItem('song_thuong_account_names_v3', JSON.stringify(DEFAULT_ACCOUNT_NAMES));
       }
       departmentAccounts.forEach((acc) => {
         if (acc.displayName) mergedNames[acc.accountId] = acc.displayName;
       });
+
+      if (staffList && Object.keys(staffList).length > 0) {
+        mergedNames.phongdieuduong = resolveAuthorizedUserName({
+          role: 'HEAD_OF_NURSING',
+          staffList,
+          departmentRecords: departments,
+          departmentAccounts,
+          accountNames: mergedNames
+        });
+        Object.keys(staffList).forEach((deptName) => {
+          const key = normalizeDeptAccountId(deptName);
+          if (key !== 'phongdieuduong') {
+            mergedNames[key] = resolveAuthorizedUserName({
+              role: 'CHIEF_NURSE',
+              department: deptName,
+              staffList,
+              departmentRecords: departments,
+              departmentAccounts,
+              accountNames: mergedNames
+            });
+          }
+        });
+      }
       setAccountNames(mergedNames);
 
       // Reset forms
@@ -134,7 +157,7 @@ export default function PasswordModal({
       setErrorMsg(null);
       setSuccessMsg(null);
     }
-  }, [isOpen, departmentAccounts]);
+  }, [isOpen, departmentAccounts, staffList, departments]);
 
   if (!isOpen) return null;
 

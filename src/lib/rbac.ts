@@ -1,4 +1,12 @@
-import { AuthUser, Department, Role, WeeklySubmissionStatus } from '../types';
+import {
+  AuthUser,
+  Department,
+  DepartmentAccountRecord,
+  DepartmentRecord,
+  Role,
+  Staff,
+  WeeklySubmissionStatus
+} from '../types';
 
 export function normalizeDeptAccountId(deptName: string): string {
   const lower = deptName.trim().toLowerCase();
@@ -158,4 +166,162 @@ export function assertPermission(allowed: boolean, message: string): void {
   if (!allowed) {
     throw new Error(message);
   }
+}
+
+const isGenericLeaderTitle = (name?: string): boolean => {
+  if (!name) return true;
+  const lower = name.trim().toLowerCase();
+  return (
+    lower.startsWith('đd trưởng') ||
+    lower.startsWith('điều dưỡng trưởng') ||
+    lower === 'trưởng phòng điều dưỡng' ||
+    lower === 'trưởng phòng'
+  );
+};
+
+export function findNursingOfficeDeptName(
+  staffList?: Record<string, Staff[]>,
+  departmentRecords?: DepartmentRecord[]
+): string | undefined {
+  const fromRec = departmentRecords?.find(
+    (d) => d.isNursingOffice || normalizeDeptAccountId(d.name) === 'phongdieuduong'
+  );
+  if (fromRec) return fromRec.name;
+  if (staffList) {
+    return Object.keys(staffList).find(
+      (k) => normalizeDeptAccountId(k) === 'phongdieuduong'
+    );
+  }
+  return undefined;
+}
+
+export function findActiveChiefInDepartment(
+  deptName: string,
+  staffList?: Record<string, Staff[]>
+): Staff | undefined {
+  if (!staffList || !deptName) return undefined;
+  const list =
+    staffList[deptName] ||
+    Object.entries(staffList).find(
+      ([k]) =>
+        k.trim().toLowerCase() === deptName.trim().toLowerCase() ||
+        normalizeDeptAccountId(k) === normalizeDeptAccountId(deptName)
+    )?.[1];
+  if (!Array.isArray(list) || list.length === 0) return undefined;
+
+  const active = list.filter((s) => s.status !== 'INACTIVE');
+  const flagged = active.find((s) => s.isChief);
+  if (flagged) return flagged;
+
+  return active.find((s) => {
+    const pos = (s.position || '').trim().toLowerCase();
+    return (
+      pos.includes('trưởng phòng') ||
+      pos.includes('trưởng khoa') ||
+      pos.includes('đd trưởng') ||
+      pos.includes('điều dưỡng trưởng')
+    );
+  });
+}
+
+export function resolveAuthorizedUserName(params: {
+  role: Role;
+  department?: Department;
+  username?: string;
+  fallbackName?: string;
+  staffList?: Record<string, Staff[]>;
+  departmentRecords?: DepartmentRecord[];
+  departmentAccounts?: DepartmentAccountRecord[];
+  accountNames?: Record<string, string>;
+}): string {
+  const {
+    role,
+    department,
+    username,
+    fallbackName,
+    staffList,
+    departmentRecords,
+    departmentAccounts,
+    accountNames
+  } = params;
+
+  const getAccountCustomName = (accountId: string): string => {
+    const fromAcc = departmentAccounts?.find((a) => a.accountId === accountId)?.displayName;
+    if (fromAcc && !isGenericLeaderTitle(fromAcc)) return fromAcc;
+    const fromMap = accountNames?.[accountId];
+    if (fromMap && !isGenericLeaderTitle(fromMap)) return fromMap;
+    return '';
+  };
+
+  if (role === 'ADMIN') {
+    const custom = getAccountCustomName('admin');
+    if (custom && !custom.includes('Quản trị viên')) return custom;
+    if (fallbackName && !fallbackName.includes('Quản trị viên')) return fallbackName;
+    return 'Quản trị viên Hệ thống';
+  }
+
+  if (role === 'STAFF') {
+    if (staffList && username) {
+      const deptStaff = department ? staffList[department] || [] : [];
+      const foundInDept = deptStaff.find((s) => s.id === username);
+      if (foundInDept?.name) return foundInDept.name;
+      for (const list of Object.values(staffList)) {
+        const found = Array.isArray(list) ? list.find((s) => s.id === username) : undefined;
+        if (found?.name) return found.name;
+      }
+    }
+    return fallbackName || 'Nhân viên y tế';
+  }
+
+  if (role === 'HEAD_OF_NURSING') {
+    const officeDept = findNursingOfficeDeptName(staffList, departmentRecords) || 'Phòng Điều Dưỡng';
+    const chief = findActiveChiefInDepartment(officeDept, staffList);
+    if (chief?.name) return chief.name;
+
+    const officeList = staffList?.[officeDept];
+    if (Array.isArray(officeList) && officeList.length > 0) {
+      const custom = getAccountCustomName('phongdieuduong');
+      if (
+        custom &&
+        officeList.some(
+          (s) => s.status !== 'INACTIVE' && s.name.trim().toLowerCase() === custom.trim().toLowerCase()
+        )
+      ) {
+        return custom;
+      }
+      return 'Trưởng phòng Điều dưỡng';
+    }
+
+    return getAccountCustomName('phongdieuduong') || fallbackName || 'Nguyễn Thanh Hương';
+  }
+
+  const dept = department || 'Nội - Nhi';
+  const accountId = normalizeDeptAccountId(dept);
+  const chief = findActiveChiefInDepartment(dept, staffList);
+  if (chief?.name) return chief.name;
+
+  const deptList =
+    staffList?.[dept] ||
+    (staffList
+      ? Object.entries(staffList).find(([k]) => normalizeDeptAccountId(k) === accountId)?.[1]
+      : undefined);
+
+  if (Array.isArray(deptList) && deptList.length > 0) {
+    const custom = getAccountCustomName(accountId);
+    if (
+      custom &&
+      deptList.some(
+        (s) => s.status !== 'INACTIVE' && s.name.trim().toLowerCase() === custom.trim().toLowerCase()
+      )
+    ) {
+      return custom;
+    }
+    return `Điều dưỡng Trưởng ${dept}`;
+  }
+
+  const custom = getAccountCustomName(accountId);
+  if (custom) return custom;
+  if (fallbackName && !isGenericLeaderTitle(fallbackName)) return fallbackName;
+
+  return `Điều dưỡng Trưởng ${dept}`;
 }

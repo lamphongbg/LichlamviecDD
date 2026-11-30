@@ -1,5 +1,6 @@
 import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, WeeklyStaffStats, StatItem } from '../types';
 import { getMarch2026Days } from '../initialData';
+import { findActiveChiefInDepartment, findNursingOfficeDeptName } from '../lib/rbac';
 import * as XLSX from 'xlsx';
 
 // Extracts the abbreviated code inside parentheses if present (e.g. "Cử nhân Xét Nghiệm (CNXN)" -> "CNXN")
@@ -20,18 +21,22 @@ export function exportToExcel(
   staffList: Record<string, Staff[]>,
   selectedMonth: string
 ) {
-  // Get dynamic head of nursing name from localStorage
-  let headOfNursingName = 'Nguyễn Thanh Hương';
-  try {
-    const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
-    if (cachedNames) {
-      const parsed = JSON.parse(cachedNames);
-      if (parsed.phongdieuduong) {
-        headOfNursingName = parsed.phongdieuduong;
+  // Get dynamic head of nursing name from live staffList first, then localStorage fallback
+  const officeDept = findNursingOfficeDeptName(staffList) || 'Phòng Điều Dưỡng';
+  const officeChief = findActiveChiefInDepartment(officeDept, staffList);
+  let headOfNursingName = officeChief?.name || 'Nguyễn Thanh Hương';
+  if (!officeChief) {
+    try {
+      const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
+      if (cachedNames) {
+        const parsed = JSON.parse(cachedNames);
+        if (parsed.phongdieuduong) {
+          headOfNursingName = parsed.phongdieuduong;
+        }
       }
+    } catch (e) {
+      console.error(e);
     }
-  } catch (e) {
-    console.error(e);
   }
 
   const monthParts = selectedMonth.split('-');

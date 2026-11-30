@@ -55,7 +55,8 @@ import {
   canReviewWorkforceChange,
   canUnlockApprovedSchedule,
   canWipeSystemData,
-  normalizeDeptAccountId
+  normalizeDeptAccountId,
+  resolveAuthorizedUserName
 } from './lib/rbac';
 import {
   seedInitialDataIfEmpty,
@@ -553,6 +554,33 @@ export default function App() {
     setCurrentRole('CHIEF_NURSE');
     setSelectedDepartment('Nội - Nhi');
   };
+
+  // Keep logged-in user's display name synchronized with current authorized staff roster
+  useEffect(() => {
+    if (!currentUser) return;
+    let liveNames: Record<string, string> = {};
+    try {
+      const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
+      if (cachedNames) liveNames = JSON.parse(cachedNames);
+    } catch {
+      // ignore parse error
+    }
+    const liveFullName = resolveAuthorizedUserName({
+      role: currentUser.role,
+      department: currentUser.department,
+      username: currentUser.username,
+      fallbackName: currentUser.fullName,
+      staffList,
+      departmentRecords: departments,
+      departmentAccounts,
+      accountNames: liveNames
+    });
+    if (liveFullName && liveFullName !== currentUser.fullName) {
+      const updatedUser: AuthUser = { ...currentUser, fullName: liveFullName };
+      setCurrentUser(updatedUser);
+      localStorage.setItem('song_thuong_auth_user_v1', JSON.stringify(updatedUser));
+    }
+  }, [currentUser, staffList, departments, departmentAccounts]);
 
   // Audit trail helper
   const logAudit = (
@@ -2241,6 +2269,8 @@ export default function App() {
             : Object.keys(staffList)
         }
         departmentRecords={departments}
+        staffList={staffList}
+        departmentAccounts={departmentAccounts}
         uiSettings={uiSettings}
         onUpdateUISettings={handleUpdateUISettings}
         onResetUISettings={handleResetUISettings}
@@ -2367,7 +2397,13 @@ export default function App() {
               <span className="truncate">
                 Dữ liệu lịch trực đồng bộ đám mây Firebase (Thời gian thực). Tên bạn điều hành:{' '}
                 <strong className="text-[#172B4D]">
-                  {staffList[selectedDepartment]?.find(s => s.isChief)?.name || 'Điều dưỡng trưởng'}
+                  {resolveAuthorizedUserName({
+                    role: 'CHIEF_NURSE',
+                    department: selectedDepartment,
+                    staffList,
+                    departmentRecords: departments,
+                    departmentAccounts
+                  })}
                 </strong>
               </span>
             </div>
@@ -2482,6 +2518,7 @@ export default function App() {
         currentUser={currentUser}
         departments={departments}
         departmentAccounts={departmentAccounts}
+        staffList={staffList}
         onSaveDepartmentAccount={(acc) => {
           saveDepartmentAccountToFirestore(acc).catch(err => console.error(err));
         }}

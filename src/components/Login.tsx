@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Lock, Building, ShieldCheck, AlertCircle, Eye, EyeOff, Activity, ChevronDown, User, CheckCircle2 } from 'lucide-react';
 import { Role, Department, AuthUser, Staff, GlobalUISettings, DepartmentRecord, DepartmentAccountRecord } from '../types';
 import { INITIAL_STAFF } from '../initialData';
-import { normalizeDeptAccountId } from '../lib/rbac';
+import { normalizeDeptAccountId, resolveAuthorizedUserName } from '../lib/rbac';
 
 interface LoginProps {
   onLoginSuccess: (user: AuthUser) => void;
@@ -195,34 +195,29 @@ export default function Login({ onLoginSuccess, uiSettings, departments: departm
             fullName: customNames['admin'] || 'Quản trị viên Hệ thống (Admin)'
           });
         } else if (selectedOption === 'phongdieuduong') {
+          const fullName = resolveAuthorizedUserName({
+            role: 'HEAD_OF_NURSING',
+            staffList,
+            departmentRecords: departmentsProp,
+            departmentAccounts,
+            accountNames: customNames
+          });
           onLoginSuccess({
             username: 'phongdieuduong',
             role: 'HEAD_OF_NURSING',
-            fullName: customNames['phongdieuduong'] || 'Nguyễn Thanh Hương'
+            fullName
           });
         } else {
           const config = loginOptions.find(o => o.value === selectedOption);
           const dept = config?.dept || 'Nội - Nhi';
-
-          let fullName = customNames[selectedOption] || '';
-
-          if (!fullName) {
-            const staffs = staffList[dept];
-            if (Array.isArray(staffs)) {
-              const chief = staffs.find((s) => s.isChief);
-              if (chief) fullName = chief.name;
-            }
-          }
-
-          if (!fullName) {
-            const fallbacks: Record<string, string> = {
-              'Nội - Nhi': 'Phạm Thị Cánh',
-              'Ngoại': 'Trương Thị Ngân',
-              'YHCT - PHCN': 'Phạm Thị Hiền',
-              'LCK': 'Trần Hoài Thương'
-            };
-            fullName = fallbacks[dept] || `Điều dưỡng Trưởng ${dept}`;
-          }
+          const fullName = resolveAuthorizedUserName({
+            role: 'CHIEF_NURSE',
+            department: dept,
+            staffList,
+            departmentRecords: departmentsProp,
+            departmentAccounts,
+            accountNames: customNames
+          });
 
           onLoginSuccess({
             username: selectedOption,

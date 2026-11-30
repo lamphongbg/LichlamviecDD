@@ -1,6 +1,6 @@
 import React from 'react';
-import { Role, Department, AppNotification, AuthUser, GlobalUISettings, DepartmentRecord } from '../types';
-import { normalizeDeptAccountId } from '../lib/rbac';
+import { Role, Department, AppNotification, AuthUser, GlobalUISettings, DepartmentRecord, Staff, DepartmentAccountRecord } from '../types';
+import { normalizeDeptAccountId, resolveAuthorizedUserName } from '../lib/rbac';
 import {
   Shield,
   Users,
@@ -48,6 +48,8 @@ interface HeaderProps {
   onChangeEnableBottomKeypad: (val: boolean) => void;
   departments?: Department[];
   departmentRecords?: DepartmentRecord[];
+  staffList?: Record<string, Staff[]>;
+  departmentAccounts?: DepartmentAccountRecord[];
   uiSettings: GlobalUISettings;
   onUpdateUISettings: (patch: Partial<GlobalUISettings>, immediate?: boolean) => void;
   onResetUISettings?: () => void;
@@ -121,6 +123,8 @@ export default function Header({
   onChangeEnableBottomKeypad,
   departments: departmentsProp,
   departmentRecords = [],
+  staffList,
+  departmentAccounts = [],
   uiSettings,
   onUpdateUISettings,
   onResetUISettings,
@@ -321,55 +325,41 @@ export default function Header({
       console.error(e);
     }
 
-    if (currentUser.role === 'ADMIN') {
-      const customName = liveNames['admin'] || currentUser.fullName;
-      return {
-        fullName: customName && !customName.includes('Quản trị viên') ? customName : 'Quản trị viên Hệ thống',
-        title: 'Hệ thống Admin'
-      };
+    let effectiveStaffList = staffList;
+    if (!effectiveStaffList || Object.keys(effectiveStaffList).length === 0) {
+      try {
+        const cached = localStorage.getItem('song_thuong_staff_list_v1');
+        if (cached) effectiveStaffList = JSON.parse(cached);
+      } catch (e) {
+        console.error(e);
+      }
     }
 
+    const fullName = resolveAuthorizedUserName({
+      role: currentUser.role,
+      department: currentUser.department,
+      username: currentUser.username,
+      fallbackName: currentUser.fullName,
+      staffList: effectiveStaffList,
+      departmentRecords,
+      departmentAccounts,
+      accountNames: liveNames
+    });
+
+    if (currentUser.role === 'ADMIN') {
+      return { fullName, title: 'Hệ thống Admin' };
+    }
     if (currentUser.role === 'HEAD_OF_NURSING') {
+      return { fullName, title: 'Trưởng phòng Điều dưỡng' };
+    }
+    if (currentUser.role === 'STAFF') {
       return {
-        fullName: liveNames['phongdieuduong'] || 'Nguyễn Thanh Hương',
-        title: 'Trưởng phòng Điều dưỡng'
+        fullName,
+        title: `Nhân viên y tế ${currentUser.department || ''}`.trim()
       };
     }
 
     const dept = currentUser.department || 'Nội - Nhi';
-    const userKey = normalizeDeptAccountId(dept);
-
-    let fullName = userKey ? liveNames[userKey] : '';
-    if (!fullName) {
-      fullName = currentUser.fullName;
-    }
-
-    if (!fullName || fullName.startsWith('Điều dưỡng Trưởng Khoa')) {
-      try {
-        const cached = localStorage.getItem('song_thuong_staff_list_v1');
-        if (cached) {
-          const staffList = JSON.parse(cached);
-          const staffs = staffList[dept];
-          if (Array.isArray(staffs)) {
-            const chief = staffs.find((s: any) => s.isChief);
-            if (chief) fullName = chief.name;
-          }
-        }
-      } catch (e) {
-        console.error(e);
-      }
-
-      if (!fullName || fullName.startsWith('Điều dưỡng Trưởng Khoa')) {
-        const fallbacks: Record<string, string> = {
-          'Nội - Nhi': 'Phạm Thị Cánh',
-          'Ngoại': 'Trương Thị Ngân',
-          'YHCT - PHCN': 'Phạm Thị Hiền',
-          'LCK': 'Trần Hoài Thương'
-        };
-        fullName = fallbacks[dept] || 'Điều dưỡng Trưởng';
-      }
-    }
-
     return {
       fullName,
       title: `Điều dưỡng trưởng khoa ${dept}`
