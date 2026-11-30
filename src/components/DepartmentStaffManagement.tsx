@@ -12,7 +12,8 @@ import {
   canDeleteDepartment,
   canEditStaffDirect,
   canImportStaffExcel,
-  canManageDepartments
+  canManageDepartments,
+  normalizeDeptAccountId
 } from '../lib/rbac';
 import { getShortMajor } from './ExcelExporter';
 import {
@@ -158,6 +159,11 @@ export default function DepartmentStaffManagement({
     return Array.from(set);
   }, [departments, staffList]);
 
+  const isNursingOfficeDept = (deptName: string) => {
+    const rec = departments.find((d) => d.name === deptName);
+    return !!rec?.isNursingOffice || normalizeDeptAccountId(deptName) === 'phongdieuduong';
+  };
+
   const flattenedStaff = useMemo(() => {
     const list: { dept: Department; staff: Staff }[] = [];
     Object.entries(staffList).forEach(([dept, arr]) => {
@@ -285,7 +291,14 @@ export default function DepartmentStaffManagement({
     setStName(staff.name);
     setStGender(staff.gender || 'Nữ');
     setStMajor(staff.major || 'CNĐĐ');
-    setStPosition(staff.position || (staff.isChief ? 'Điều dưỡng Trưởng' : 'Điều dưỡng viên'));
+    setStPosition(
+      staff.position ||
+        (staff.isChief
+          ? isNursingOfficeDept(dept)
+            ? 'Trưởng phòng'
+            : 'Điều dưỡng Trưởng'
+          : 'Điều dưỡng viên')
+    );
     setStDept(dept);
     setStPhone(staff.phone || '');
     setStStatus(staff.status || 'ACTIVE');
@@ -363,6 +376,7 @@ export default function DepartmentStaffManagement({
       'STT',
       'Mã nhân viên',
       'Họ và tên',
+      'Giới tính',
       'Chức danh',
       'Chức vụ',
       'Phòng/khoa công tác',
@@ -370,14 +384,15 @@ export default function DepartmentStaffManagement({
       'Trạng thái hoạt động'
     ];
     const sampleRows = [
-      [1, 'NV001', 'Nguyễn Thị Minh', 'CNĐĐ', 'Điều dưỡng viên', allDeptNames[0] || 'Nội - Nhi', '0912345678', 'Đang hoạt động'],
-      [2, 'NV002', 'Trần Văn Hùng', 'CĐĐĐ', 'Điều dưỡng Trưởng', allDeptNames[1] || 'Ngoại', '0987654321', 'Đang hoạt động']
+      [1, 'NV001', 'Nguyễn Thị Minh', 'Nữ', 'CNĐĐ', 'Điều dưỡng viên', allDeptNames[0] || 'Nội - Nhi', '0912345678', 'Đang hoạt động'],
+      [2, 'NV002', 'Trần Văn Hùng', 'Nam', 'CĐĐĐ', 'Điều dưỡng Trưởng', allDeptNames[1] || 'Ngoại', '0987654321', 'Đang hoạt động']
     ];
     const ws = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
     ws['!cols'] = [
       { wch: 6 },
       { wch: 15 },
       { wch: 24 },
+      { wch: 11 },
       { wch: 16 },
       { wch: 20 },
       { wch: 24 },
@@ -405,16 +420,37 @@ export default function DepartmentStaffManagement({
           throw new Error('File Excel không có dòng dữ liệu nhân sự nào.');
         }
 
-        // Detect header row
-        let startRowIdx = 0;
+        // Detect header row & column mapping (supports both 9-col with Giới tính and legacy 8-col)
+        let headerRowIdx = -1;
         for (let r = 0; r < Math.min(5, aoa.length); r++) {
           const joined = (aoa[r] || []).map((c) => String(c || '').toLowerCase()).join('|');
           if (joined.includes('họ') || joined.includes('tên') || joined.includes('mã nhân viên')) {
-            startRowIdx = r + 1;
+            headerRowIdx = r;
             break;
           }
         }
-        if (startRowIdx === 0) startRowIdx = 1;
+        const startRowIdx = headerRowIdx >= 0 ? headerRowIdx + 1 : 1;
+        const headerCells = (headerRowIdx >= 0 ? aoa[headerRowIdx] : aoa[0] || []).map((c) =>
+          String(c || '').trim().toLowerCase()
+        );
+        const findCol = (keywords: string[], fallback: number) => {
+          const idx = headerCells.findIndex((h) => keywords.some((kw) => h.includes(kw)));
+          return idx >= 0 ? idx : fallback;
+        };
+        const genderColIdx = headerCells.findIndex((h) => h.includes('giới tính') || h === 'gioi tinh');
+        const hasGenderCol = genderColIdx >= 0;
+
+        const colIdx = {
+          stt: findCol(['stt'], 0),
+          employeeCode: findCol(['mã nhân viên', 'mã nv'], 1),
+          name: findCol(['họ và tên', 'họ tên'], 2),
+          gender: hasGenderCol ? genderColIdx : -1,
+          major: findCol(['chức danh', 'chuyên môn'], hasGenderCol ? 4 : 3),
+          position: findCol(['chức vụ'], hasGenderCol ? 5 : 4),
+          dept: findCol(['phòng', 'khoa'], hasGenderCol ? 6 : 5),
+          phone: findCol(['điện thoại', 'sđt'], hasGenderCol ? 7 : 6),
+          status: findCol(['trạng thái'], hasGenderCol ? 8 : 7)
+        };
 
         const existingCodes = new Set(
           flattenedStaff
@@ -436,17 +472,35 @@ export default function DepartmentStaffManagement({
           const row = aoa[i];
           if (!row || row.every((cell) => String(cell ?? '').trim() === '')) continue;
 
-          const stt = String(row[0] ?? '').trim();
-          const employeeCode = String(row[1] ?? '').trim();
-          const name = String(row[2] ?? '').trim();
-          const major = String(row[3] ?? '').trim() || 'CNĐĐ';
-          const position = String(row[4] ?? '').trim() || 'Điều dưỡng viên';
-          const rawDept = String(row[5] ?? '').trim();
-          const phone = String(row[6] ?? '').trim().replace(/\s+/g, '');
-          const statusRaw = String(row[7] ?? 'Đang hoạt động').trim();
+          // If header lacked "giới tính" explicitly but row has 9+ columns, assume 9-col layout
+          const rowHas9Cols = !hasGenderCol && row.length >= 9;
+          const stt = String(row[colIdx.stt] ?? '').trim();
+          const employeeCode = String(row[colIdx.employeeCode] ?? '').trim();
+          const name = String(row[colIdx.name] ?? '').trim();
+          const genderRaw = hasGenderCol
+            ? String(row[colIdx.gender] ?? '').trim()
+            : rowHas9Cols
+              ? String(row[3] ?? '').trim()
+              : '';
+          const major = String(row[rowHas9Cols ? 4 : colIdx.major] ?? '').trim() || 'CNĐĐ';
+          const position = String(row[rowHas9Cols ? 5 : colIdx.position] ?? '').trim() || 'Điều dưỡng viên';
+          const rawDept = String(row[rowHas9Cols ? 6 : colIdx.dept] ?? '').trim();
+          const phone = String(row[rowHas9Cols ? 7 : colIdx.phone] ?? '').trim().replace(/\s+/g, '');
+          const statusRaw = String(row[rowHas9Cols ? 8 : colIdx.status] ?? 'Đang hoạt động').trim();
 
           const errors: string[] = [];
           if (!name) errors.push('Thiếu Họ và tên');
+
+          const genderNorm = genderRaw.toLowerCase();
+          let gender: 'Nam' | 'Nữ' = 'Nữ';
+          if (genderNorm === 'nam' || genderNorm === 'male' || genderNorm === 'm') {
+            gender = 'Nam';
+          } else if (!genderNorm || genderNorm === 'nữ' || genderNorm === 'nu' || genderNorm === 'female' || genderNorm === 'f') {
+            gender = 'Nữ';
+          } else {
+            errors.push(`Giới tính "${genderRaw}" không hợp lệ (nhập Nam hoặc Nữ)`);
+          }
+
           if (!rawDept) {
             errors.push('Thiếu Phòng/khoa công tác');
           }
@@ -496,7 +550,7 @@ export default function DepartmentStaffManagement({
             phone,
             statusRaw,
             status,
-            gender: 'Nữ',
+            gender,
             errors,
             isDuplicate,
             duplicateReason
@@ -527,6 +581,7 @@ export default function DepartmentStaffManagement({
         'Dòng Excel',
         'Mã nhân viên',
         'Họ và tên',
+        'Giới tính',
         'Chức danh',
         'Chức vụ',
         'Phòng/khoa công tác',
@@ -538,6 +593,7 @@ export default function DepartmentStaffManagement({
         r.rowIndex,
         r.employeeCode,
         r.name,
+        r.gender,
         r.major,
         r.position,
         r.department,
@@ -551,6 +607,7 @@ export default function DepartmentStaffManagement({
       { wch: 10 },
       { wch: 14 },
       { wch: 24 },
+      { wch: 10 },
       { wch: 14 },
       { wch: 18 },
       { wch: 22 },
@@ -911,7 +968,12 @@ export default function DepartmentStaffManagement({
                               {getShortMajor(staff.major)}
                             </td>
                             <td className="py-2 px-3 text-[#475569]">
-                              {staff.position || (staff.isChief ? 'Điều dưỡng Trưởng' : 'Điều dưỡng / NVYT')}
+                              {staff.position ||
+                                (staff.isChief
+                                  ? isNursingOfficeDept(dept)
+                                    ? 'Trưởng phòng'
+                                    : 'Điều dưỡng Trưởng'
+                                  : 'Điều dưỡng / NVYT')}
                             </td>
                             <td className="py-2 px-3 font-bold text-[#1D4ED8]">{dept}</td>
                             <td className="py-2 px-3 font-mono text-[#334155]">{staff.phone || '—'}</td>
@@ -1014,7 +1076,7 @@ export default function DepartmentStaffManagement({
                     Nhập danh sách nhân sự hàng loạt từ Excel (.xlsx)
                   </h3>
                   <p className="text-xs text-[#64748B] mt-1">
-                    Chuẩn 8 cột: <strong>STT | Mã nhân viên | Họ và tên | Chức danh | Chức vụ | Phòng/khoa công tác | Số điện thoại | Trạng thái hoạt động</strong>
+                    Chuẩn 9 cột: <strong>STT | Mã nhân viên | Họ và tên | Giới tính | Chức danh | Chức vụ | Phòng/khoa công tác | Số điện thoại | Trạng thái hoạt động</strong>
                   </p>
                 </div>
                 <button
@@ -1118,6 +1180,7 @@ export default function DepartmentStaffManagement({
                           <th className="py-2 px-2.5">Dòng</th>
                           <th className="py-2 px-2.5">Mã NV</th>
                           <th className="py-2 px-2.5">Họ và tên</th>
+                          <th className="py-2 px-2.5">Giới tính</th>
                           <th className="py-2 px-2.5">Chức danh</th>
                           <th className="py-2 px-2.5">Chức vụ</th>
                           <th className="py-2 px-2.5">Khoa/Phòng</th>
@@ -1140,6 +1203,7 @@ export default function DepartmentStaffManagement({
                             <td className="py-1.5 px-2.5 font-mono">{r.rowIndex}</td>
                             <td className="py-1.5 px-2.5 font-mono font-bold">{r.employeeCode || '—'}</td>
                             <td className="py-1.5 px-2.5 font-bold">{r.name || '—'}</td>
+                            <td className="py-1.5 px-2.5 font-semibold">{r.gender}</td>
                             <td className="py-1.5 px-2.5">{r.major}</td>
                             <td className="py-1.5 px-2.5">{r.position}</td>
                             <td className="py-1.5 px-2.5 font-semibold">{r.department || '—'}</td>
@@ -1414,7 +1478,9 @@ export default function DepartmentStaffManagement({
                     onChange={(e) => setStIsChief(e.target.checked)}
                     className="w-4 h-4 accent-[#DB2777]"
                   />
-                  <span className="font-bold text-[#9F1239]">Điều dưỡng Trưởng khoa</span>
+                  <span className="font-bold text-[#9F1239]">
+                    {isNursingOfficeDept(stDept) ? 'Trưởng phòng' : 'Điều dưỡng Trưởng khoa'}
+                  </span>
                 </label>
               </div>
 

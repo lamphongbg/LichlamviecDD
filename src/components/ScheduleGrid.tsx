@@ -14,7 +14,7 @@ import {
   WorkforceRequest
 } from '../types';
 import { getVietnameseHoliday, HolidayInfo } from '../initialData';
-import { canEditCellByWeeklyStatus } from '../lib/rbac';
+import { canEditCellByWeeklyStatus, normalizeDeptAccountId } from '../lib/rbac';
 import { makeWeeklySubmissionId } from '../lib/firebase';
 import {
   Plus,
@@ -3639,7 +3639,11 @@ export default function ScheduleGrid({
               {/* Chief Status block */}
               <div className="bg-[#F8FAFC] border border-[#DCE4EE] p-3 rounded-lg flex items-center justify-between">
                 <div className="flex flex-col flex-1 pr-2">
-                  <span className="text-xs font-bold text-[#0F172A]">Cương vị lãnh đạo (ĐD Trưởng)</span>
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    {departments.find(d => d.name === editStaffDept)?.isNursingOffice || normalizeDeptAccountId(editStaffDept) === 'phongdieuduong'
+                      ? 'Cương vị lãnh đạo (Trưởng phòng)'
+                      : 'Cương vị lãnh đạo (ĐD Trưởng)'}
+                  </span>
                   <span className="text-[10px] text-[#64748B]">
                     {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING'
                       ? "Đánh dấu nổi bật & phân bổ ở đầu bảng của khoa"
@@ -3978,7 +3982,11 @@ export default function ScheduleGrid({
                       {/* Chief Coach Row */}
                       <div className="bg-[#F1F5F9] border border-[#CBD5E1] p-3 rounded-lg flex items-center justify-between mt-1">
                         <div className="flex flex-col flex-1 pr-2">
-                          <span className="text-[11px] font-bold text-[#0F172A]">Là điều dưỡng trưởng khoa</span>
+                          <span className="text-[11px] font-bold text-[#0F172A]">
+                            {departments.find(d => d.name === manageDept)?.isNursingOffice || normalizeDeptAccountId(manageDept) === 'phongdieuduong'
+                              ? 'Là Trưởng phòng'
+                              : 'Là điều dưỡng trưởng khoa'}
+                          </span>
                           <span className="text-[9.5px] text-[#64748B] leading-tight">
                             {currentRole === 'ADMIN' || currentRole === 'HEAD_OF_NURSING'
                               ? "Đánh dấu nổi bật & phân bổ ở đầu bảng của khoa"
