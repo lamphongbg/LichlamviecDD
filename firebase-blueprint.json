@@ -22,12 +22,114 @@
         "updatedBy": { "type": "string", "maxLength": 100 }
       },
       "required": ["bgType", "logoType", "hospitalName", "appTitle"]
+    },
+    "DepartmentRecord": {
+      "title": "DepartmentRecord",
+      "description": "Hospital department or office record including Phòng Điều Dưỡng, status (ACTIVE/PAUSED), and metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "name": { "type": "string", "maxLength": 200 },
+        "code": { "type": "string", "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["ACTIVE", "PAUSED"] },
+        "isNursingOffice": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "code", "status"]
+    },
+    "WeeklySubmission": {
+      "title": "WeeklySubmission",
+      "description": "Weekly department schedule submission, recall, review, approval, revision request, rejection, and post-approval unlock record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 180 },
+        "weekKey": { "type": "string", "maxLength": 40 },
+        "weekNumber": { "type": "number" },
+        "year": { "type": "number" },
+        "month": { "type": "string", "maxLength": 20 },
+        "rangeStr": { "type": "string", "maxLength": 60 },
+        "department": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "APPROVED", "REVISION_REQUESTED", "REJECTED"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "weekKey", "weekNumber", "department", "status"]
+    },
+    "WorkforceRequest": {
+      "title": "WorkforceRequest",
+      "description": "Department workforce addition or reduction proposal reviewed by Phòng Điều Dưỡng or Admin.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["ADD", "REDUCE"] },
+        "department": { "type": "string", "maxLength": 200 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "EXECUTED"] },
+        "requestedBy": { "type": "string", "maxLength": 200 },
+        "requestedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "department", "reason", "status"]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable operational audit history record tracking department, staff, Excel import, workforce, weekly approval, and backup events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "actorUsername": { "type": "string", "maxLength": 120 },
+        "actorName": { "type": "string", "maxLength": 200 },
+        "actorRole": { "type": "string", "maxLength": 50 },
+        "action": { "type": "string", "maxLength": 80 },
+        "actionLabel": { "type": "string", "maxLength": 200 },
+        "targetType": { "type": "string", "maxLength": 60 },
+        "targetId": { "type": "string", "maxLength": 120 },
+        "targetLabel": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["id", "timestamp", "actorRole", "action", "targetType", "targetId"]
+    },
+    "DataBackupSnapshot": {
+      "title": "DataBackupSnapshot",
+      "description": "Point-in-time snapshot of hospital departments, staff, schedules, weekly submissions, and workforce requests for safe rollback.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["id", "createdAt", "createdBy", "reason"]
     }
   },
   "firestore": {
     "/appSettings/{settingId}": {
       "schema": { "$ref": "#/entities/GlobalUISettings" },
       "description": "Global application UI and input configuration document (uiConfig) applied across all users and browsers."
+    },
+    "/departments/{deptId}": {
+      "schema": { "$ref": "#/entities/DepartmentRecord" },
+      "description": "Hospital departments and Phòng Điều Dưỡng records."
+    },
+    "/departmentAccounts/{accountId}": {
+      "description": "Synced login credential/display-name records for department accounts."
+    },
+    "/weeklySubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/WeeklySubmission" },
+      "description": "Per-week schedule submission and approval records."
+    },
+    "/workforceRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/WorkforceRequest" },
+      "description": "Department workforce addition and reduction proposals."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Audit trail of system governance and workflow actions."
+    },
+    "/dataBackups/{backupId}": {
+      "schema": { "$ref": "#/entities/DataBackupSnapshot" },
+      "description": "Automated and manual full-hospital backup snapshots."
     }
   }
 }

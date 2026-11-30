@@ -1,5 +1,6 @@
 import React from 'react';
-import { Role, Department, AppNotification, AuthUser, GlobalUISettings } from '../types';
+import { Role, Department, AppNotification, AuthUser, GlobalUISettings, DepartmentRecord } from '../types';
+import { normalizeDeptAccountId } from '../lib/rbac';
 import {
   Shield,
   Users,
@@ -46,6 +47,7 @@ interface HeaderProps {
   enableBottomKeypad: boolean;
   onChangeEnableBottomKeypad: (val: boolean) => void;
   departments?: Department[];
+  departmentRecords?: DepartmentRecord[];
   uiSettings: GlobalUISettings;
   onUpdateUISettings: (patch: Partial<GlobalUISettings>, immediate?: boolean) => void;
   onResetUISettings?: () => void;
@@ -118,6 +120,7 @@ export default function Header({
   enableBottomKeypad,
   onChangeEnableBottomKeypad,
   departments: departmentsProp,
+  departmentRecords = [],
   uiSettings,
   onUpdateUISettings,
   onResetUISettings,
@@ -334,11 +337,7 @@ export default function Header({
     }
 
     const dept = currentUser.department || 'Nội - Nhi';
-    let userKey = '';
-    if (dept === 'Nội - Nhi') userKey = 'noinhi';
-    else if (dept === 'Ngoại') userKey = 'ngoai';
-    else if (dept === 'YHCT - PHCN') userKey = 'yhct';
-    else if (dept === 'LCK') userKey = 'lck';
+    const userKey = normalizeDeptAccountId(dept);
 
     let fullName = userKey ? liveNames[userKey] : '';
     if (!fullName) {
@@ -532,23 +531,32 @@ export default function Header({
                     <div className="px-2.5 py-1 bg-[#ECFDF5] text-[#15803D] rounded-md text-xs font-semibold border border-[#BBF7D0] flex items-center gap-1.5 shrink-0">
                       <span className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
                       <span className="truncate">Khoa {currentUser.department} (Hệ chính thức)</span>
+                      {departmentRecords.find(d => d.name === currentUser.department)?.status === 'PAUSED' && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] text-[10px] font-bold">
+                          Đang tạm ngưng
+                        </span>
+                      )}
                     </div>
                   ) : (
                     <div className="inline-flex rounded-lg border border-[#DCE4EE] p-0.5 bg-[#F1F5F9] overflow-x-auto max-w-full shrink-0">
-                      {departments.map((dept) => (
-                        <button
-                          key={dept}
-                          id={`dept-tab-${dept.replace(/\s+/g, '')}`}
-                          onClick={() => onChangeDepartment(dept)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                            selectedDepartment === dept
-                              ? 'bg-white text-[#1677FF] border border-[#CBD5E1] shadow-xs'
-                              : 'text-[#475569] hover:text-[#172B4D]'
-                          }`}
-                        >
-                          {dept}
-                        </button>
-                      ))}
+                      {departments.map((dept) => {
+                        const isPaused = departmentRecords.find(d => d.name === dept)?.status === 'PAUSED';
+                        return (
+                          <button
+                            key={dept}
+                            id={`dept-tab-${dept.replace(/\s+/g, '')}`}
+                            onClick={() => onChangeDepartment(dept)}
+                            className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap inline-flex items-center gap-1 ${
+                              selectedDepartment === dept
+                                ? 'bg-white text-[#1677FF] border border-[#CBD5E1] shadow-xs'
+                                : 'text-[#475569] hover:text-[#172B4D]'
+                            }`}
+                          >
+                            <span>{dept}</span>
+                            {isPaused && <span className="text-[9px] text-[#DC2626] font-extrabold">(Tạm ngưng)</span>}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

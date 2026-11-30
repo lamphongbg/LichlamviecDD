@@ -2,6 +2,17 @@ import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, WeeklyStaffStats,
 import { getMarch2026Days } from '../initialData';
 import * as XLSX from 'xlsx';
 
+// Extracts the abbreviated code inside parentheses if present (e.g. "Cử nhân Xét Nghiệm (CNXN)" -> "CNXN")
+export function getShortMajor(major?: string): string {
+  if (!major) return '';
+  const trimmed = major.trim();
+  const match = trimmed.match(/\(([^()]+)\)\s*$/);
+  if (match && match[1].trim()) {
+    return match[1].trim();
+  }
+  return trimmed;
+}
+
 // Generates and downloads a beautiful, fully-styled HTML-based Excel spreadsheet
 // that opens natively in MS Excel with perfect spacing, merged cells, and colors.
 export function exportToExcel(
@@ -239,7 +250,7 @@ export function exportToExcel(
                   ${staff.name}
                 </td>
                 <td>${staff.gender}</td>
-                <td>${staff.major}</td>
+                <td>${getShortMajor(staff.major)}</td>
                 
                 <!-- Day details -->
                 ${days.map(d => {
@@ -711,7 +722,7 @@ export function exportWeeklyToExcel(
             
             return staffs.map((staff, staffIdx) => {
               const staffSche = deptSche.schedules.find(s => s.staffId === staff.id);
-              const isCN = (staff.major || '').trim().toUpperCase() === 'CNĐĐ';
+              const isCN = getShortMajor(staff.major).toUpperCase() === 'CNĐĐ';
               const nameClass = staff.isChief ? 'class="chief-nurse"' : '';
               const majorClass = isCN ? 'class="major-cndd"' : '';
               const rowNum = globalCounter++;
@@ -725,7 +736,7 @@ export function exportWeeklyToExcel(
                   }
                   <td ${nameClass} style="text-align: left; padding-left: 5px;">${staff.name}</td>
                   <td>${staff.gender}</td>
-                  <td ${majorClass}>${staff.major}</td>
+                  <td ${majorClass}>${getShortMajor(staff.major)}</td>
                   
                   <!-- Week days cells with color backgrounds for off periods -->
                   ${filteredDays.map(d => {
@@ -1014,7 +1025,7 @@ export function exportWeeklyToWord(
               
               return staffs.map((staff, staffIdx) => {
                 const staffSche = deptSche.schedules.find(s => s.staffId === staff.id);
-                const isCN = (staff.major || '').trim().toUpperCase() === 'CNĐĐ';
+                const isCN = getShortMajor(staff.major).toUpperCase() === 'CNĐĐ';
                 const nameClass = staff.isChief ? 'class="chief-nurse"' : '';
                 const majorClass = isCN ? 'class="major-cndd"' : '';
                 const rowNum = globalCounter++;
@@ -1028,7 +1039,7 @@ export function exportWeeklyToWord(
                     }
                     <td ${nameClass} style="text-align: left; padding-left: 5px;">${staff.name}</td>
                     <td>${staff.gender}</td>
-                    <td ${majorClass}>${staff.major}</td>
+                    <td ${majorClass}>${getShortMajor(staff.major)}</td>
                     
                     ${filteredDays.map(d => {
                       const targetDeptSchedule = departmentSchedules.find(s => s.department === deptSche.department && s.month === d.targetMonth);
@@ -1151,7 +1162,7 @@ export function exportExcelTemplate(
         dept,
         staff.name,
         staff.gender,
-        staff.major
+        getShortMajor(staff.major)
       ];
 
       for (let i = 1; i <= length; i++) {

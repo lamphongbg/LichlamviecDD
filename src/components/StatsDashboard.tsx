@@ -7,7 +7,7 @@ import {
   Layers, CheckCircle, ChevronRight, RefreshCw, Moon, Search, X, HelpCircle, Check, Globe
 } from 'lucide-react';
 import MonthSelector from './MonthSelector';
-import { exportToExcel } from './ExcelExporter';
+import { exportToExcel, getShortMajor } from './ExcelExporter';
 import WordReportModal from './WordReportModal';
 
 interface StatsDashboardProps {
@@ -1601,8 +1601,8 @@ export default function StatsDashboard({
                             <span className="text-[10.5px] text-[#64748B] font-medium block mt-0.5">{staff.department}</span>
                           </td>
                           <td className="p-2.5 text-center">
-                            <span className="text-[10.5px] bg-[#F1F5F9] text-[#334155] px-2 py-0.5 rounded font-bold border border-[#CBD5E1]">
-                              {staff.major}
+                            <span className="text-[10.5px] bg-[#F1F5F9] text-[#334155] px-2 py-0.5 rounded font-bold border border-[#CBD5E1]" title={staff.major}>
+                              {getShortMajor(staff.major)}
                             </span>
                           </td>
                           <td className="p-2.5 text-center">

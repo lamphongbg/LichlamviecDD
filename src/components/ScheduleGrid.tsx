@@ -1,17 +1,61 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, Department, Role, DeleteRequest, WeeklyStaffStats } from '../types';
-import { getMarch2026Days, getVietnameseHoliday, HolidayInfo } from '../initialData';
-import { Plus, Trash, CheckCircle2, AlertTriangle, XCircle, Search, HelpCircle, Save, Check, FileDown, FileUp, ArrowRightLeft, Clock, Sliders, Edit3, CheckSquare, XSquare, Users, Calendar, Shield } from 'lucide-react';
+import {
+  DepartmentSchedule,
+  Staff,
+  ScheduleCode,
+  DaySchedule,
+  Department,
+  Role,
+  DeleteRequest,
+  WeeklyStaffStats,
+  AuthUser,
+  DepartmentRecord,
+  WeeklySubmission,
+  WorkforceRequest
+} from '../types';
+import { getVietnameseHoliday, HolidayInfo } from '../initialData';
+import { canEditCellByWeeklyStatus } from '../lib/rbac';
+import { makeWeeklySubmissionId } from '../lib/firebase';
+import {
+  Plus,
+  Trash,
+  CheckCircle2,
+  AlertTriangle,
+  XCircle,
+  Search,
+  HelpCircle,
+  Check,
+  FileDown,
+  FileUp,
+  Sliders,
+  Edit3,
+  Users,
+  Calendar,
+  Shield,
+  UserPlus,
+  UserMinus,
+  Send,
+  Undo2,
+  Lock,
+  ListChecks,
+  X
+} from 'lucide-react';
 import * as XLSX from 'xlsx';
-import { exportToExcel, exportExcelTemplate, exportWeeklyToExcel, calculateWeeklyStaffStats, ensureStatsWithItems } from './ExcelExporter';
+import { exportExcelTemplate, calculateWeeklyStaffStats, ensureStatsWithItems, getShortMajor } from './ExcelExporter';
 import MonthSelector from './MonthSelector';
 import WeeklyScheduleModal, { LOCAL_STORAGE_KEY_WEEKLY_STATS } from './WeeklyScheduleModal';
+import { WorkforceRequestCreateModal, WorkforceRequestTrackerPanel } from './WorkforceRequestModals';
 
 interface ScheduleGridProps {
   currentRole: Role;
+  currentUser?: AuthUser | null;
   selectedDepartment: Department;
+  departments?: DepartmentRecord[];
   departmentSchedules: DepartmentSchedule[];
   staffList: Record<string, Staff[]>;
+  weeklySubmissions?: WeeklySubmission[];
+  workforceRequests?: WorkforceRequest[];
+  hospitalName?: string;
   onUpdateSchedule: (dept: Department, staffId: string, date: string, code: ScheduleCode, targetMonth?: string) => void;
   onAddStaff: (dept: Department, name: string, gender: 'Nam' | 'Nữ', major: string, isChief: boolean) => void;
   onRemoveStaff: (dept: Department, staffId: string) => void;
@@ -23,10 +67,28 @@ interface ScheduleGridProps {
   onApproveDeleteStaff?: (requestId: string) => void;
   onRejectDeleteStaff?: (requestId: string) => void;
   onUpdateStaff?: (dept: Department, staffId: string, updatedFields: Partial<Staff>, newDept?: Department) => void;
+  onRenameMajor?: (oldMajor: string, newMajor: string) => void;
   enableCellDropdown?: boolean;
   enableBottomKeypad?: boolean;
   onBulkUpdateSchedules?: (updated: DepartmentSchedule[]) => void;
   onAddDepartment?: (deptName: string) => void;
+  onSubmitWeeklySchedule?: (payload: { department: Department; weekNumber: number; year: number; rangeStr: string; month: string }) => void;
+  onRecallWeeklySchedule?: (payload: { department: Department; weekNumber: number; year: number }) => void;
+  onCreateWorkforceRequest?: (payload: {
+    type: 'ADD' | 'REDUCE';
+    department: Department;
+    quantity?: number;
+    positionTitle?: string;
+    major?: string;
+    targetStaffId?: string;
+    targetStaffName?: string;
+    actionMode?: 'INACTIVE' | 'TRANSFER' | 'REMOVE';
+    targetTransferDept?: Department;
+    reason: string;
+    notes?: string;
+  }) => void;
+  onApproveWorkforceRequest?: (requestId: string, feedback?: string) => void;
+  onRejectWorkforceRequest?: (requestId: string, reason: string) => void;
 }
 
 // Helper to get the ISO week number for any Date object
@@ -92,9 +154,14 @@ export const getDefaultWeekForMonth = (selectedMonth: string): number => {
 
 export default function ScheduleGrid({
   currentRole,
+  currentUser = null,
   selectedDepartment,
+  departments = [],
   departmentSchedules,
   staffList,
+  weeklySubmissions = [],
+  workforceRequests = [],
+  hospitalName,
   onUpdateSchedule,
   onAddStaff,
   onRemoveStaff,
@@ -102,14 +169,19 @@ export default function ScheduleGrid({
   selectedMonth,
   onChangeMonth,
   deleteRequests = [],
-  onRequestDeleteStaff,
   onApproveDeleteStaff,
   onRejectDeleteStaff,
   onUpdateStaff,
+  onRenameMajor,
   enableCellDropdown = true,
   enableBottomKeypad = true,
   onBulkUpdateSchedules,
-  onAddDepartment
+  onAddDepartment,
+  onSubmitWeeklySchedule,
+  onRecallWeeklySchedule,
+  onCreateWorkforceRequest,
+  onApproveWorkforceRequest,
+  onRejectWorkforceRequest
 }: ScheduleGridProps) {
   const days = React.useMemo(() => {
     const [yearStr, monthStrPart] = selectedMonth.split('-');
@@ -198,7 +270,36 @@ export default function ScheduleGrid({
     }
   }, [staffList]);
 
+  // Strict Chief Nurse department isolation
+  const effectiveDepartment: Department =
+    currentUser?.role === 'CHIEF_NURSE' && currentUser.department
+      ? currentUser.department
+      : selectedDepartment;
+
+  // Inline notices & workforce request modals
+  const [inlineNotice, setInlineNotice] = useState<{ type: 'error' | 'info' | 'success'; text: string } | null>(null);
+  const [workforceModalMode, setWorkforceModalMode] = useState<'ADD' | 'REDUCE' | null>(null);
+  const [showWorkforceTracker, setShowWorkforceTracker] = useState(false);
+
+  useEffect(() => {
+    if (!inlineNotice) return;
+    const t = setTimeout(() => setInlineNotice(null), 4500);
+    return () => clearTimeout(t);
+  }, [inlineNotice]);
+
   // Custom major titles persistence
+  const DEFAULT_MAJORS_LIST = React.useMemo(
+    () => [
+      { code: 'CNĐĐ', label: 'CN Điều dưỡng (CNĐĐ)' },
+      { code: 'CĐĐĐ', label: 'CĐ Điều dưỡng (CĐĐĐ)' },
+      { code: 'ĐDTC', label: 'ĐD Trung cấp (ĐDTC)' },
+      { code: 'YSĐK', label: 'Y sĩ Đa khoa (YSĐK)' },
+      { code: 'TSCT', label: 'TC Hộ sinh (TSCT)' },
+      { code: 'CĐPHCN', label: 'CĐ Phục hồi CN (CĐPHCN)' },
+    ],
+    []
+  );
+
   const [savedCustomMajors, setSavedCustomMajors] = useState<{ code: string; label: string }[]>(() => {
     try {
       const saved = localStorage.getItem('app_custom_majors_list');
@@ -208,22 +309,48 @@ export default function ScheduleGrid({
       return [];
     }
   });
+  const [removedDefaultMajors, setRemovedDefaultMajors] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('app_removed_default_majors');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [isAddingCustomMajorEdit, setIsAddingCustomMajorEdit] = useState(false);
   const [isAddingCustomMajorNew, setIsAddingCustomMajorNew] = useState(false);
   const [customMajorInputEdit, setCustomMajorInputEdit] = useState('');
   const [customMajorInputNew, setCustomMajorInputNew] = useState('');
+  const [isEditingMajorEdit, setIsEditingMajorEdit] = useState(false);
+  const [isEditingMajorNew, setIsEditingMajorNew] = useState(false);
+  const [editMajorInputEdit, setEditMajorInputEdit] = useState('');
+  const [editMajorInputNew, setEditMajorInputNew] = useState('');
+
+  const staffCountByMajor = React.useMemo(() => {
+    const counts: Record<string, number> = {};
+    if (staffList && typeof staffList === 'object') {
+      Object.values(staffList).forEach((list) => {
+        if (Array.isArray(list)) {
+          list.forEach((staff) => {
+            if (staff && staff.major) {
+              counts[staff.major] = (counts[staff.major] || 0) + 1;
+            }
+          });
+        }
+      });
+    }
+    return counts;
+  }, [staffList]);
 
   const allMajors = React.useMemo(() => {
-    const defaultList = [
-      { code: 'CNĐĐ', label: 'CN Điều dưỡng (CNĐĐ)' },
-      { code: 'CĐĐĐ', label: 'CĐ Điều dưỡng (CĐĐĐ)' },
-      { code: 'ĐDTC', label: 'ĐD Trung cấp (ĐDTC)' },
-      { code: 'YSĐK', label: 'Y sĩ Đa khoa (YSĐK)' },
-      { code: 'TSCT', label: 'TC Hộ sinh (TSCT)' },
-      { code: 'CĐPHCN', label: 'CĐ Phục hồi CN (CĐPHCN)' },
-    ];
     const map = new Map<string, string>();
-    defaultList.forEach((m) => map.set(m.code, m.label));
+    DEFAULT_MAJORS_LIST.forEach((m) => {
+      if (!removedDefaultMajors.includes(m.code) || (staffCountByMajor[m.code] || 0) > 0) {
+        map.set(m.code, m.label);
+      }
+    });
     if (Array.isArray(savedCustomMajors)) {
       savedCustomMajors.forEach((m) => map.set(m.code, m.label));
     }
@@ -241,39 +368,128 @@ export default function ScheduleGrid({
     }
 
     return Array.from(map.entries()).map(([code, label]) => ({ code, label }));
-  }, [savedCustomMajors, staffList]);
+  }, [DEFAULT_MAJORS_LIST, removedDefaultMajors, savedCustomMajors, staffCountByMajor, staffList]);
+
+  const persistCustomMajors = (nextList: { code: string; label: string }[]) => {
+    setSavedCustomMajors(nextList);
+    try {
+      localStorage.setItem('app_custom_majors_list', JSON.stringify(nextList));
+    } catch (e) {
+      console.error('Failed to save custom majors list', e);
+    }
+  };
+
+  const persistRemovedDefaults = (nextRemoved: string[]) => {
+    setRemovedDefaultMajors(nextRemoved);
+    try {
+      localStorage.setItem('app_removed_default_majors', JSON.stringify(nextRemoved));
+    } catch (e) {
+      console.error('Failed to save removed default majors', e);
+    }
+  };
 
   const handleAddCustomMajorSubmit = (target: 'edit' | 'new') => {
     const val = (target === 'edit' ? customMajorInputEdit : customMajorInputNew).trim();
     if (!val) return;
 
-    if (!allMajors.some((m) => m.code.toLowerCase() === val.toLowerCase())) {
-      const newList = [...savedCustomMajors, { code: val, label: val }];
-      setSavedCustomMajors(newList);
-      try {
-        localStorage.setItem('app_custom_majors_list', JSON.stringify(newList));
-      } catch (e) {
-        console.error('Failed to save custom majors list', e);
+    const existing = allMajors.find((m) => m.code.toLowerCase() === val.toLowerCase());
+    const resolvedVal = existing ? existing.code : val;
+
+    if (!existing) {
+      if (DEFAULT_MAJORS_LIST.some((m) => m.code === val) && removedDefaultMajors.includes(val)) {
+        persistRemovedDefaults(removedDefaultMajors.filter((c) => c !== val));
+      } else {
+        persistCustomMajors([...savedCustomMajors, { code: val, label: val }]);
       }
     }
 
     if (target === 'edit') {
-      setEditStaffMajor(val);
+      setEditStaffMajor(resolvedVal);
       setCustomMajorInputEdit('');
       setIsAddingCustomMajorEdit(false);
     } else {
-      setNewStaffMajor(val);
+      setNewStaffMajor(resolvedVal);
       setCustomMajorInputNew('');
       setIsAddingCustomMajorNew(false);
     }
   };
 
-  const handleRemoveCustomMajor = (codeToRemove: string) => {
-    const newList = savedCustomMajors.filter((m) => m.code !== codeToRemove);
-    setSavedCustomMajors(newList);
-    try {
-      localStorage.setItem('app_custom_majors_list', JSON.stringify(newList));
-    } catch {}
+  const handleRenameMajorSubmit = (target: 'edit' | 'new') => {
+    const oldCode = target === 'edit' ? editStaffMajor : newStaffMajor;
+    const rawNewVal = (target === 'edit' ? editMajorInputEdit : editMajorInputNew).trim();
+    if (!rawNewVal || rawNewVal === oldCode) {
+      if (target === 'edit') {
+        setIsEditingMajorEdit(false);
+        setEditMajorInputEdit('');
+      } else {
+        setIsEditingMajorNew(false);
+        setEditMajorInputNew('');
+      }
+      return;
+    }
+
+    const existingTarget = allMajors.find(
+      (m) => m.code !== oldCode && m.code.toLowerCase() === rawNewVal.toLowerCase()
+    );
+    const resolvedNewCode = existingTarget ? existingTarget.code : rawNewVal;
+
+    const isOldDefault = DEFAULT_MAJORS_LIST.some((m) => m.code === oldCode);
+    let nextRemoved = [...removedDefaultMajors];
+    if (isOldDefault && !nextRemoved.includes(oldCode)) {
+      nextRemoved.push(oldCode);
+    }
+    if (DEFAULT_MAJORS_LIST.some((m) => m.code === resolvedNewCode)) {
+      nextRemoved = nextRemoved.filter((c) => c !== resolvedNewCode);
+    }
+    persistRemovedDefaults(nextRemoved);
+
+    let nextCustom = savedCustomMajors.filter((m) => m.code !== oldCode);
+    const isNewActiveDefault =
+      DEFAULT_MAJORS_LIST.some((m) => m.code === resolvedNewCode) && !nextRemoved.includes(resolvedNewCode);
+    if (!isNewActiveDefault && !nextCustom.some((m) => m.code === resolvedNewCode)) {
+      nextCustom = [...nextCustom, { code: resolvedNewCode, label: resolvedNewCode }];
+    }
+    persistCustomMajors(nextCustom);
+
+    onRenameMajor?.(oldCode, resolvedNewCode);
+
+    if (editStaffMajor === oldCode || target === 'edit') {
+      setEditStaffMajor(resolvedNewCode);
+    }
+    if (newStaffMajor === oldCode || target === 'new') {
+      setNewStaffMajor(resolvedNewCode);
+    }
+
+    if (target === 'edit') {
+      setIsEditingMajorEdit(false);
+      setEditMajorInputEdit('');
+    } else {
+      setIsEditingMajorNew(false);
+      setEditMajorInputNew('');
+    }
+  };
+
+  const handleDeleteMajor = (target: 'edit' | 'new') => {
+    const codeToDelete = target === 'edit' ? editStaffMajor : newStaffMajor;
+    const count = staffCountByMajor[codeToDelete] || 0;
+    if (count > 0 || allMajors.length <= 1) return;
+
+    confirmAction(
+      'Xóa trình độ chuyên môn',
+      `Bạn có chắc chắn muốn xóa trình độ chuyên môn "${codeToDelete}" khỏi danh sách? Hiện không có nhân sự nào thuộc chuyên môn này.`,
+      () => {
+        if (DEFAULT_MAJORS_LIST.some((m) => m.code === codeToDelete)) {
+          if (!removedDefaultMajors.includes(codeToDelete)) {
+            persistRemovedDefaults([...removedDefaultMajors, codeToDelete]);
+          }
+        }
+        persistCustomMajors(savedCustomMajors.filter((m) => m.code !== codeToDelete));
+
+        const fallback = allMajors.find((m) => m.code !== codeToDelete)?.code || 'CNĐĐ';
+        if (editStaffMajor === codeToDelete) setEditStaffMajor(fallback);
+        if (newStaffMajor === codeToDelete) setNewStaffMajor(fallback);
+      }
+    );
   };
 
   useEffect(() => {
@@ -628,9 +844,17 @@ export default function ScheduleGrid({
     }
   };
 
-  // Filter schedules based on role and active tab
+  const isStaffVisibleInMonth = React.useCallback((dept: Department, staff: Staff) => {
+    if (staff.status !== 'INACTIVE') return true;
+    const deptSche = departmentSchedules.find(s => s.department === dept && s.month === selectedMonth);
+    const staffSche = deptSche?.schedules.find(sc => sc.staffId === staff.id);
+    if (!staffSche) return false;
+    return Object.values(staffSche.schedule || {}).some(code => !!code);
+  }, [departmentSchedules, selectedMonth]);
+
+  // Filter schedules based on role and active tab (Chief Nurse strictly scoped)
   const activeSchedules = currentRole === 'CHIEF_NURSE'
-    ? departmentSchedules.filter(s => s.department === selectedDepartment && s.month === selectedMonth)
+    ? departmentSchedules.filter(s => s.department === effectiveDepartment && s.month === selectedMonth)
     : departmentSchedules.filter(s => s.month === selectedMonth);
 
   // Compute ordered list of all visible staff members in the grid
@@ -638,16 +862,44 @@ export default function ScheduleGrid({
     const list: Staff[] = [];
     activeSchedules.forEach(deptSchedule => {
       const deptStaffList = staffList[deptSchedule.department] || [];
-      const filteredStaffList = deptStaffList.filter(staff => 
-        staff.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        staff.major.toLowerCase().includes(searchTerm.toLowerCase())
+      const filteredStaffList = deptStaffList.filter(staff =>
+        isStaffVisibleInMonth(deptSchedule.department, staff) &&
+        (staff.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          staff.major.toLowerCase().includes(searchTerm.toLowerCase()))
       );
       list.push(...filteredStaffList);
     });
     return list;
-  }, [activeSchedules, staffList, searchTerm]);
+  }, [activeSchedules, staffList, searchTerm, isStaffVisibleInMonth]);
 
-  const currentDeptSchedule = departmentSchedules.find(s => s.department === selectedDepartment && s.month === selectedMonth);
+  const currentDeptSchedule = departmentSchedules.find(s => s.department === effectiveDepartment && s.month === selectedMonth);
+
+  const activeWeekKey = selectedWeek !== 'ALL' ? `${yearNum}-W${String(selectedWeek).padStart(2, '0')}` : null;
+  const activeWeekAltKey = selectedWeek !== 'ALL' ? `${yearNum}-W${selectedWeek}` : null;
+  const activeWeekInfo = selectedWeek !== 'ALL' ? uniqueWeeksWithRange.find(w => w.weekNum === selectedWeek) : undefined;
+
+  const getWeeklySubForDept = React.useCallback(
+    (dept: Department): WeeklySubmission | undefined => {
+      if (!activeWeekKey) return undefined;
+      const targetId = makeWeeklySubmissionId(activeWeekKey, dept);
+      return weeklySubmissions.find(
+        w => w.id === targetId || ((w.weekKey === activeWeekKey || w.weekKey === activeWeekAltKey) && w.department === dept)
+      );
+    },
+    [activeWeekKey, activeWeekAltKey, weeklySubmissions]
+  );
+
+  const activeWeeklySubmission = getWeeklySubForDept(effectiveDepartment);
+  const effectiveDepartmentRecord = departments.find(d => d.name === effectiveDepartment);
+
+  const scopedWorkforceRequests = React.useMemo(() => {
+    if (currentRole === 'CHIEF_NURSE') {
+      return workforceRequests.filter(r => r.department === effectiveDepartment);
+    }
+    return workforceRequests;
+  }, [workforceRequests, currentRole, effectiveDepartment]);
+
+  const pendingWorkforceCount = scopedWorkforceRequests.filter(r => r.status === 'PENDING').length;
 
   // Symbols list for popup selections with state local persistence
   const [symbols, setSymbols] = useState<{ code: ScheduleCode; label: string; desc: string; color: string }[]>(() => {
@@ -834,6 +1086,14 @@ export default function ScheduleGrid({
       }
 
       if (codeToApply !== null) {
+        if (!isStaffEditable(staffId)) {
+          setInlineNotice({
+            type: 'error',
+            text: 'Ô lịch đang bị khóa (tuần đã duyệt, đang chờ duyệt hoặc khoa tạm ngưng). Không thể chỉnh sửa.'
+          });
+          setIsEditingCell(false);
+          return;
+        }
         if (selectedCells.length > 1) {
           handleApplyBatchCode(codeToApply);
         } else {
@@ -867,7 +1127,7 @@ export default function ScheduleGrid({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeCell, isEditingCell, filteredDays, orderedStaffs, symbols, onUpdateSchedule]);
+  }, [activeCell, isEditingCell, filteredDays, orderedStaffs, symbols, onUpdateSchedule, selectedCells]);
 
   const getStaffDepartment = (staffId: string): Department | null => {
     for (const [dept, staffs] of Object.entries(staffList)) {
@@ -879,16 +1139,19 @@ export default function ScheduleGrid({
   };
 
   const isStaffEditable = (staffId: string): boolean => {
-    if ((currentRole as string) === 'ADMIN') return true;
     const dept = getStaffDepartment(staffId);
     if (!dept) return false;
     const deptSchedule = departmentSchedules.find(s => s.department === dept && s.month === selectedMonth);
-    if (!deptSchedule) {
-      return currentRole === 'CHIEF_NURSE' || currentRole === 'HEAD_OF_NURSING';
-    }
-    return (currentRole as string) === 'ADMIN' || 
-      (currentRole === 'HEAD_OF_NURSING' && deptSchedule.status !== 'APPROVED') || 
-      (currentRole === 'CHIEF_NURSE' && (deptSchedule.status === 'DRAFT' || deptSchedule.status === 'REJECTED'));
+    const deptRecord = departments.find(d => d.name === dept);
+    const weeklySub = getWeeklySubForDept(dept);
+    return canEditCellByWeeklyStatus(
+      currentUser || ({ username: currentRole.toLowerCase(), role: currentRole, fullName: '', department: effectiveDepartment } as AuthUser),
+      currentRole,
+      dept,
+      deptSchedule?.status || 'DRAFT',
+      weeklySub?.status,
+      deptRecord?.status
+    );
   };
 
   const getStaffDetails = (staffId: string): Staff | undefined => {
@@ -984,11 +1247,22 @@ export default function ScheduleGrid({
   const handleApplyBatchCode = (code: ScheduleCode) => {
     if (selectedCells.length === 0) return;
 
+    const editableCells = selectedCells.filter(cell => isStaffEditable(cell.staffId));
+    if (editableCells.length === 0) {
+      setInlineNotice({
+        type: 'error',
+        text: 'Các ô đã chọn đang bị khóa chỉnh sửa do tuần đã duyệt hoặc khoa tạm ngưng.'
+      });
+      setSelectedCells([]);
+      setActiveCell(null);
+      return;
+    }
+
     if (onBulkUpdateSchedules) {
       // Clone the current schedules
       const updatedSchedules = JSON.parse(JSON.stringify(departmentSchedules)) as DepartmentSchedule[];
 
-      selectedCells.forEach(cell => {
+      editableCells.forEach(cell => {
         const dept = getStaffDepartment(cell.staffId);
         if (!dept) return;
 
@@ -1025,7 +1299,7 @@ export default function ScheduleGrid({
       onBulkUpdateSchedules(updatedSchedules);
     } else {
       // Fallback
-      selectedCells.forEach(cell => {
+      editableCells.forEach(cell => {
         const dept = getStaffDepartment(cell.staffId);
         if (!dept) return;
         const targetDay = filteredDays.find(fd => fd.dateStr === cell.dateStr);
@@ -1044,6 +1318,13 @@ export default function ScheduleGrid({
   const handleApplyCode = (code: ScheduleCode) => {
     if (!activeCell) return;
     const { staffId, date } = activeCell;
+    if (!isStaffEditable(staffId)) {
+      setInlineNotice({
+        type: 'error',
+        text: 'Ô lịch đang bị khóa (tuần đã duyệt hoặc khoa tạm ngưng). Không thể cập nhật.'
+      });
+      return;
+    }
     const dept = getStaffDepartment(staffId);
     if (dept) {
       const targetDay = filteredDays.find(fd => fd.dateStr === date);
@@ -1712,6 +1993,182 @@ export default function ScheduleGrid({
         </div>
       )}
 
+      {/* Inline Notification Banner */}
+      {inlineNotice && (
+        <div
+          className={`mx-3 sm:mx-4 mb-2 px-3.5 py-2 rounded-lg border text-xs font-semibold flex items-center justify-between gap-2 ${
+            inlineNotice.type === 'error'
+              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+              : inlineNotice.type === 'success'
+                ? 'bg-[#ECFDF5] border-[#BBF7D0] text-[#15803D]'
+                : 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {inlineNotice.type === 'error' ? (
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A34A]" />
+            )}
+            <span>{inlineNotice.text}</span>
+          </div>
+          <button type="button" onClick={() => setInlineNotice(null)} className="p-0.5 rounded hover:bg-white cursor-pointer">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Thanh hành động Nhân lực & Gửi lịch tuần trực tiếp phía trên bảng */}
+      <div className="mx-3 sm:mx-4 mb-2.5 p-2.5 bg-[#F8FAFC] border border-[#DCE4EE] rounded-xl flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-propose-add-workforce"
+              type="button"
+              onClick={() => setWorkforceModalMode('ADD')}
+              className="his-btn px-3 py-1.5 text-xs bg-[#ECFDF5] hover:bg-[#DCFCE7] text-[#15803D] border border-[#86EFAC] cursor-pointer"
+              title={`Đề xuất bổ sung nhân lực cho khoa ${effectiveDepartment}`}
+            >
+              <UserPlus className="w-3.5 h-3.5 shrink-0" />
+              <span>+ Đề xuất thêm nhân lực</span>
+            </button>
+
+            <button
+              id="btn-propose-reduce-workforce"
+              type="button"
+              onClick={() => setWorkforceModalMode('REDUCE')}
+              className="his-btn px-3 py-1.5 text-xs bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] cursor-pointer"
+              title={`Yêu cầu giảm hoặc điều chuyển nhân lực khỏi khoa ${effectiveDepartment}`}
+            >
+              <UserMinus className="w-3.5 h-3.5 shrink-0" />
+              <span>− Yêu cầu giảm nhân lực</span>
+            </button>
+
+            <button
+              id="btn-toggle-workforce-tracker"
+              type="button"
+              onClick={() => setShowWorkforceTracker((prev) => !prev)}
+              className={`his-btn px-3 py-1.5 text-xs border cursor-pointer tabular-nums ${
+                showWorkforceTracker
+                  ? 'bg-[#172B4D] text-white border-[#172B4D]'
+                  : 'bg-white text-[#334155] border-[#CBD5E1] hover:bg-[#F1F5F9]'
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                Theo dõi đề xuất ({scopedWorkforceRequests.length})
+              </span>
+              {pendingWorkforceCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-[#D97706] text-white text-[10px] font-extrabold">
+                  {pendingWorkforceCount} chờ
+                </span>
+              )}
+            </button>
+          </div>
+
+          {selectedWeek !== 'ALL' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(() => {
+                const wStatus = activeWeeklySubmission?.status || 'DRAFT';
+                const statusBadgeMap: Record<string, { label: string; cls: string }> = {
+                  DRAFT: { label: `Tuần ${selectedWeek}: Chưa gửi lịch`, cls: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]' },
+                  SUBMITTED: { label: `Tuần ${selectedWeek}: Đã gửi – Chờ duyệt`, cls: 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]' },
+                  APPROVED: { label: `Tuần ${selectedWeek}: Đã duyệt (Đã khóa)`, cls: 'bg-[#ECFDF5] text-[#15803D] border-[#BBF7D0]' },
+                  REVISION_REQUESTED: { label: `Tuần ${selectedWeek}: Yêu cầu chỉnh sửa`, cls: 'bg-[#FFF7ED] text-[#C2410C] border-[#FDBA74]' },
+                  REJECTED: { label: `Tuần ${selectedWeek}: Đã từ chối`, cls: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]' }
+                };
+                const meta = statusBadgeMap[wStatus] || statusBadgeMap.DRAFT;
+                return (
+                  <>
+                    <span className={`px-2.5 py-1 rounded-md border text-[11px] font-bold inline-flex items-center gap-1.5 ${meta.cls}`}>
+                      {wStatus === 'APPROVED' && <Lock className="w-3 h-3 shrink-0" />}
+                      <span>{meta.label}</span>
+                    </span>
+
+                    {effectiveDepartmentRecord?.status === 'PAUSED' && (
+                      <span className="px-2 py-1 rounded-md bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] text-[11px] font-bold">
+                        Khoa đang tạm ngưng
+                      </span>
+                    )}
+
+                    {(wStatus === 'DRAFT' || wStatus === 'REVISION_REQUESTED' || wStatus === 'REJECTED') &&
+                      effectiveDepartmentRecord?.status !== 'PAUSED' &&
+                      onSubmitWeeklySchedule && (
+                        <button
+                          id="btn-submit-weekly-schedule"
+                          type="button"
+                          onClick={() => {
+                            onSubmitWeeklySchedule({
+                              department: effectiveDepartment,
+                              weekNumber: selectedWeek,
+                              year: yearNum,
+                              rangeStr: activeWeekInfo?.rangeStr || '',
+                              month: selectedMonth
+                            });
+                            setInlineNotice({
+                              type: 'success',
+                              text: `Đã gửi lịch làm việc Tuần ${selectedWeek} (Khoa ${effectiveDepartment}) lên Phòng Điều dưỡng chờ duyệt.`
+                            });
+                          }}
+                          className="his-btn his-btn-primary px-3 py-1.5 text-xs cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5 shrink-0" />
+                          <span>Gửi lịch làm việc tuần {selectedWeek}</span>
+                        </button>
+                      )}
+
+                    {wStatus === 'SUBMITTED' && currentRole === 'CHIEF_NURSE' && onRecallWeeklySchedule && (
+                      <button
+                        id="btn-recall-weekly-schedule"
+                        type="button"
+                        onClick={() => {
+                          onRecallWeeklySchedule({
+                            department: effectiveDepartment,
+                            weekNumber: selectedWeek,
+                            year: yearNum
+                          });
+                          setInlineNotice({
+                            type: 'info',
+                            text: `Đã thu hồi lịch Tuần ${selectedWeek} (Khoa ${effectiveDepartment}) về bản nháp để tiếp tục chỉnh sửa.`
+                          });
+                        }}
+                        className="his-btn his-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        <Undo2 className="w-3.5 h-3.5 shrink-0 text-[#475569]" />
+                        <span>Thu hồi lịch</span>
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
+        </div>
+
+        {activeWeeklySubmission &&
+          (activeWeeklySubmission.status === 'REVISION_REQUESTED' || activeWeeklySubmission.status === 'REJECTED') &&
+          (activeWeeklySubmission.revisionReason || activeWeeklySubmission.feedback) && (
+            <div className="px-3 py-2 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[11px] text-[#B91C1C] flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" />
+              <span>
+                Phản hồi lịch Tuần {activeWeeklySubmission.weekNumber} ({activeWeeklySubmission.reviewedBy || 'Phòng Điều dưỡng'}):{' '}
+                {activeWeeklySubmission.revisionReason || activeWeeklySubmission.feedback}
+              </span>
+            </div>
+          )}
+      </div>
+
+      {showWorkforceTracker && (
+        <WorkforceRequestTrackerPanel
+          requests={workforceRequests}
+          currentRole={currentRole}
+          currentUser={currentUser || null}
+          selectedDepartment={effectiveDepartment}
+          onApproveAndExecute={(reqId, feedback) => onApproveWorkforceRequest?.(reqId, feedback)}
+          onRejectRequest={(reqId, reason) => onRejectWorkforceRequest?.(reqId, reason)}
+        />
+      )}
+
       {/* Khu vực 5: Bảng đăng ký lịch làm việc */}
       <div className="overflow-auto relative max-h-[calc(100vh-210px)] border-t-2 border-[#64748B] bg-white scrollbar-thin" ref={containerRef}>
         <table className="w-full text-xs text-center border-separate border-spacing-0 min-w-[1000px]">
@@ -1721,14 +2178,16 @@ export default function ScheduleGrid({
             
             {/* Headers Level 1 */}
             <tr>
-              <th rowSpan={2} className="px-1.5 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-0 top-0 z-30" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
-              <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-[40px] top-0 z-30" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
-              <th rowSpan={2} className="px-2.5 py-2.5 border-b-2 border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] text-left sticky left-[128px] top-0 z-30 his-table-sticky-shadow" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
+              <th rowSpan={2} className="px-1.5 py-2.5 border-b-2 border-b-[#475569] border-r-0 text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-0 top-0 z-[31] box-border" style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}>STT</th>
+              <th rowSpan={2} className="px-2 py-2.5 border-l border-l-[#475569] border-b-2 border-b-[#475569] border-r-0 text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] sticky left-[40px] top-0 z-[32] box-border" style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}>Khoa / phòng</th>
+              <th rowSpan={2} className="px-2.5 py-2.5 border-l border-l-[#475569] border-b-2 border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11px] uppercase font-bold tracking-wider bg-[#0F213E] text-[#F1F5F9] text-left sticky left-[128px] top-0 z-[33] box-border his-table-sticky-shadow" style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}>Họ và Tên</th>
               <th rowSpan={2} className="px-1.5 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-14 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Giới tính</th>
               <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11px] uppercase font-bold tracking-wider w-24 bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20">Chuyên ngành</th>
               
               <th colSpan={filteredDays.length} className="px-2 py-1.5 border-b border-b-[#475569] border-r-[3px] border-r-[#94A3B8] text-[11.5px] font-bold text-[#BFDBFE] bg-[#172B4D] uppercase tracking-wider sticky top-0 z-20">
-                Ngày trong tháng (Tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]})
+                <span className="sticky left-[292px] inline-block px-1 whitespace-nowrap">
+                  Ngày trong tháng (Tháng {selectedMonth.split('-')[1]} năm {selectedMonth.split('-')[0]})
+                </span>
               </th>
               
               <th rowSpan={2} className="px-2 py-2.5 border-b-2 border-b-[#475569] border-r border-r-[#475569] text-[11px] uppercase font-bold tracking-wider w-[72px] bg-[#0F213E] text-[#F1F5F9] sticky top-0 z-20" title="Tổng ngày công làm việc">Tổng công</th>
@@ -1784,12 +2243,24 @@ export default function ScheduleGrid({
             
             {activeSchedules.map((deptSchedule, sectionIdx) => {
               const deptStaffList = staffList[deptSchedule.department] || [];
-              const filteredStaffList = deptStaffList.filter(staff => 
-                staff.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                staff.major.toLowerCase().includes(searchTerm.toLowerCase())
+              const filteredStaffList = deptStaffList.filter(staff =>
+                isStaffVisibleInMonth(deptSchedule.department, staff) &&
+                (staff.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                  staff.major.toLowerCase().includes(searchTerm.toLowerCase()))
               );
 
               if (filteredStaffList.length === 0) return null;
+
+              const deptRecord = departments.find(d => d.name === deptSchedule.department);
+              const deptWeeklySub = getWeeklySubForDept(deptSchedule.department);
+              const canEdit = canEditCellByWeeklyStatus(
+                currentUser || ({ username: currentRole.toLowerCase(), role: currentRole, fullName: '', department: effectiveDepartment } as AuthUser),
+                currentRole,
+                deptSchedule.department,
+                deptSchedule.status,
+                deptWeeklySub?.status,
+                deptRecord?.status
+              );
 
               return (
                 <React.Fragment key={deptSchedule.department}>
@@ -1804,21 +2275,33 @@ export default function ScheduleGrid({
                           : 'bg-[#EFF3F8] text-[#172B4D]'
                       }`}
                     >
-                      <td colSpan={8 + filteredDays.length} className="px-3 py-2 text-xs font-bold text-[#172B4D] tracking-wide border-t-2 border-t-[#64748B] border-b-2 border-b-[#64748B]">
-                        <span>Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)</span>
-                        <span className={`ml-3 px-2 py-0.5 text-[10.5px] border rounded-md font-bold ${statusColors[deptSchedule.status]}`}>
-                          Trạng thái: {statusLabels[deptSchedule.status]}
-                        </span>
-                        {deptSchedule.status === 'SUBMITTED' && (
-                          <span className="ml-2 text-[10.5px] bg-[#D97706] text-white px-2 py-0.5 rounded-md font-bold">
-                            Chờ kiểm duyệt
+                      <td colSpan={8 + filteredDays.length} className="p-0 border-t-2 border-t-[#64748B] border-b-2 border-b-[#64748B]">
+                        <div className="sticky left-0 inline-flex flex-wrap items-center gap-2 px-3 py-2 text-xs font-bold text-[#172B4D] tracking-wide max-w-[calc(100vw-40px)]">
+                          <span>Khoa {deptSchedule.department} — Trực thuộc Bộ phận Điều dưỡng Phân cấp ({filteredStaffList.length} nhân sự)</span>
+                          <span className={`px-2 py-0.5 text-[10.5px] border rounded-md font-bold ${statusColors[deptSchedule.status]}`}>
+                            Trạng thái: {statusLabels[deptSchedule.status]}
                           </span>
-                        )}
-                        {selectedDeptForApproval === deptSchedule.department && (
-                          <span className="ml-2 text-[10.5px] bg-[#1677FF] text-white px-2 py-0.5 rounded-md font-bold">
-                            Đang chọn
-                          </span>
-                        )}
+                          {deptWeeklySub && (
+                            <span className="px-2 py-0.5 text-[10.5px] border rounded-md font-bold bg-white text-[#1D4ED8] border-[#BFDBFE]">
+                              Tuần {deptWeeklySub.weekNumber}: {deptWeeklySub.status === 'APPROVED' ? 'Đã duyệt (Khóa)' : deptWeeklySub.status === 'SUBMITTED' ? 'Chờ duyệt' : deptWeeklySub.status === 'REVISION_REQUESTED' ? 'Yêu cầu sửa' : deptWeeklySub.status === 'REJECTED' ? 'Từ chối' : 'Bản nháp'}
+                            </span>
+                          )}
+                          {deptRecord?.status === 'PAUSED' && (
+                            <span className="text-[10.5px] bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] px-2 py-0.5 rounded-md font-bold">
+                              Khoa tạm ngưng
+                            </span>
+                          )}
+                          {deptSchedule.status === 'SUBMITTED' && (
+                            <span className="text-[10.5px] bg-[#D97706] text-white px-2 py-0.5 rounded-md font-bold">
+                              Chờ kiểm duyệt
+                            </span>
+                          )}
+                          {selectedDeptForApproval === deptSchedule.department && (
+                            <span className="text-[10.5px] bg-[#1677FF] text-white px-2 py-0.5 rounded-md font-bold">
+                              Đang chọn
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )}
@@ -1828,10 +2311,6 @@ export default function ScheduleGrid({
                     const staffSchedule = deptSchedule.schedules.find(s => s.staffId === staff.id);
                     const schedule = staffSchedule?.schedule || {};
                     const { totalWorkdays, personalLeaves } = getStaffSummary(schedule);
-
-                    const canEdit = currentRole === 'ADMIN' || 
-                      (currentRole === 'HEAD_OF_NURSING' && deptSchedule.status !== 'APPROVED') || 
-                      (currentRole === 'CHIEF_NURSE' && (deptSchedule.status === 'DRAFT' || deptSchedule.status === 'REJECTED'));
 
                     const isNearBottom = filteredStaffList.length > 2 && staffIdx >= filteredStaffList.length - 2;
                     const rowBaseBg = staff.isChief
@@ -1852,8 +2331,8 @@ export default function ScheduleGrid({
                       >
                         {/* STT Column */}
                         <td 
-                          className={`px-1.5 py-2 border-b border-b-[#94A3B8] border-r border-r-[#94A3B8] font-mono tabular-nums text-[#475569] font-semibold text-xs sticky left-0 z-10 ${stickyCellBg}`}
-                          style={{ minWidth: '40px', maxWidth: '40px', width: '40px' }}
+                          className={`px-1.5 py-2 border-b border-b-transparent border-r-0 font-mono tabular-nums text-[#475569] font-semibold text-xs sticky left-0 z-[11] box-border ${stickyCellBg}`}
+                          style={{ minWidth: '40px', maxWidth: '40px', width: '40px', boxShadow: 'inset 0 -1px 0 #94A3B8' }}
                         >
                           {sectionIdx * 10 + staffIdx + 1}
                         </td>
@@ -1862,7 +2341,7 @@ export default function ScheduleGrid({
                         {staffIdx === 0 && (
                           <td 
                             rowSpan={filteredStaffList.length}
-                            className="px-2 py-2 border-b border-b-[#64748B] border-r border-r-[#94A3B8] text-[#172B4D] font-bold text-xs sticky left-[40px] z-10 align-middle bg-[#F8FAFC]"
+                            className="px-2 py-2 border-l border-l-[#94A3B8] border-b border-b-[#64748B] border-r-0 text-[#172B4D] font-bold text-xs sticky left-[40px] z-[12] box-border align-middle bg-[#F8FAFC]"
                             style={{ minWidth: '88px', maxWidth: '88px', width: '88px' }}
                           >
                             {deptSchedule.department}
@@ -1871,16 +2350,21 @@ export default function ScheduleGrid({
 
                         {/* Name Column */}
                         <td 
-                          className={`px-2.5 py-2 border-b border-b-[#94A3B8] border-r-[3px] border-r-[#94A3B8] text-left font-bold text-xs sticky left-[128px] z-10 his-table-sticky-shadow ${
+                          className={`px-2.5 py-2 border-l border-l-[#94A3B8] border-b border-b-transparent border-r-[3px] border-r-[#94A3B8] text-left font-bold text-xs sticky left-[128px] z-[13] box-border his-table-sticky-shadow ${
                             staff.isChief ? 'text-[#9F1239]' : 'text-[#172B4D]'
                           } ${stickyCellBg}`}
-                          style={{ minWidth: '156px', maxWidth: '156px', width: '156px' }}
+                          style={{ minWidth: '156px', maxWidth: '156px', width: '156px', boxShadow: '3px 0 6px rgba(15, 33, 62, 0.16), inset 0 -1px 0 #94A3B8' }}
                         >
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span>{staff.name}</span>
                             {staff.isChief && (
                               <span className="text-[10px] bg-[#FFE4E6] text-[#9F1239] border border-[#FECDD3] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide">
                                 Trưởng
+                              </span>
+                            )}
+                            {staff.status === 'INACTIVE' && (
+                              <span className="text-[10px] bg-[#F1F5F9] text-[#64748B] border border-[#CBD5E1] px-1.5 py-0.5 rounded font-bold">
+                                Đã nghỉ
                               </span>
                             )}
                             {deleteRequests?.find(r => r.staffId === staff.id && r.status === 'PENDING') && (
@@ -1897,8 +2381,11 @@ export default function ScheduleGrid({
                         </td>
 
                         {/* Qualification Major Column */}
-                        <td className="px-2 py-2 border-b border-b-[#94A3B8] border-r-[3px] border-r-[#94A3B8] font-semibold text-[#334155] text-xs text-center">
-                          {staff.major}
+                        <td
+                          className="px-2 py-2 border-b border-b-[#94A3B8] border-r-[3px] border-r-[#94A3B8] font-semibold text-[#334155] text-xs text-center whitespace-nowrap"
+                          title={staff.major}
+                        >
+                          {getShortMajor(staff.major)}
                         </td>
 
                         {/* Scheduling Days Columns */}
@@ -2349,7 +2836,7 @@ export default function ScheduleGrid({
                       setShowRejectModal(false);
                       setRejectionFeedback('');
                     } else {
-                      alert('Vui lòng điền phản hồi đầy đủ trước khi gửi!');
+                      setInlineNotice({ type: 'error', text: 'Vui lòng điền phản hồi đầy đủ trước khi gửi!' });
                     }
                   }}
                   className="his-btn his-btn-danger px-4 py-2 text-xs cursor-pointer"
@@ -2364,7 +2851,7 @@ export default function ScheduleGrid({
 
       {/* Custom elegant confirmation overlay modal to replace browser window.confirm */}
       {customConfirm && (
-        <div className="his-modal-backdrop fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-4">
+        <div className="his-modal-backdrop fixed inset-0 z-[150] overflow-y-auto flex items-center justify-center p-4">
           <div className="his-modal-panel max-w-sm w-full overflow-hidden text-left">
             <div className="px-5 py-3 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center gap-2">
               <AlertTriangle className="text-[#F59E0B] w-4 h-4 shrink-0" />
@@ -2532,7 +3019,7 @@ export default function ScheduleGrid({
                   onClick={() => {
                     const invalid = editingSymbols.some(s => s.code && !s.label.trim());
                     if (invalid) {
-                      alert('Vui lòng không để trống bất kỳ ký tự viết tắt nào!');
+                      setInlineNotice({ type: 'error', text: 'Vui lòng không để trống bất kỳ ký tự viết tắt nào!' });
                       return;
                     }
                     localStorage.setItem('song_thuong_convention_symbols_v1', JSON.stringify(editingSymbols));
@@ -2922,7 +3409,7 @@ export default function ScheduleGrid({
       {/* Edit Staff Info Modal */}
       {editingStaff && (
         <div className="his-modal-backdrop fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="his-modal-panel max-w-md w-full overflow-hidden">
+          <div className="his-modal-panel max-w-lg w-full overflow-hidden">
             <div className="px-5 py-3.5 bg-[#172B4D] text-white border-b border-[#0F213E] flex items-center justify-between">
               <h3 className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-[#38BDF8]" />
@@ -2941,7 +3428,7 @@ export default function ScheduleGrid({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!editStaffName.trim()) {
-                  alert('Vui lòng nhập tên nhân viên');
+                  setInlineNotice({ type: 'error', text: 'Vui lòng nhập tên nhân viên' });
                   return;
                 }
                 onUpdateStaff?.(originalStaffDept, editingStaff.id, {
@@ -2968,15 +3455,15 @@ export default function ScheduleGrid({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-[120px_1fr] gap-3 sm:gap-4">
                 {/* Gender select */}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider">Giới tính</label>
                   <select
                     id="edit-staff-gender-select"
                     value={editStaffGender}
                     onChange={(e) => setEditStaffGender(e.target.value as 'Nam' | 'Nữ')}
-                    className="his-select px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
+                    className="his-select w-full px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
                   >
                     <option value="Nam">Nam</option>
                     <option value="Nữ">Nữ</option>
@@ -2984,16 +3471,16 @@ export default function ScheduleGrid({
                 </div>
 
                 {/* Major select */}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1 min-w-0">
                   <label className="text-[11px] font-bold text-[#334155] uppercase tracking-wider">Trình độ chuyên môn</label>
                   {isAddingCustomMajorEdit ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 w-full min-w-0">
                       <input
                         type="text"
                         value={customMajorInputEdit}
                         onChange={(e) => setCustomMajorInputEdit(e.target.value)}
                         placeholder="Nhập chuyên môn mới..."
-                        className="his-input px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A] flex-1"
+                        className="his-input min-w-0 flex-1 px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             e.preventDefault();
@@ -3005,7 +3492,7 @@ export default function ScheduleGrid({
                       <button
                         type="button"
                         onClick={() => handleAddCustomMajorSubmit('edit')}
-                        className="his-btn his-btn-success text-[10px] px-2.5 py-2 cursor-pointer"
+                        className="his-btn his-btn-success text-[11px] px-3 py-2 shrink-0 cursor-pointer"
                       >
                         Lưu
                       </button>
@@ -3015,30 +3502,114 @@ export default function ScheduleGrid({
                           setIsAddingCustomMajorEdit(false);
                           setCustomMajorInputEdit('');
                         }}
-                        className="his-btn his-btn-secondary text-[10px] px-2.5 py-2 cursor-pointer"
+                        className="his-btn his-btn-secondary text-[11px] px-2.5 py-2 shrink-0 cursor-pointer"
                       >
                         Hủy
                       </button>
                     </div>
+                  ) : isEditingMajorEdit ? (
+                    <div className="flex flex-col gap-1 w-full min-w-0">
+                      <div className="flex items-center gap-1.5 w-full min-w-0">
+                        <input
+                          type="text"
+                          value={editMajorInputEdit}
+                          onChange={(e) => setEditMajorInputEdit(e.target.value)}
+                          placeholder="Sửa tên chuyên môn..."
+                          className="his-input min-w-0 flex-1 px-2.5 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleRenameMajorSubmit('edit');
+                            }
+                          }}
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRenameMajorSubmit('edit')}
+                          className="his-btn his-btn-success text-[11px] px-3 py-2 shrink-0 cursor-pointer"
+                        >
+                          Lưu
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingMajorEdit(false);
+                            setEditMajorInputEdit('');
+                          }}
+                          className="his-btn his-btn-secondary text-[11px] px-2.5 py-2 shrink-0 cursor-pointer"
+                        >
+                          Hủy
+                        </button>
+                      </div>
+                      <span className="text-[10px] text-[#1D4ED8] font-medium">
+                        Lưu sẽ đổi tên cho tất cả {staffCountByMajor[editStaffMajor] || 0} nhân sự đang mang &quot;{editStaffMajor}&quot;.
+                      </span>
+                    </div>
                   ) : (
-                    <select
-                      id="edit-staff-major-select"
-                      value={editStaffMajor}
-                      onChange={(e) => {
-                        if (e.target.value === 'ADD_NEW') {
-                          setIsAddingCustomMajorEdit(true);
-                          setCustomMajorInputEdit('');
-                        } else {
-                          setEditStaffMajor(e.target.value);
-                        }
-                      }}
-                      className="his-select px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
-                    >
-                      {allMajors.map((m) => (
-                        <option key={m.code} value={m.code}>{m.label}</option>
-                      ))}
-                      <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
-                    </select>
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex items-center gap-1.5 w-full min-w-0">
+                        <select
+                          id="edit-staff-major-select"
+                          value={editStaffMajor}
+                          onChange={(e) => {
+                            if (e.target.value === 'ADD_NEW') {
+                              setIsAddingCustomMajorEdit(true);
+                              setCustomMajorInputEdit('');
+                            } else {
+                              setEditStaffMajor(e.target.value);
+                            }
+                          }}
+                          className="his-select min-w-0 flex-1 px-3 py-2 text-xs font-semibold focus:outline-none bg-white text-[#0F172A]"
+                        >
+                          {allMajors.map((m) => (
+                            <option key={m.code} value={m.code}>{m.label}</option>
+                          ))}
+                          <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditMajorInputEdit(editStaffMajor);
+                            setIsEditingMajorEdit(true);
+                          }}
+                          className="h-[34px] w-[34px] inline-flex items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#1677FF] hover:bg-[#EFF6FF] hover:border-[#93C5FD] shrink-0 cursor-pointer transition-colors"
+                          title={`Sửa tên trình độ chuyên môn "${editStaffMajor}" (cập nhật cho toàn bộ nhân sự mang chuyên môn này)`}
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        {(() => {
+                          const count = staffCountByMajor[editStaffMajor] || 0;
+                          const canDeleteMajor = count === 0 && allMajors.length > 1;
+                          return (
+                            <button
+                              type="button"
+                              disabled={!canDeleteMajor}
+                              onClick={() => handleDeleteMajor('edit')}
+                              className={`h-[34px] w-[34px] inline-flex items-center justify-center rounded-lg border shrink-0 transition-colors ${
+                                canDeleteMajor
+                                  ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] hover:border-[#F87171] cursor-pointer'
+                                  : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8] cursor-not-allowed'
+                              }`}
+                              title={
+                                count > 0
+                                  ? `Không thể xóa: đang có ${count} nhân sự thuộc chuyên môn "${editStaffMajor}"`
+                                  : allMajors.length <= 1
+                                    ? 'Phải giữ lại ít nhất 1 trình độ chuyên môn'
+                                    : `Xóa trình độ chuyên môn "${editStaffMajor}"`
+                              }
+                            >
+                              <Trash className="w-3.5 h-3.5" />
+                            </button>
+                          );
+                        })()}
+                      </div>
+                      <span className="text-[10px] text-[#64748B] font-medium">
+                        {(staffCountByMajor[editStaffMajor] || 0) > 0
+                          ? `Đang có ${staffCountByMajor[editStaffMajor]} nhân sự thuộc chuyên môn này (chỉ xóa khi = 0)`
+                          : 'Chưa có nhân sự — có thể bấm thùng rác để xóa'}
+                      </span>
+                    </div>
                   )}
                 </div>
               </div>
@@ -3181,7 +3752,7 @@ export default function ScheduleGrid({
                           const input = document.getElementById('new-dept-input') as HTMLInputElement;
                           const val = input?.value.trim();
                           if (!val) {
-                            alert('Vui lòng nhập tên khoa, phòng mới');
+                            setInlineNotice({ type: 'error', text: 'Vui lòng nhập tên khoa, phòng mới' });
                             return;
                           }
                           if (onAddDepartment) {
@@ -3224,13 +3795,14 @@ export default function ScheduleGrid({
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (!newStaffName.trim()) {
-                          alert('Vui lòng nhập họ tên nhân viên mới');
+                          setInlineNotice({ type: 'error', text: 'Vui lòng nhập họ tên nhân viên mới' });
                           return;
                         }
-                        onAddStaff(manageDept, newStaffName.trim(), newStaffGender, newStaffMajor, newStaffIsChief);
+                        const addedName = newStaffName.trim();
+                        onAddStaff(manageDept, addedName, newStaffGender, newStaffMajor, newStaffIsChief);
                         setNewStaffName('');
                         setNewStaffIsChief(false);
-                        alert(`Đã thêm nhân viên ${newStaffName.trim()} vào khoa ${manageDept} thành công!`);
+                        setInlineNotice({ type: 'success', text: `Đã thêm nhân viên ${addedName} vào khoa ${manageDept} thành công!` });
                       }}
                       className="flex flex-col gap-3"
                     >
@@ -3247,29 +3819,29 @@ export default function ScheduleGrid({
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1">
+                      <div className="grid grid-cols-1 sm:grid-cols-[110px_1fr] gap-3">
+                        <div className="flex flex-col gap-1 min-w-0">
                           <label className="text-[10px] font-bold text-[#64748B] uppercase">Giới tính</label>
                           <select
                             id="new-staff-modal-gender"
                             value={newStaffGender}
                             onChange={(e) => setNewStaffGender(e.target.value as 'Nam' | 'Nữ')}
-                            className="his-select px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
+                            className="his-select w-full px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
                           >
                             <option value="Nữ">Nữ</option>
                             <option value="Nam">Nam</option>
                           </select>
                         </div>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-1 min-w-0">
                           <label className="text-[10px] font-bold text-[#64748B] uppercase">Chuyên môn</label>
                           {isAddingCustomMajorNew ? (
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1.5 w-full min-w-0">
                               <input
                                 type="text"
                                 value={customMajorInputNew}
                                 onChange={(e) => setCustomMajorInputNew(e.target.value)}
                                 placeholder="Nhập chuyên môn mới..."
-                                className="his-input px-2 py-1.5 text-xs font-semibold text-[#0F172A] bg-white flex-1"
+                                className="his-input min-w-0 flex-1 px-2 py-1.5 text-xs font-semibold text-[#0F172A] bg-white"
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
                                     e.preventDefault();
@@ -3281,7 +3853,7 @@ export default function ScheduleGrid({
                               <button
                                 type="button"
                                 onClick={() => handleAddCustomMajorSubmit('new')}
-                                className="his-btn his-btn-success text-[10px] px-2 py-1.5 cursor-pointer"
+                                className="his-btn his-btn-success text-[11px] px-2.5 py-1.5 shrink-0 cursor-pointer"
                               >
                                 Lưu
                               </button>
@@ -3291,30 +3863,114 @@ export default function ScheduleGrid({
                                   setIsAddingCustomMajorNew(false);
                                   setCustomMajorInputNew('');
                                 }}
-                                className="his-btn his-btn-secondary text-[10px] px-2 py-1.5 cursor-pointer"
+                                className="his-btn his-btn-secondary text-[11px] px-2 py-1.5 shrink-0 cursor-pointer"
                               >
                                 Hủy
                               </button>
                             </div>
+                          ) : isEditingMajorNew ? (
+                            <div className="flex flex-col gap-1 w-full min-w-0">
+                              <div className="flex items-center gap-1.5 w-full min-w-0">
+                                <input
+                                  type="text"
+                                  value={editMajorInputNew}
+                                  onChange={(e) => setEditMajorInputNew(e.target.value)}
+                                  placeholder="Sửa tên chuyên môn..."
+                                  className="his-input min-w-0 flex-1 px-2 py-1.5 text-xs font-semibold text-[#0F172A] bg-white"
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleRenameMajorSubmit('new');
+                                    }
+                                  }}
+                                  autoFocus
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => handleRenameMajorSubmit('new')}
+                                  className="his-btn his-btn-success text-[11px] px-2.5 py-1.5 shrink-0 cursor-pointer"
+                                >
+                                  Lưu
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsEditingMajorNew(false);
+                                    setEditMajorInputNew('');
+                                  }}
+                                  className="his-btn his-btn-secondary text-[11px] px-2 py-1.5 shrink-0 cursor-pointer"
+                                >
+                                  Hủy
+                                </button>
+                              </div>
+                              <span className="text-[10px] text-[#1D4ED8] font-medium">
+                                Lưu sẽ đổi tên cho tất cả {staffCountByMajor[newStaffMajor] || 0} nhân sự đang mang &quot;{newStaffMajor}&quot;.
+                              </span>
+                            </div>
                           ) : (
-                            <select
-                              id="new-staff-modal-major"
-                              value={newStaffMajor}
-                              onChange={(e) => {
-                                if (e.target.value === 'ADD_NEW') {
-                                  setIsAddingCustomMajorNew(true);
-                                  setCustomMajorInputNew('');
-                                } else {
-                                  setNewStaffMajor(e.target.value);
-                                }
-                              }}
-                              className="his-select px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
-                            >
-                              {allMajors.map((m) => (
-                                <option key={m.code} value={m.code}>{m.label}</option>
-                              ))}
-                              <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
-                            </select>
+                            <div className="flex flex-col gap-1 min-w-0">
+                              <div className="flex items-center gap-1.5 w-full min-w-0">
+                                <select
+                                  id="new-staff-modal-major"
+                                  value={newStaffMajor}
+                                  onChange={(e) => {
+                                    if (e.target.value === 'ADD_NEW') {
+                                      setIsAddingCustomMajorNew(true);
+                                      setCustomMajorInputNew('');
+                                    } else {
+                                      setNewStaffMajor(e.target.value);
+                                    }
+                                  }}
+                                  className="his-select min-w-0 flex-1 px-2.5 py-1.5 text-xs font-semibold bg-white text-[#0F172A]"
+                                >
+                                  {allMajors.map((m) => (
+                                    <option key={m.code} value={m.code}>{m.label}</option>
+                                  ))}
+                                  <option value="ADD_NEW">+ Thêm chuyên môn mới...</option>
+                                </select>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditMajorInputNew(newStaffMajor);
+                                    setIsEditingMajorNew(true);
+                                  }}
+                                  className="h-[30px] w-[30px] inline-flex items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#1677FF] hover:bg-[#EFF6FF] hover:border-[#93C5FD] shrink-0 cursor-pointer transition-colors"
+                                  title={`Sửa tên trình độ chuyên môn "${newStaffMajor}" (cập nhật cho toàn bộ nhân sự mang chuyên môn này)`}
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                {(() => {
+                                  const count = staffCountByMajor[newStaffMajor] || 0;
+                                  const canDeleteMajor = count === 0 && allMajors.length > 1;
+                                  return (
+                                    <button
+                                      type="button"
+                                      disabled={!canDeleteMajor}
+                                      onClick={() => handleDeleteMajor('new')}
+                                      className={`h-[30px] w-[30px] inline-flex items-center justify-center rounded-lg border shrink-0 transition-colors ${
+                                        canDeleteMajor
+                                          ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEE2E2] hover:border-[#F87171] cursor-pointer'
+                                          : 'border-[#E2E8F0] bg-[#F1F5F9] text-[#94A3B8] cursor-not-allowed'
+                                      }`}
+                                      title={
+                                        count > 0
+                                          ? `Không thể xóa: đang có ${count} nhân sự thuộc chuyên môn "${newStaffMajor}"`
+                                          : allMajors.length <= 1
+                                            ? 'Phải giữ lại ít nhất 1 trình độ chuyên môn'
+                                            : `Xóa trình độ chuyên môn "${newStaffMajor}"`
+                                      }
+                                    >
+                                      <Trash className="w-3.5 h-3.5" />
+                                    </button>
+                                  );
+                                })()}
+                              </div>
+                              <span className="text-[10px] text-[#64748B] font-medium">
+                                {(staffCountByMajor[newStaffMajor] || 0) > 0
+                                  ? `Đang có ${staffCountByMajor[newStaffMajor]} nhân sự thuộc chuyên môn này (chỉ xóa khi = 0)`
+                                  : 'Chưa có nhân sự — có thể bấm thùng rác để xóa'}
+                              </span>
+                            </div>
                           )}
                         </div>
                       </div>
@@ -3404,7 +4060,7 @@ export default function ScheduleGrid({
                                   </div>
                                 </td>
                                 <td className="p-2.5 text-[#64748B] font-medium">{s.gender}</td>
-                                <td className="p-2.5 text-[#475569] font-mono text-[10.5px]">{s.major}</td>
+                                <td className="p-2.5 text-[#475569] font-mono text-[10.5px] whitespace-nowrap" title={s.major}>{getShortMajor(s.major)}</td>
                                 <td className="p-2.5 pr-4 text-right">
                                   <div className="inline-flex gap-2">
                                     {/* Edit Button */}
@@ -3495,6 +4151,30 @@ export default function ScheduleGrid({
         uniqueWeeks={uniqueWeeksWithRange}
         onStatsUpdated={(stats) => setActiveWeeklyStats(stats)}
         currentRole={currentRole}
+        selectedDepartment={effectiveDepartment}
+        weeklySubmissions={weeklySubmissions}
+        hospitalName={hospitalName}
+        exportedBy={currentUser?.fullName}
+      />
+
+      {/* Workforce Change Request Modal (Add / Reduce) */}
+      <WorkforceRequestCreateModal
+        isOpen={workforceModalMode !== null}
+        mode={workforceModalMode || 'ADD'}
+        onClose={() => setWorkforceModalMode(null)}
+        department={effectiveDepartment}
+        departments={Object.keys(staffList)}
+        staffs={staffList[effectiveDepartment] || []}
+        onSubmit={(payload) => {
+          onCreateWorkforceRequest?.(payload);
+          setInlineNotice({
+            type: 'success',
+            text:
+              payload.type === 'ADD'
+                ? `Đã gửi đề xuất thêm nhân lực cho Khoa ${payload.department} lên Phòng Điều dưỡng.`
+                : `Đã gửi yêu cầu giảm/điều chuyển nhân lực (${payload.targetStaffName}) cho Khoa ${payload.department}.`
+          });
+        }}
       />
 
     </div>

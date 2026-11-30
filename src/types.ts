@@ -23,6 +23,34 @@ export interface Staff {
   gender: 'Nam' | 'Nữ';
   major: string; // CNĐĐ, CĐĐĐ, ĐDTC, YSĐK, CĐPHCN, TSCT, etc.
   isChief?: boolean; // Highlighted pink in the spreadsheet (Chief Nurse)
+  employeeCode?: string;
+  position?: string;
+  phone?: string;
+  status?: 'ACTIVE' | 'INACTIVE';
+  updatedAt?: string;
+}
+
+export interface DepartmentRecord {
+  id: string;
+  name: string;
+  code: string;
+  description?: string;
+  status: 'ACTIVE' | 'PAUSED';
+  isNursingOffice?: boolean;
+  archived?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  createdBy?: string;
+}
+
+export interface DepartmentAccountRecord {
+  accountId: string;
+  departmentName: string;
+  role: 'CHIEF_NURSE' | 'HEAD_OF_NURSING' | 'ADMIN';
+  displayName: string;
+  password: string;
+  status: 'ACTIVE' | 'PAUSED';
+  updatedAt?: string;
 }
 
 export type DaySchedule = Record<string, ScheduleCode>; // key: "01" -> "31"
@@ -40,6 +68,125 @@ export interface DepartmentSchedule {
   status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
   updatedAt: string;
   feedback?: string; // Feedback from Trưởng phòng điều dưỡng
+}
+
+export type WeeklySubmissionStatus =
+  | 'DRAFT'
+  | 'SUBMITTED'
+  | 'APPROVED'
+  | 'REVISION_REQUESTED'
+  | 'REJECTED';
+
+export interface WeeklyUnlockRecord {
+  unlockedBy: string;
+  unlockedByRole: Role;
+  unlockedAt: string;
+  reason: string;
+}
+
+export interface WeeklySubmission {
+  id: string; // `${year}-W${weekNumber}_${deptIdSafe}`
+  weekKey: string; // `${year}-W${weekNumber}`
+  weekNumber: number;
+  year: number;
+  month: string; // Primary display month "YYYY-MM"
+  rangeStr: string; // "30/11 - 06/12"
+  department: Department;
+  status: WeeklySubmissionStatus;
+  submittedBy?: string;
+  submittedByUsername?: string;
+  submittedAt?: string;
+  recalledAt?: string;
+  reviewedBy?: string;
+  reviewedByRole?: Role;
+  reviewedAt?: string;
+  feedback?: string;
+  revisionReason?: string;
+  submittedSnapshot?: StaffSchedule[];
+  unlockHistory?: WeeklyUnlockRecord[];
+  updatedAt: string;
+}
+
+export type WorkforceRequestType = 'ADD' | 'REDUCE';
+export type WorkforceRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXECUTED';
+
+export interface WorkforceRequest {
+  id: string;
+  type: WorkforceRequestType;
+  department: Department;
+  quantity?: number;
+  positionTitle?: string;
+  major?: string;
+  targetStaffId?: string;
+  targetStaffName?: string;
+  actionMode?: 'INACTIVE' | 'TRANSFER' | 'REMOVE';
+  targetTransferDept?: Department;
+  reason: string;
+  notes?: string;
+  status: WorkforceRequestStatus;
+  requestedBy: string;
+  requestedByUsername: string;
+  requestedAt: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  reviewFeedback?: string;
+  executedAt?: string;
+}
+
+export type AuditActionType =
+  | 'DEPT_CREATE'
+  | 'DEPT_UPDATE'
+  | 'DEPT_TOGGLE_STATUS'
+  | 'DEPT_DELETE'
+  | 'STAFF_CREATE'
+  | 'STAFF_UPDATE'
+  | 'STAFF_TRANSFER'
+  | 'STAFF_DELETE'
+  | 'STAFF_IMPORT_EXCEL'
+  | 'WORKFORCE_REQUEST_CREATE'
+  | 'WORKFORCE_REQUEST_APPROVE'
+  | 'WORKFORCE_REQUEST_REJECT'
+  | 'WEEKLY_SUBMIT'
+  | 'WEEKLY_RECALL'
+  | 'WEEKLY_APPROVE'
+  | 'WEEKLY_REQUEST_REVISION'
+  | 'WEEKLY_REJECT'
+  | 'WEEKLY_UNLOCK'
+  | 'ACCOUNT_UPDATE'
+  | 'BACKUP_CREATE'
+  | 'BACKUP_RESTORE'
+  | 'DATA_WIPE';
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  actorUsername: string;
+  actorName: string;
+  actorRole: Role;
+  department?: Department;
+  action: AuditActionType;
+  actionLabel: string;
+  targetType: 'DEPARTMENT' | 'STAFF' | 'WORKFORCE_REQUEST' | 'WEEKLY_SCHEDULE' | 'ACCOUNT' | 'SYSTEM';
+  targetId: string;
+  targetLabel: string;
+  reason?: string;
+  beforeData?: string;
+  afterData?: string;
+}
+
+export interface DataBackupSnapshot {
+  id: string;
+  createdAt: string;
+  createdBy: string;
+  reason: string;
+  departmentsCount: number;
+  staffCount: number;
+  schedulesCount: number;
+  departments: DepartmentRecord[];
+  staffMap: Record<string, Staff[]>;
+  schedules: DepartmentSchedule[];
+  weeklySubmissions?: WeeklySubmission[];
+  workforceRequests?: WorkforceRequest[];
 }
 
 export interface ScheduleSummary {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { DepartmentSchedule, Staff, ScheduleCode, DaySchedule, Department, Role } from '../types';
+import { getShortMajor } from './ExcelExporter';
 import { 
   X, FileText, Download, Save, RotateCcw, Copy, Check, Eye, Edit3, 
   Settings2, Sparkles, Printer, Calendar, Building2, UserCheck, Shield
@@ -579,7 +580,7 @@ export default function WordReportModal({
                     children: [new Paragraph({ children: [new TextRun({ text: staff.gender, size: 19 })], alignment: AlignmentType.CENTER })]
                   }),
                   new TableCell({
-                    children: [new Paragraph({ children: [new TextRun({ text: staff.major, size: 19 })], alignment: AlignmentType.CENTER })]
+                    children: [new Paragraph({ children: [new TextRun({ text: getShortMajor(staff.major), size: 19 })], alignment: AlignmentType.CENTER })]
                   }),
                   new TableCell({
                     children: [new Paragraph({ children: [new TextRun({ text: String(workdays), bold: true, size: 19 })], alignment: AlignmentType.CENTER })]
@@ -656,7 +657,7 @@ export default function WordReportModal({
                 children: [new Paragraph({ children: [new TextRun({ text: staff.name, bold: staff.isChief, size: 17 })] })]
               }),
               new TableCell({
-                children: [new Paragraph({ children: [new TextRun({ text: staff.major, size: 17 })], alignment: AlignmentType.CENTER })]
+                children: [new Paragraph({ children: [new TextRun({ text: getShortMajor(staff.major), size: 17 })], alignment: AlignmentType.CENTER })]
               })
             ];
 
@@ -1438,7 +1439,7 @@ export default function WordReportModal({
                                   <td className="border border-black p-1 font-medium">{sIdx === 0 ? deptSche.department : ''}</td>
                                   <td className={`border border-black p-1 ${staff.isChief ? 'font-bold underline' : ''}`}>{staff.name}</td>
                                   <td className="border border-black p-1 text-center">{staff.gender}</td>
-                                  <td className="border border-black p-1 text-center">{staff.major}</td>
+                                  <td className="border border-black p-1 text-center">{getShortMajor(staff.major)}</td>
                                   <td className="border border-black p-1 text-center font-bold">{workdays}</td>
                                   <td className="border border-black p-1 text-center">{leaves}</td>
                                 </tr>
@@ -1477,7 +1478,7 @@ export default function WordReportModal({
                                     <td className="border border-black p-0.5 text-center">{counter++}</td>
                                     <td className="border border-black p-0.5 font-medium">{sIdx === 0 ? deptSche.department : ''}</td>
                                     <td className={`border border-black p-0.5 ${staff.isChief ? 'font-bold' : ''}`}>{staff.name}</td>
-                                    <td className="border border-black p-0.5 text-center">{staff.major}</td>
+                                    <td className="border border-black p-0.5 text-center">{getShortMajor(staff.major)}</td>
                                     {activeDays.map(d => {
                                       const code = staffSche?.schedule[d.dateStr] || '';
                                       return (

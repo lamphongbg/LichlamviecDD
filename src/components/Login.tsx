@@ -1,17 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { Lock, Building, ShieldCheck, AlertCircle, Eye, EyeOff, Activity, ChevronDown, User, CheckCircle2 } from 'lucide-react';
-import { Role, Department, AuthUser, Staff, GlobalUISettings } from '../types';
+import { Role, Department, AuthUser, Staff, GlobalUISettings, DepartmentRecord, DepartmentAccountRecord } from '../types';
 import { INITIAL_STAFF } from '../initialData';
+import { normalizeDeptAccountId } from '../lib/rbac';
 
 interface LoginProps {
   onLoginSuccess: (user: AuthUser) => void;
   uiSettings?: GlobalUISettings;
+  departments?: DepartmentRecord[];
+  staffList?: Record<string, Staff[]>;
+  departmentAccounts?: DepartmentAccountRecord[];
 }
 
-type LoginOption = 'noinhi' | 'ngoai' | 'yhct' | 'lck' | 'admin' | 'phongdieuduong' | 'staff';
+type LoginOption = string;
 
-export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
+export default function Login({ onLoginSuccess, uiSettings, departments: departmentsProp, staffList: staffListProp, departmentAccounts }: LoginProps) {
   const [selectedOption, setSelectedOption] = useState<LoginOption>('noinhi');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -22,8 +26,8 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
   const [staffDept, setStaffDept] = useState<string>('Nội - Nhi');
   const [selectedStaffId, setSelectedStaffId] = useState<string>('');
 
-  // Load staff list from localstorage or fallback to INITIAL_STAFF
-  const [staffList, setStaffList] = useState<Record<string, Staff[]>>(() => {
+  // Load staff list from prop, localstorage or fallback to INITIAL_STAFF
+  const [localStaffList, setLocalStaffList] = useState<Record<string, Staff[]>>(() => {
     try {
       const cached = localStorage.getItem('song_thuong_staff_list_v1');
       if (cached) return JSON.parse(cached);
@@ -33,7 +37,9 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
     return INITIAL_STAFF;
   });
 
-  const [storedPasswords, setStoredPasswords] = useState<Record<LoginOption, string>>({
+  const staffList = staffListProp && Object.keys(staffListProp).length > 0 ? staffListProp : localStaffList;
+
+  const [storedPasswords, setStoredPasswords] = useState<Record<string, string>>({
     admin: '',
     phongdieuduong: '',
     noinhi: '',
@@ -43,40 +49,39 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
     staff: ''
   });
 
-  // Load latest passwords from localStorage
+  // Load latest passwords from localStorage & synced departmentAccounts
   useEffect(() => {
     const cached = localStorage.getItem('song_thuong_auth_passwords_v3');
+    let parsed: Record<string, string> = {};
     if (cached) {
       try {
-        const parsed = JSON.parse(cached);
-        // Ensure all keys are defined (fallback if cache is partially outdated)
-        const updated = {
-          admin: parsed.admin ?? '',
-          phongdieuduong: parsed.phongdieuduong ?? '',
-          noinhi: parsed.noinhi ?? '',
-          ngoai: parsed.ngoai ?? '',
-          yhct: parsed.yhct ?? '',
-          lck: parsed.lck ?? '',
-          staff: ''
-        };
-        setStoredPasswords(updated);
+        parsed = JSON.parse(cached) || {};
       } catch (e) {
         console.error("Error loading cached passwords", e);
       }
-    } else {
-      const defaults = {
-        admin: '',
-        phongdieuduong: '',
-        noinhi: '',
-        ngoai: '',
-        yhct: '',
-        lck: '',
-        staff: ''
-      };
-      localStorage.setItem('song_thuong_auth_passwords_v3', JSON.stringify(defaults));
-      setStoredPasswords(defaults);
     }
-  }, []);
+    const merged: Record<string, string> = {
+      admin: parsed.admin ?? '',
+      phongdieuduong: parsed.phongdieuduong ?? '',
+      noinhi: parsed.noinhi ?? '',
+      ngoai: parsed.ngoai ?? '',
+      yhct: parsed.yhct ?? '',
+      lck: parsed.lck ?? '',
+      ...parsed,
+      staff: ''
+    };
+    if (Array.isArray(departmentAccounts)) {
+      departmentAccounts.forEach((acc) => {
+        if (acc.accountId && acc.password !== undefined) {
+          merged[acc.accountId] = acc.password;
+        }
+      });
+    }
+    if (!cached) {
+      localStorage.setItem('song_thuong_auth_passwords_v3', JSON.stringify(merged));
+    }
+    setStoredPasswords(merged);
+  }, [departmentAccounts]);
 
   // Update selected staff id when department changes
   useEffect(() => {
@@ -88,16 +93,47 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
     }
   }, [staffDept, staffList]);
 
-  // List of authorized divisions/departments for selection
-  const loginOptions = [
-    { value: 'noinhi' as LoginOption, label: 'Khoa Nội - Nhi (Điều dưỡng Trưởng)', role: 'CHIEF_NURSE' as Role, dept: 'Nội - Nhi' as Department },
-    { value: 'ngoai' as LoginOption, label: 'Khoa Ngoại (Điều dưỡng Trưởng)', role: 'CHIEF_NURSE' as Role, dept: 'Ngoại' as Department },
-    { value: 'yhct' as LoginOption, label: 'Khoa YHCT - PHCN (Điều dưỡng Trưởng)', role: 'CHIEF_NURSE' as Role, dept: 'YHCT - PHCN' as Department },
-    { value: 'lck' as LoginOption, label: 'Liên Chuyên Khoa (Điều dưỡng Trưởng)', role: 'CHIEF_NURSE' as Role, dept: 'LCK' as Department },
-    { value: 'phongdieuduong' as LoginOption, label: 'Phòng Điều dưỡng (Trưởng phòng)', role: 'HEAD_OF_NURSING' as Role, dept: undefined },
-    { value: 'admin' as LoginOption, label: 'Tài khoản Admin (Hệ thống)', role: 'ADMIN' as Role, dept: undefined },
-    { value: 'staff' as LoginOption, label: 'Tra cứu lịch cá nhân (Nhân viên y tế)', role: 'STAFF' as Role, dept: undefined },
-  ];
+  // Dynamic list of authorized divisions/departments for selection
+  const loginOptions = useMemo(() => {
+    const deptNames = new Set<string>();
+    if (departmentsProp && departmentsProp.length > 0) {
+      departmentsProp.forEach((d) => {
+        if (!d.isNursingOffice && d.name !== 'Phòng Điều Dưỡng') {
+          deptNames.add(d.name);
+        }
+      });
+    } else {
+      Object.keys(staffList).forEach((name) => {
+        if (name !== 'Phòng Điều Dưỡng') deptNames.add(name);
+      });
+    }
+
+    const deptOpts = Array.from(deptNames).map((deptName) => {
+      const accountId = normalizeDeptAccountId(deptName);
+      const deptRec = departmentsProp?.find((d) => d.name === deptName);
+      const isPaused = deptRec?.status === 'PAUSED';
+      return {
+        value: accountId,
+        label: `${deptName.startsWith('Khoa ') || deptName.startsWith('Liên ') ? deptName : `Khoa ${deptName}`} (Điều dưỡng Trưởng)${isPaused ? ' [Tạm ngưng]' : ''}`,
+        role: 'CHIEF_NURSE' as Role,
+        dept: deptName as Department,
+        isPaused
+      };
+    });
+
+    return [
+      ...deptOpts,
+      { value: 'phongdieuduong', label: 'Phòng Điều dưỡng (Trưởng phòng)', role: 'HEAD_OF_NURSING' as Role, dept: undefined, isPaused: false },
+      { value: 'admin', label: 'Tài khoản Admin (Hệ thống)', role: 'ADMIN' as Role, dept: undefined, isPaused: false },
+      { value: 'staff', label: 'Tra cứu lịch cá nhân (Nhân viên y tế)', role: 'STAFF' as Role, dept: undefined, isPaused: false },
+    ];
+  }, [departmentsProp, staffList]);
+
+  useEffect(() => {
+    if (!loginOptions.some((o) => o.value === selectedOption) && loginOptions.length > 0) {
+      setSelectedOption(loginOptions[0].value);
+    }
+  }, [loginOptions, selectedOption]);
 
   // Handle local form submission
   const handleSubmit = (e: React.FormEvent) => {
@@ -128,10 +164,8 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
       return;
     }
 
-    // Dynamic password lookup (default is empty string now)
     const expectedPassword = storedPasswords[selectedOption] ?? '';
 
-    // If expected password is set (not empty), but no input was provided, block submit
     if (expectedPassword !== '' && !password) {
       setError('Vui lòng nhập mật khẩu xác thực để đăng nhập khoa của bạn.');
       return;
@@ -139,16 +173,19 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
 
     setIsLoading(true);
 
-    // Simulate database network check for smooth professional feedback
     setTimeout(() => {
       if (password === expectedPassword) {
-        // Load custom representative fullNames if configured
         let customNames: Record<string, string> = {};
         try {
           const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
           if (cachedNames) customNames = JSON.parse(cachedNames);
         } catch (e) {
           console.error(e);
+        }
+        if (Array.isArray(departmentAccounts)) {
+          departmentAccounts.forEach((acc) => {
+            if (acc.displayName) customNames[acc.accountId] = acc.displayName;
+          });
         }
 
         if (selectedOption === 'admin') {
@@ -167,22 +204,13 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
           const config = loginOptions.find(o => o.value === selectedOption);
           const dept = config?.dept || 'Nội - Nhi';
 
-          // Get representative name: first try customNames, then chief nurse in staff list, then fallback
           let fullName = customNames[selectedOption] || '';
 
           if (!fullName) {
-            try {
-              const cached = localStorage.getItem('song_thuong_staff_list_v1');
-              if (cached) {
-                const staffList = JSON.parse(cached);
-                const staffs = staffList[dept];
-                if (Array.isArray(staffs)) {
-                  const chief = staffs.find((s: any) => s.isChief);
-                  if (chief) fullName = chief.name;
-                }
-              }
-            } catch (e) {
-              console.error(e);
+            const staffs = staffList[dept];
+            if (Array.isArray(staffs)) {
+              const chief = staffs.find((s) => s.isChief);
+              if (chief) fullName = chief.name;
             }
           }
 
@@ -193,11 +221,11 @@ export default function Login({ onLoginSuccess, uiSettings }: LoginProps) {
               'YHCT - PHCN': 'Phạm Thị Hiền',
               'LCK': 'Trần Hoài Thương'
             };
-            fullName = fallbacks[dept] || 'Điều dưỡng Trưởng';
+            fullName = fallbacks[dept] || `Điều dưỡng Trưởng ${dept}`;
           }
 
           onLoginSuccess({
-            username: selectedOption, // Use selectedOption as username to track who changed pass
+            username: selectedOption,
             role: 'CHIEF_NURSE',
             department: dept,
             fullName

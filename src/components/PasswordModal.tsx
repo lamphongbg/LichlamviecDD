@@ -1,17 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { X, Lock, KeyRound, ShieldAlert, CheckCircle2, RefreshCw, UserCheck, Eye, EyeOff, AlertTriangle, ShieldCheck, Trash } from 'lucide-react';
-import { AuthUser } from '../types';
+import { AuthUser, DepartmentAccountRecord, DepartmentRecord } from '../types';
+import { normalizeDeptAccountId } from '../lib/rbac';
 
 interface PasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: AuthUser;
+  departments?: DepartmentRecord[];
+  departmentAccounts?: DepartmentAccountRecord[];
+  onSaveDepartmentAccount?: (acc: DepartmentAccountRecord) => void;
 }
 
-type AccountKey = 'admin' | 'phongdieuduong' | 'noinhi' | 'ngoai' | 'yhct' | 'lck';
+type AccountKey = string;
 
-const ACCOUNT_LABELS: Record<AccountKey, string> = {
+const BASE_ACCOUNT_LABELS: Record<string, string> = {
   admin: 'Tài khoản Admin (Hệ thống)',
   phongdieuduong: 'Phòng Điều dưỡng (Trưởng phòng)',
   noinhi: 'Khoa Nội - Nhi',
@@ -20,7 +24,7 @@ const ACCOUNT_LABELS: Record<AccountKey, string> = {
   lck: 'Liên Chuyên Khoa'
 };
 
-const DEFAULT_PASSWORDS: Record<AccountKey, string> = {
+const DEFAULT_PASSWORDS: Record<string, string> = {
   admin: '',
   phongdieuduong: '',
   noinhi: '',
@@ -29,7 +33,7 @@ const DEFAULT_PASSWORDS: Record<AccountKey, string> = {
   lck: ''
 };
 
-const DEFAULT_ACCOUNT_NAMES: Record<AccountKey, string> = {
+const DEFAULT_ACCOUNT_NAMES: Record<string, string> = {
   admin: 'Quản trị viên Hệ thống (Admin)',
   phongdieuduong: 'Nguyễn Thanh Hương',
   noinhi: 'Phạm Thị Cánh',
@@ -38,7 +42,14 @@ const DEFAULT_ACCOUNT_NAMES: Record<AccountKey, string> = {
   lck: 'Trần Hoài Thương'
 };
 
-export default function PasswordModal({ isOpen, onClose, currentUser }: PasswordModalProps) {
+export default function PasswordModal({
+  isOpen,
+  onClose,
+  currentUser,
+  departments = [],
+  departmentAccounts = [],
+  onSaveDepartmentAccount
+}: PasswordModalProps) {
   const [currentPasswordInput, setCurrentPasswordInput] = useState('');
   const [newPasswordInput, setNewPasswordInput] = useState('');
   const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
@@ -65,40 +76,56 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
   };
 
   // Dynamic loaded passwords for all accounts
-  const [accounts, setAccounts] = useState<Record<AccountKey, string>>({
-    admin: '',
-    phongdieuduong: '',
-    noinhi: '',
-    ngoai: '',
-    yhct: '',
-    lck: ''
+  const [accounts, setAccounts] = useState<Record<string, string>>({
+    ...DEFAULT_PASSWORDS
   });
 
   // Dynamic loaded full names for all accounts
-  const [accountNames, setAccountNames] = useState<Record<AccountKey, string>>(DEFAULT_ACCOUNT_NAMES);
+  const [accountNames, setAccountNames] = useState<Record<string, string>>(DEFAULT_ACCOUNT_NAMES);
+
+  const ACCOUNT_LABELS = useMemo(() => {
+    const labels: Record<string, string> = { ...BASE_ACCOUNT_LABELS };
+    departments.forEach((d) => {
+      if (!d.isNursingOffice && d.name !== 'Phòng Điều Dưỡng') {
+        const key = normalizeDeptAccountId(d.name);
+        labels[key] = d.name.startsWith('Khoa ') || d.name.startsWith('Liên ') ? d.name : `Khoa ${d.name}`;
+      }
+    });
+    return labels;
+  }, [departments]);
 
   // Load passwords and names on mount or when modal opens
   useEffect(() => {
     if (isOpen) {
+      let mergedPass: Record<string, string> = { ...DEFAULT_PASSWORDS };
       const cached = localStorage.getItem('song_thuong_auth_passwords_v3');
       if (cached) {
         try {
-          setAccounts(JSON.parse(cached));
+          mergedPass = { ...mergedPass, ...JSON.parse(cached) };
         } catch (e) {
           console.error("Error loading cached passwords", e);
         }
       }
+      departmentAccounts.forEach((acc) => {
+        mergedPass[acc.accountId] = acc.password ?? '';
+      });
+      setAccounts(mergedPass);
       
+      let mergedNames: Record<string, string> = { ...DEFAULT_ACCOUNT_NAMES };
       const cachedNames = localStorage.getItem('song_thuong_account_names_v3');
       if (cachedNames) {
         try {
-          setAccountNames(JSON.parse(cachedNames));
+          mergedNames = { ...mergedNames, ...JSON.parse(cachedNames) };
         } catch (e) {
           console.error("Error loading cached account names", e);
         }
       } else {
         localStorage.setItem('song_thuong_account_names_v3', JSON.stringify(DEFAULT_ACCOUNT_NAMES));
       }
+      departmentAccounts.forEach((acc) => {
+        if (acc.displayName) mergedNames[acc.accountId] = acc.displayName;
+      });
+      setAccountNames(mergedNames);
 
       // Reset forms
       setCurrentPasswordInput('');
@@ -107,19 +134,39 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
       setErrorMsg(null);
       setSuccessMsg(null);
     }
-  }, [isOpen]);
+  }, [isOpen, departmentAccounts]);
 
   if (!isOpen) return null;
+
+  const syncAccountToFirestore = (key: string, pwd: string, displayName: string) => {
+    if (!onSaveDepartmentAccount) return;
+    const deptName = ACCOUNT_LABELS[key] || key;
+    onSaveDepartmentAccount({
+      accountId: key,
+      departmentName: deptName,
+      role: key === 'admin' ? 'ADMIN' : key === 'phongdieuduong' ? 'HEAD_OF_NURSING' : 'CHIEF_NURSE',
+      displayName,
+      password: pwd,
+      status: 'ACTIVE',
+      updatedAt: new Date().toISOString()
+    });
+  };
 
   // Save current accounts state back to LocalStorage
   const savePasswords = (newAccounts: Record<AccountKey, string>) => {
     localStorage.setItem('song_thuong_auth_passwords_v3', JSON.stringify(newAccounts));
     setAccounts(newAccounts);
+    Object.entries(newAccounts).forEach(([k, pwd]) => {
+      syncAccountToFirestore(k, pwd, accountNames[k] || DEFAULT_ACCOUNT_NAMES[k] || ACCOUNT_LABELS[k] || k);
+    });
   };
 
   const saveAccountNames = (newNames: Record<AccountKey, string>) => {
     localStorage.setItem('song_thuong_account_names_v3', JSON.stringify(newNames));
     setAccountNames(newNames);
+    Object.entries(newNames).forEach(([k, name]) => {
+      syncAccountToFirestore(k, accounts[k] ?? '', name);
+    });
   };
 
   // Toggle dynamic visibility
@@ -130,10 +177,7 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
   // Determine current user key in accounts dictionary
   let userKey: AccountKey = 'admin';
   if (currentUser.role === 'CHIEF_NURSE') {
-    if (currentUser.department === 'Nội - Nhi') userKey = 'noinhi';
-    else if (currentUser.department === 'Ngoại') userKey = 'ngoai';
-    else if (currentUser.department === 'YHCT - PHCN') userKey = 'yhct';
-    else if (currentUser.department === 'LCK') userKey = 'lck';
+    userKey = normalizeDeptAccountId(currentUser.department || 'Nội - Nhi');
   } else if (currentUser.role === 'HEAD_OF_NURSING') {
     userKey = 'phongdieuduong';
   } else if (currentUser.role === 'ADMIN') {
@@ -149,7 +193,6 @@ export default function PasswordModal({ isOpen, onClose, currentUser }: Password
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    // If current password is set, verify currentPasswordInput matches
     if (activeUserPassword !== "" && !currentPasswordInput) {
       setErrorMsg('Vui lòng nhập "Mật khẩu hiện tại" để xác thực quyền thay đổi.');
       return;
